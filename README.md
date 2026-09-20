@@ -263,10 +263,13 @@ Instances/check-cpc.sh --full <path-to-logos-checkout>   # also the real dischar
 meaning from one account into another. Here the two accounts are the embedded
 SMT-LIB semantics and Lean's native logic.
 
-The name and this scope were already paired in [Ynoia's name register][names].
-This directory starts that project in Eudaimonia. At launch, the consulted
-register still lists it as reserved; recording its new home there remains a
-separate update in Kanon's tree.
+The name and this scope were already paired in [Ynoia's name register][names],
+the page consulted at launch. This directory starts that project in Eudaimonia,
+and the update that was owed then has been made: the register is now
+[Kanon's glossary][glossary], `hermeneia` is in it as a child project of
+eudaimonia, and this charter is what the entry points at. Read on 2026-09-20.
+That line is a person's edit in somebody else's tree, and nothing here makes
+one.
 
 ## An island
 
@@ -303,3 +306,4 @@ boundaries is recorded here with the promotion decision and who holds it.
 [names]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/names.md#reserved-and-free-to-take
 [policy]: https://github.com/ajreynol/kanon/blob/main/docs/policy.md#child-projects
 [lean-smt]: https://github.com/ufmg-smite/lean-smt
+[glossary]: https://github.com/ajreynol/kanon/blob/main/docs/glossary.md#hermeneia
