@@ -90,7 +90,7 @@ conditions; it cannot silently discard them.
 
 **Acceptance alone is not a proof of this chain.** A fresh generated checker
 contains unfinished soundness proofs, as the parent's
-[limitations](../../docs/limitations.md#nothing-is-proven-yet) explain. An
+[limitations](../../docs/limitations.md#open-proof-obligations) explain. An
 example here counts as complete only when its correspondence proofs and the
 soundness result it uses have been checked, with their axioms and dependencies
 reported. An example parameterized by an unproved soundness hypothesis is a
@@ -119,7 +119,7 @@ expose a wrong choice; the transfer claim requires a proof.
 | --- | --- |
 | [Ynoia's Hermeneia proposal][proposal] and [work register][work] | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
 | Eudaimonia's [signature contract](../../README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
-| The [checker theorem template][checker] and [generated-checker guide](../../docs/generated-checker.md#what-a-fresh-checker-can-and-cannot-say) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
+| The [checker theorem template][checker] and [generated-checker guide](../../docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
 | [Noesis](../noesis/README.md) | Related work on defining the semantics and compiler in Lean. It could make correspondence easier to maintain; it is not a prerequisite for starting this project. |
 
 The initial source is the semantics already carried by Logos and used by the
