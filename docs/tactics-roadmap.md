@@ -157,8 +157,67 @@ tested on both tactics (`ProverTest.lean` in each project) and in
     an atom);
   - more than three arguments;
   - `Prop`-valued `if`.
-- **C5. Reals, bit-vectors, strings, arrays, quantifiers.** Each is a fragment
-  extension. Order by demand; no plan yet.
+- **C5. Reals, bit-vectors, strings, arrays, quantifiers.** Planned
+  2026-12-05 as the four steps below.
+
+### The coverage plan (2026-12-05)
+
+**C6. One environment for every sort — prerequisite, no new coverage.**
+- **The problem.** The bridge assumes two sorts throughout: `NVal` is
+  `Bool`/`Int`, `nEval` takes `ρb` and `ρz`, and `Reflect.lean`'s `IExpr` and
+  `Val` assume the same pair. As written, every new theory would thread another
+  environment through every theorem.
+- **The change.** Index the native values and the environment by sort, once:
+  the SMT term evaluator, the decoder, the reified syntax and its denotation.
+  Then re-prove `nEval_sound`, `decode_sound` and `refute` for it.
+- **Completion check.** The 38 valid goals and the 4 false ones behave as
+  before on both tactics; axiom reports are unchanged; `compare.py` timings
+  do not regress beyond noise.
+
+**C7. The rest of the integer fragment (reader only, like C1–C4).**
+Functions with `Bool`, `Prop` or `Nat` arguments or `Nat` results; more than
+three arguments; `Prop`-valued `if`; `abs`; divisibility by constants. Each
+is tested on both tactics and added to `compare.py --suites coverage`.
+
+**C8. Real arithmetic — the first theory extension.** Chosen first because:
+- the carrier is already proved both ways (`realSort`, `realCover`), since
+  Logos's `Real` became Mathlib's `ℝ`;
+- Telos solves linear arithmetic, so both tactics gain;
+- it is lean-smt's home ground, which makes the comparison fair.
+
+The laws, in order:
+1. the `.Rational` literal, and real `+ - * < ≤`;
+2. `to_real`, `to_int`, `is_int`;
+3. `/`, under C4's rule. SMT-LIB leaves `x / 0` to the model, while Lean
+   makes it `0`. So a nonzero constant divisor gets a direct law, and a
+   variable divisor is an uninterpreted function.
+
+The reader maps `Int → ℝ` casts to `to_real`.
+
+Risks to settle early:
+- the `native_decide` check must not compute with `ℝ`; it compares syntax,
+  so it should not need to, but this must be confirmed;
+- nonlinear goals depend on Telos's partial nonlinear support (cvc5 for
+  `kairos`).
+
+Benchmarks: real chains, linear real arithmetic problems, mixed `Int`/`ℝ`
+goals.
+
+**C9. Measure demand, then choose the next theory.**
+- **The measurement.** Run lean-smt's test suite through the coverage
+  classifier, to count which `SmtTerm` constructors real goals use. This needs
+  no Lean; `probes/cpc-coverage/run.sh` is most of the harness. It can run
+  alongside C6.
+- **The candidates.** The obstacles are already known; the measurement only
+  orders them:
+
+| theory | `telos` | `kairos` | main obstacle |
+| --- | --- | --- | --- |
+| datatypes | yes | yes | parametric datatypes: Logos refuses them |
+| arrays | yes | yes | almost-constant maps: only such Lean functions realise |
+| bit-vectors | no solver | yes | Lean's `bv_decide` already gives a kernel-checked route |
+| strings | partial | yes | out-of-range operations need explicit side conditions |
+| quantifiers | Boolean only | yes | needs coverage proofs, which are coupled across sorts ([`ledger.md`](ledger.md#sorts-two-directions-and-how-each-scales)) |
 
 **Every addition keeps the trusted core the same.** Each fact the reader adds
 is a proof term the kernel checks. Each rewrite is `simp` with a proof. The one
@@ -169,7 +228,8 @@ fragment change, `Functions.lean`, is proved with standard axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4:** done (§4).
+3. **C1–C4:** done (§4). **C6 and C9** next, together; then **C7**, then
+   **C8**.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.
