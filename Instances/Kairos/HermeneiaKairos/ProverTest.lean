@@ -41,3 +41,29 @@ example (f : Int → Int) (a b : Int) (h1 : a ≤ b) (h2 : b ≤ a) (h3 : f a < 
 example (x y : Int) (h1 : y ≠ 0) (h2 : x = y) (h3 : x / y ≠ y / x) : False := by kairos
 example (q : Int → Int → Int → Prop) (a b c : Int) (h : q a b c) (h2 : a = 1) (h3 : ¬ q 1 b c) : False := by kairos
 example (f : Int → Int) (x : Int) (h : f x = f (x + 0) + 1) : False := by kairos
+/-! ## C7: `abs`, divisibility by constants, `Prop`-valued `if` -/
+
+example (x : Int) : |x| ≥ 0 := by kairos
+example (x y : Int) (h : |x - y| < 1) : x = y := by kairos
+example (x : Int) (h : 2 ∣ x) (h2 : 2 ∣ x + 1) : False := by kairos
+example (n : Nat) (h : 3 ∣ n) (h2 : n % 3 = 1) : False := by kairos
+example (p : Prop) [Decidable p] (x : Int) (h : if p then x > 0 else x > 1) : x > 0 := by kairos
+
+/-! ## C7: function symbols of any arity and argument sort -/
+
+-- four and five arguments
+example (f : Int → Int → Int → Int → Int) (a b c d : Int) (h : a = b) (h2 : f a b c d ≠ f b a c d) :
+    False := by kairos
+example (g : Int → Int → Int → Int → Int → Prop) (a b : Int) (h : a = b) (h1 : g a 1 2 3 4)
+    (h2 : ¬ g b 1 2 3 4) : False := by kairos
+-- `Prop` arguments
+example (f : Prop → Int) (p q : Prop) (h : p ↔ q) (h2 : f p ≠ f q) : False := by kairos
+example (P : Prop → Int → Prop) (p : Prop) (x : Int) (hp : p) (h1 : P p x) (h2 : ¬ P True x) :
+    False := by kairos
+-- `Nat` arguments and results
+example (f : Nat → Int) (m n : Nat) (h : m = n) (h2 : f m ≠ f n) : False := by kairos
+example (g : Int → Nat) (x : Int) (h : (g x : Int) < 0) : False := by kairos
+example (g : Nat → Nat) (n : Nat) (h : g (n + 1) ≠ g (1 + n)) : False := by kairos
+-- `Bool` results
+example (b : Int → Bool) (x y : Int) (h : x = y) (h1 : b x = true) (h2 : b y = false) :
+    False := by kairos

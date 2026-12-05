@@ -41,3 +41,30 @@ example (f : Int → Int) (a b : Int) (h1 : a ≤ b) (h2 : b ≤ a) (h3 : f a < 
 example (x y : Int) (h1 : y ≠ 0) (h2 : x = y) (h3 : x / y ≠ y / x) : False := by telos
 example (q : Int → Int → Int → Prop) (a b c : Int) (h : q a b c) (h2 : a = 1) (h3 : ¬ q 1 b c) : False := by telos
 example (f : Int → Int) (x : Int) (h : f x = f (x + 0) + 1) : False := by telos
+
+/-! ## C7: `abs`, divisibility by constants, `Prop`-valued `if` -/
+
+example (x : Int) : |x| ≥ 0 := by telos
+example (x y : Int) (h : |x - y| < 1) : x = y := by telos
+example (x : Int) (h : 2 ∣ x) (h2 : 2 ∣ x + 1) : False := by telos
+example (n : Nat) (h : 3 ∣ n) (h2 : n % 3 = 1) : False := by telos
+example (p : Prop) [Decidable p] (x : Int) (h : if p then x > 0 else x > 1) : x > 0 := by telos
+
+/-! ## C7: function symbols of any arity and argument sort -/
+
+-- four and five arguments
+example (f : Int → Int → Int → Int → Int) (a b c d : Int) (h : a = b) (h2 : f a b c d ≠ f b a c d) :
+    False := by telos
+example (g : Int → Int → Int → Int → Int → Prop) (a b : Int) (h : a = b) (h1 : g a 1 2 3 4)
+    (h2 : ¬ g b 1 2 3 4) : False := by telos
+-- `Prop` arguments
+example (f : Prop → Int) (p q : Prop) (h : p ↔ q) (h2 : f p ≠ f q) : False := by telos
+example (P : Prop → Int → Prop) (p : Prop) (x : Int) (hp : p) (h1 : P p x) (h2 : ¬ P True x) :
+    False := by telos
+-- `Nat` arguments and results
+example (f : Nat → Int) (m n : Nat) (h : m = n) (h2 : f m ≠ f n) : False := by telos
+example (g : Int → Nat) (x : Int) (h : (g x : Int) < 0) : False := by telos
+example (g : Nat → Nat) (n : Nat) (h : g (n + 1) ≠ g (1 + n)) : False := by telos
+-- `Bool` results
+example (b : Int → Bool) (x y : Int) (h : x = y) (h1 : b x = true) (h2 : b y = false) :
+    False := by telos

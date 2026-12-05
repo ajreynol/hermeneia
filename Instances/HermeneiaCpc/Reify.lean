@@ -6,10 +6,17 @@ import HermeneiaCpc.Reflect
 
 The front half of the `telos` and `kairos` tactics. After `intros` (and, if the
 goal is not `False`, `Classical.byContradiction`), every hypothesis that is a
-proposition is read into a `BForm`: `∧ ∨ ¬ → ↔ True False`, `= ≠ < ≤ > ≥` on
-`Int`, `+ - *` and negation on `Int`, integer literals. Any other proposition is
-a Boolean atom, any other integer term an integer atom. Atoms share one index
-space, so a producer can name atom `i` `x{i}` or `p{i}` without clashes.
+proposition is read into a `BForm` (`Tm .prop`): `∧ ∨ ¬ → ↔ True False`,
+`= ≠ < ≤ > ≥` on `Int`, `+ - *` and negation on `Int`, integer literals, and
+function symbols. Any other proposition is a Boolean atom, any other integer
+term an integer atom. Atoms share one index space, so a producer can name atom
+`i` `x{i}` or `p{i}` without clashes.
+
+**Function symbols** are heads of any arity whose type is a non-dependent arrow
+over `Prop`, `Int` and `Nat` arguments, ending in `Prop`, `Bool`, `Int` or
+`Nat`. A `Nat` argument is passed as its integer cast and read back by
+`Int.toNat`; a `Nat` result is cast to `Int`, with `0 ≤` as a fact; a `Bool`
+result is a predicate through `= true`.
 
 Nothing here is trusted: `refute`'s conclusion is checked by the kernel
 against the hypotheses themselves (`AllHold` must unfold to them).
@@ -19,6 +26,29 @@ open Lean Meta Elab Tactic
 
 namespace Hermeneia.Cpc.Reflect
 
+/-- The Lean type of a function symbol's argument. -/
+inductive ArgKind where
+  | prop
+  | int
+  | nat
+deriving BEq, Inhabited
+
+/-- The Lean type of a function symbol's result. -/
+inductive ResKind where
+  | prop
+  | bool
+  | int
+  | nat
+deriving BEq, Inhabited
+
+def ArgKind.gs : ArgKind → GS
+  | .prop => .prop
+  | .int | .nat => .num .int
+
+def ResKind.gs : ResKind → GS
+  | .prop | .bool => .prop
+  | .int | .nat => .num .int
+
 structure Atoms where
   exprs : Array Expr := #[]
   isProp : Array Bool := #[]
@@ -26,11 +56,12 @@ structure Atoms where
   for a natural number, the two branches of an `if`, division identities. Each
   is read like a hypothesis. -/
   facts : Array Expr := #[]
-  /-- Function symbols: the head, its number of integer arguments, and whether
-  it is a predicate (`Int → … → Prop`) rather than an integer function. -/
+  /-- Function symbols: the head, its arguments' types and its result's. -/
   funcs : Array Expr := #[]
-  funArity : Array Nat := #[]
-  funPred : Array Bool := #[]
+  funArgs : Array (Array ArgKind) := #[]
+  funRes : Array ResKind := #[]
+  /-- `Nat`-valued applications whose `0 ≤` fact has been added. -/
+  natApps : Array Expr := #[]
 
 abbrev ReifyM := StateRefT Atoms MetaM
 
@@ -46,31 +77,62 @@ def atomIdx' (e : Expr) (prop : Bool) : ReifyM (Nat × Bool) := do
 
 def atomIdx (e : Expr) (prop : Bool) : ReifyM Nat := return (← atomIdx' e prop).1
 
-def funIdx (g : Expr) (k : Nat) (pred : Bool) : ReifyM Nat := do
+def funIdx (g : Expr) (ks : Array ArgKind) (r : ResKind) : ReifyM Nat := do
   let s ← get
   for h : i in [:s.funcs.size] do
-    if s.funPred[i]! == pred && s.funArity[i]! == k then
+    if s.funRes[i]! == r && s.funArgs[i]! == ks then
       if s.funcs[i] == g then return i
       if ← withReducible (isDefEq s.funcs[i] g) then return i
-  set { s with funcs := s.funcs.push g, funArity := s.funArity.push k, funPred := s.funPred.push pred }
+  set { s with funcs := s.funcs.push g, funArgs := s.funArgs.push ks, funRes := s.funRes.push r }
   return s.funcs.size
 
-/-- `Int → … → Int` (or `→ Prop`), with `k` arguments. -/
-def arrowTy (k : Nat) (r : Expr) : Expr := Id.run do
-  let mut t := r
-  for _ in [:k] do t := .forallE `a (mkConst ``Int) t .default
-  return t
+def argKind? (t : Expr) : MetaM (Option ArgKind) := do
+  let t ← whnfR t
+  if t.isProp then return some .prop
+  if t.isConstOf ``Int then return some .int
+  if t.isConstOf ``Nat then return some .nat
+  return none
 
-/-- `e` as a function symbol applied to one to three integer arguments. -/
-def appHead? (e : Expr) (pred : Bool) : ReifyM (Option (Nat × Array Expr)) := do
+def resKind? (t : Expr) : MetaM (Option ResKind) := do
+  let t ← whnfR t
+  if t.isProp then return some .prop
+  if t.isConstOf ``Bool then return some .bool
+  if t.isConstOf ``Int then return some .int
+  if t.isConstOf ``Nat then return some .nat
+  return none
+
+/-- The argument kinds and result kind of a type that is `k` non-dependent
+arrows. -/
+def arrowKinds? (ty : Expr) (k : Nat) : MetaM (Option (Array ArgKind × ResKind)) := do
+  let mut t ← whnfR ty
+  let mut ks := #[]
+  for _ in [:k] do
+    match t with
+    | .forallE _ d b _ =>
+      if b.hasLooseBVars then return none
+      match ← argKind? d with
+      | some a => ks := ks.push a; t ← whnfR b
+      | none => return none
+    | _ => return none
+  match ← resKind? t with
+  | some r => return some (ks, r)
+  | none => return none
+
+/-- `e` as a function symbol applied to as many arguments as possible, with a
+result of one of the kinds `want`. -/
+def appHead? (e : Expr) (want : List ResKind) :
+    ReifyM (Option (Nat × Array ArgKind × ResKind × Array Expr)) := do
   let args := e.getAppArgs
   let fn := e.getAppFn
-  for k in [3, 2, 1] do
-    if k ≤ args.size then
-      let g := mkAppN fn (args.extract 0 (args.size - k))
-      let want := arrowTy k (if pred then mkSort Level.zero else mkConst ``Int)
-      let ok ← try withReducible (isDefEq (← inferType g) want) catch _ => pure false
-      if ok then return some (← funIdx g k pred, args.extract (args.size - k) args.size)
+  for k' in [:args.size] do
+    let k := args.size - k'
+    let g := mkAppN fn (args.extract 0 (args.size - k))
+    let ty ← try inferType g catch _ => continue
+    match ← arrowKinds? ty k with
+    | some (ks, r) =>
+      if want.contains r then
+        return some (← funIdx g ks r, ks, r, args.extract (args.size - k) args.size)
+    | none => pure ()
   return none
 
 def addFact (pf : Expr) : ReifyM Unit := modify fun s => { s with facts := s.facts.push pf }
@@ -104,18 +166,21 @@ def intLit? (e : Expr) : Option Int :=
   | (``Int.ofNat, #[n]) => (n.rawNatLit? <|> n.nat?).map Int.ofNat
   | _ => none
 
+abbrev ITm := Tm (.num .int)
+
 mutual
 
 /-- A natural-number term `e`, read as the integer `castE = ↑e`. Casts of `+`,
 `*`, successor, literals, `/` and `%` are definitionally the integer operations,
-so no proof step is needed; anything else is an integer atom with `0 ≤ ↑e`. -/
-partial def reifyN (e castE : Expr) : ReifyM IExpr := do
+so no proof step is needed; a `Nat`-valued function symbol is cast; anything
+else is an integer atom with `0 ≤ ↑e`. -/
+partial def reifyN (e castE : Expr) : ReifyM ITm := do
   match e.getAppFnArgs with
   | (``HAdd.hAdd, #[ty, _, _, _, a, b]) =>
-    if isNatTy ty then return .add (← reifyN a (natCast a)) (← reifyN b (natCast b))
+    if isNatTy ty then return .add .int (← reifyN a (natCast a)) (← reifyN b (natCast b))
   | (``HMul.hMul, #[ty, _, _, _, a, b]) =>
-    if isNatTy ty then return .mul (← reifyN a (natCast a)) (← reifyN b (natCast b))
-  | (``Nat.succ, #[a]) => return .add (← reifyN a (natCast a)) (.num 1)
+    if isNatTy ty then return .mul .int (← reifyN a (natCast a)) (← reifyN b (natCast b))
+  | (``Nat.succ, #[a]) => return .add .int (← reifyN a (natCast a)) (.num .int 1)
   | (``HDiv.hDiv, #[ty, _, _, _, a, b]) =>
     if isNatTy ty && (natLit? b).any (· > 0) then
       return ← reifyI (← mkAppM ``HDiv.hDiv #[natCast a, mkIntLit ((natLit? b).getD 0)])
@@ -128,16 +193,23 @@ partial def reifyN (e castE : Expr) : ReifyM IExpr := do
       if new then
         addFact (mkApp (mkConst ``Int.natCast_nonneg) e)
         addFact (mkApp2 (mkConst ``natSub_cases) a b)
-      return .atom i
+      return .atom (.num .int) i
   | _ => pure ()
   match natLit? e with
-  | some k => return .num k
+  | some k => return .num .int k
   | none =>
-    let (i, new) ← atomIdx' castE false
-    if new then addFact (mkApp (mkConst ``Int.natCast_nonneg) e)
-    return .atom i
+    match ← appHead? e [.nat] with
+    | some (f, ks, _, args) =>
+      unless (← get).natApps.contains e do
+        modify fun s => { s with natApps := s.natApps.push e }
+        addFact (mkApp (mkConst ``Int.natCast_nonneg) e)
+      return .app f (.num .int) (← reifyArgs ks args)
+    | none =>
+      let (i, new) ← atomIdx' castE false
+      if new then addFact (mkApp (mkConst ``Int.natCast_nonneg) e)
+      return .atom (.num .int) i
 
-partial def reifyI (e : Expr) : ReifyM IExpr := do
+partial def reifyI (e : Expr) : ReifyM ITm := do
   match e.getAppFnArgs with
   | (``Nat.cast, #[ty, _, n]) => if isIntTy ty then return ← reifyN n e
   | (``Int.ofNat, #[n]) => if (intLit? e).isNone then return ← reifyN n e
@@ -149,39 +221,48 @@ partial def reifyI (e : Expr) : ReifyM IExpr := do
           mkLambdaFVars #[h] (← mkAppOptM ``ite_eq_left #[c, inst, h, ty, a, b]))
         addFact (← withLocalDeclD `h (mkNot c) fun h => do
           mkLambdaFVars #[h] (← mkAppOptM ``ite_eq_right #[c, inst, h, ty, a, b]))
-      return .atom i
+      return .atom (.num .int) i
   | (``HDiv.hDiv, #[ty, _, _, _, a, k]) =>
     if isIntTy ty && (intLit? k).any (· > 0) then
       let (i, new) ← atomIdx' e false
       if new then addFact (← divFact a k)
-      return .atom i
+      return .atom (.num .int) i
   | (``HMod.hMod, #[ty, _, _, _, a, k]) =>
     if isIntTy ty && (intLit? k).any (· > 0) then
       let (i, new) ← atomIdx' e false
       if new then addFact (← divFact a k)
-      return .atom i
-  | (``HAdd.hAdd, #[ty, _, _, _, a, b]) => if isIntTy ty then return .add (← reifyI a) (← reifyI b)
-  | (``HSub.hSub, #[ty, _, _, _, a, b]) => if isIntTy ty then return .sub (← reifyI a) (← reifyI b)
-  | (``HMul.hMul, #[ty, _, _, _, a, b]) => if isIntTy ty then return .mul (← reifyI a) (← reifyI b)
+      return .atom (.num .int) i
+  | (``HAdd.hAdd, #[ty, _, _, _, a, b]) =>
+    if isIntTy ty then return .add .int (← reifyI a) (← reifyI b)
+  | (``HSub.hSub, #[ty, _, _, _, a, b]) =>
+    if isIntTy ty then return .sub .int (← reifyI a) (← reifyI b)
+  | (``HMul.hMul, #[ty, _, _, _, a, b]) =>
+    if isIntTy ty then return .mul .int (← reifyI a) (← reifyI b)
   | (``Neg.neg, #[ty, _, a]) =>
     -- `-3` stays negation of `3`: both producers write it so
-    if isIntTy ty then return .neg (← reifyI a)
+    if isIntTy ty then return .neg .int (← reifyI a)
   | _ => pure ()
   match intLit? e with
-  | some k => return .num k
+  | some k => return .num .int k
   | none =>
-    match ← appHead? e false with
-    | some (f, args) => match args.size with
-      | 1 => return .app1 f (← reifyI args[0]!)
-      | 2 => return .app2 f (← reifyI args[0]!) (← reifyI args[1]!)
-      | _ => return .app3 f (← reifyI args[0]!) (← reifyI args[1]!) (← reifyI args[2]!)
-    | none => return .atom (← atomIdx e false)
+    match ← appHead? e [.int] with
+    | some (f, ks, _, args) => return .app f (.num .int) (← reifyArgs ks args)
+    | none => return .atom (.num .int) (← atomIdx e false)
+
+partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := do
+  let mut out := Args.nil
+  for i' in [:args.size] do
+    let i := args.size - 1 - i'
+    let a := args[i]!
+    out ← match ks[i]! with
+      | .prop => pure (.cons .prop (← reifyB a) out)
+      | .int => pure (.cons (.num .int) (← reifyI a) out)
+      | .nat => pure (.cons (.num .int) (← reifyN a (natCast a)) out)
+  return out
 
 partial def divFact (a k : Expr) : ReifyM Expr := do
   let pos ← mkDecideProof (← mkAppM ``LT.lt #[mkIntLit 0, k])
   return mkApp3 (mkConst ``divmod_facts) a k pos
-
-end
 
 partial def reifyB (e : Expr) : ReifyM BForm := do
   match e.getAppFnArgs with
@@ -191,64 +272,70 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
   | (``Iff, #[a, b]) => return .iff (← reifyB a) (← reifyB b)
   | (``True, #[]) => return .tt
   | (``False, #[]) => return .ff
-  | (``Eq, #[ty, a, b]) => if isIntTy ty then return .eq (← reifyI a) (← reifyI b)
-  | (``Ne, #[ty, a, b]) => if isIntTy ty then return .not (.eq (← reifyI a) (← reifyI b))
-  | (``LT.lt, #[ty, _, a, b]) => if isIntTy ty then return .lt (← reifyI a) (← reifyI b)
-  | (``LE.le, #[ty, _, a, b]) => if isIntTy ty then return .le (← reifyI a) (← reifyI b)
-  | (``GT.gt, #[ty, _, a, b]) => if isIntTy ty then return .gt (← reifyI a) (← reifyI b)
-  | (``GE.ge, #[ty, _, a, b]) => if isIntTy ty then return .ge (← reifyI a) (← reifyI b)
+  | (``Eq, #[ty, a, b]) =>
+    if isIntTy ty then return .eq .int (← reifyI a) (← reifyI b)
+    if ty.isConstOf ``Bool && b.isConstOf ``Bool.true then
+      if let some (f, ks, _, args) ← appHead? a [.bool] then
+        return .app f .prop (← reifyArgs ks args)
+  | (``Ne, #[ty, a, b]) => if isIntTy ty then return .not (.eq .int (← reifyI a) (← reifyI b))
+  | (``LT.lt, #[ty, _, a, b]) => if isIntTy ty then return .lt .int (← reifyI a) (← reifyI b)
+  | (``LE.le, #[ty, _, a, b]) => if isIntTy ty then return .le .int (← reifyI a) (← reifyI b)
+  | (``GT.gt, #[ty, _, a, b]) => if isIntTy ty then return .lt .int (← reifyI b) (← reifyI a)
+  | (``GE.ge, #[ty, _, a, b]) => if isIntTy ty then return .le .int (← reifyI b) (← reifyI a)
   | _ => pure ()
   if e.isArrow then
     let a := e.bindingDomain!
     let b := e.bindingBody!
     if (← isProp a) && (← isProp b) then return .imp (← reifyB a) (← reifyB b)
-  match ← appHead? e true with
-  | some (f, args) => match args.size with
-    | 1 => return .papp1 f (← reifyI args[0]!)
-    | 2 => return .papp2 f (← reifyI args[0]!) (← reifyI args[1]!)
-    | _ => return .papp3 f (← reifyI args[0]!) (← reifyI args[1]!) (← reifyI args[2]!)
-  | none => return .atom (← atomIdx e true)
+  match ← appHead? e [.prop] with
+  | some (f, ks, _, args) => return .app f .prop (← reifyArgs ks args)
+  | none => return .atom .prop (← atomIdx e true)
+
+end
 
 /-! ## Back to expressions -/
 
-def IExpr.toExpr : IExpr → Expr
-  | .atom i => mkApp (mkConst ``IExpr.atom) (mkNatLit i)
-  | .num k => mkApp (mkConst ``IExpr.num) (Lean.toExpr k)
-  | .add a b => mkApp2 (mkConst ``IExpr.add) a.toExpr b.toExpr
-  | .sub a b => mkApp2 (mkConst ``IExpr.sub) a.toExpr b.toExpr
-  | .mul a b => mkApp2 (mkConst ``IExpr.mul) a.toExpr b.toExpr
-  | .neg a => mkApp (mkConst ``IExpr.neg) a.toExpr
-  | .app1 f a => mkApp2 (mkConst ``IExpr.app1) (mkNatLit f) a.toExpr
-  | .app2 f a b => mkApp3 (mkConst ``IExpr.app2) (mkNatLit f) a.toExpr b.toExpr
-  | .app3 f a b c => mkApp4 (mkConst ``IExpr.app3) (mkNatLit f) a.toExpr b.toExpr c.toExpr
+def NS.toExpr : NS → Expr
+  | .int => mkConst ``NS.int
 
-def BForm.toExpr : BForm → Expr
-  | .atom i => mkApp (mkConst ``BForm.atom) (mkNatLit i)
-  | .tt => mkConst ``BForm.tt
-  | .ff => mkConst ``BForm.ff
-  | .not f => mkApp (mkConst ``BForm.not) f.toExpr
-  | .and f g => mkApp2 (mkConst ``BForm.and) f.toExpr g.toExpr
-  | .or f g => mkApp2 (mkConst ``BForm.or) f.toExpr g.toExpr
-  | .imp f g => mkApp2 (mkConst ``BForm.imp) f.toExpr g.toExpr
-  | .iff f g => mkApp2 (mkConst ``BForm.iff) f.toExpr g.toExpr
-  | .eq a b => mkApp2 (mkConst ``BForm.eq) a.toExpr b.toExpr
-  | .lt a b => mkApp2 (mkConst ``BForm.lt) a.toExpr b.toExpr
-  | .le a b => mkApp2 (mkConst ``BForm.le) a.toExpr b.toExpr
-  | .gt a b => mkApp2 (mkConst ``BForm.gt) a.toExpr b.toExpr
-  | .ge a b => mkApp2 (mkConst ``BForm.ge) a.toExpr b.toExpr
-  | .papp1 f a => mkApp2 (mkConst ``BForm.papp1) (mkNatLit f) a.toExpr
-  | .papp2 f a b => mkApp3 (mkConst ``BForm.papp2) (mkNatLit f) a.toExpr b.toExpr
-  | .papp3 f a b c => mkApp4 (mkConst ``BForm.papp3) (mkNatLit f) a.toExpr b.toExpr c.toExpr
+def GS.toExpr : GS → Expr
+  | .prop => mkConst ``GS.prop
+  | .num n => mkApp (mkConst ``GS.num) n.toExpr
+
+mutual
+def Tm.toExpr : {s : GS} → Tm s → Expr
+  | _, .atom s i => mkApp2 (mkConst ``Tm.atom) s.toExpr (mkNatLit i)
+  | _, .tt => mkConst ``Tm.tt
+  | _, .ff => mkConst ``Tm.ff
+  | _, .not f => mkApp (mkConst ``Tm.not) f.toExpr
+  | _, .and f g => mkApp2 (mkConst ``Tm.and) f.toExpr g.toExpr
+  | _, .or f g => mkApp2 (mkConst ``Tm.or) f.toExpr g.toExpr
+  | _, .imp f g => mkApp2 (mkConst ``Tm.imp) f.toExpr g.toExpr
+  | _, .iff f g => mkApp2 (mkConst ``Tm.iff) f.toExpr g.toExpr
+  | _, .eq n a b => mkApp3 (mkConst ``Tm.eq) n.toExpr a.toExpr b.toExpr
+  | _, .lt n a b => mkApp3 (mkConst ``Tm.lt) n.toExpr a.toExpr b.toExpr
+  | _, .le n a b => mkApp3 (mkConst ``Tm.le) n.toExpr a.toExpr b.toExpr
+  | _, .num n k => mkApp2 (mkConst ``Tm.num) n.toExpr (Lean.toExpr k)
+  | _, .add n a b => mkApp3 (mkConst ``Tm.add) n.toExpr a.toExpr b.toExpr
+  | _, .sub n a b => mkApp3 (mkConst ``Tm.sub) n.toExpr a.toExpr b.toExpr
+  | _, .mul n a b => mkApp3 (mkConst ``Tm.mul) n.toExpr a.toExpr b.toExpr
+  | _, .neg n a => mkApp2 (mkConst ``Tm.neg) n.toExpr a.toExpr
+  | _, .app f s args => mkApp3 (mkConst ``Tm.app) (mkNatLit f) s.toExpr args.toExpr
+
+def Args.toExpr : Args → Expr
+  | .nil => mkConst ``Args.nil
+  | .cons s a rest => mkApp3 (mkConst ``Args.cons) s.toExpr a.toExpr rest.toExpr
+end
 
 def hypsToExpr (hs : List BForm) : Expr :=
-  hs.foldr (fun f acc => mkApp3 (mkConst ``List.cons [Level.zero]) (mkConst ``BForm) f.toExpr acc)
-    (mkApp (mkConst ``List.nil [Level.zero]) (mkConst ``BForm))
+  let bf := mkApp (mkConst ``Tm) (mkConst ``GS.prop)
+  hs.foldr (fun f acc => mkApp3 (mkConst ``List.cons [Level.zero]) bf f.toExpr acc)
+    (mkApp (mkConst ``List.nil [Level.zero]) bf)
 
 /-! ## The tactic skeleton -/
 
 /-- What the front end hands a producer: the reified hypotheses and their
-expression, the atoms, and a proof `pf` that will close the goal given
-`refute`'s remaining arguments. -/
+expression, and the atoms. -/
 structure Goal where
   hyps : List BForm
   hypsE : Expr
@@ -262,16 +349,36 @@ def nativeDecide (c : Expr) : TacticM Expr := do
   unless gs.isEmpty do throwError "native_decide left goals"
   instantiateMVars mv
 
+/-- Function `j` as a function of its argument list: `fun l => g (l[0] …) …`,
+with each argument read back at its kind and the result wrapped at its. -/
+def funLambda (g : Expr) (ks : Array ArgKind) (r : ResKind) : Expr :=
+  let gval := mkConst ``GVal
+  let dflt := mkApp (mkConst ``GVal.int) (Lean.toExpr (0 : Int))
+  let nth (k : Nat) : Expr :=
+    mkAppN (mkConst ``List.getD [Level.zero]) #[gval, .bvar 0, mkNatLit k, dflt]
+  let arg (k : Nat) : Expr := match ks[k]! with
+    | .prop => mkApp (mkConst ``GVal.toProp) (nth k)
+    | .int => mkApp (mkConst ``GVal.toInt) (nth k)
+    | .nat => mkApp (mkConst ``Int.toNat) (mkApp (mkConst ``GVal.toInt) (nth k))
+  let body := mkAppN g ((List.range ks.size).map arg).toArray
+  let body := match r with
+    | .prop | .int => body
+    | .nat => natCast body
+    | .bool => mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``Bool) body (mkConst ``Bool.true)
+  mkLambda `l .default (mkApp (mkConst ``List [Level.zero]) gval) body
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g.hyps → False`. -/
 def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
   evalTactic (← `(tactic| intros))
   unless (← getMainTarget).isConstOf ``False do
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
-  -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `max`/`min` to
-  -- `if`: rewriting with proofs, so nothing is trusted
+  -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `abs`/`max`/`min`
+  -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases:
+  -- rewriting with proofs, so nothing is trusted
   try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
+      abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
       Int.max_def, Int.min_def, gt_iff_lt, ge_iff_le, ne_eq,
       ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
   catch _ => pure ()
@@ -311,29 +418,25 @@ def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
       (mkAppN (mkConst ``List.getD [Level.zero]) #[mkConst ``Int, intL, .bvar 0, Lean.toExpr (0 : Int)])
     let vp := mkLambda `i .default (mkConst ``Nat)
       (mkAppN (mkConst ``List.getD [Level.zero]) #[mkSort Level.zero, propL, .bvar 0, mkConst ``True])
-    -- function `j` as a function of its argument list: `fun l => g l[0] l[1] …`
-    let listInt := mkApp (mkConst ``List [Level.zero]) (mkConst ``Int)
-    let nth (k : Nat) : Expr :=
-      mkAppN (mkConst ``List.getD [Level.zero]) #[mkConst ``Int, .bvar 0, mkNatLit k, Lean.toExpr (0 : Int)]
-    let asList (g : Expr) (k : Nat) : Expr :=
-      mkLambda `l .default listInt (mkAppN g ((List.range k).map nth).toArray)
-    let fz : Expr := mkLambda `l .default listInt (Lean.toExpr (0 : Int))
-    let fq : Expr := mkLambda `l .default listInt (mkConst ``False)
-    let tyF := Expr.forallE `l listInt (mkConst ``Int) .default
-    let tyQ := Expr.forallE `l listInt (mkSort Level.zero) .default
+    -- function `j`, in the table of its result's sort
+    let listG := mkApp (mkConst ``List [Level.zero]) (mkConst ``GVal)
+    let fz : Expr := mkLambda `l .default listG (Lean.toExpr (0 : Int))
+    let fq : Expr := mkLambda `l .default listG (mkConst ``False)
+    let tyZ := Expr.forallE `l listG (mkConst ``Int) .default
+    let tyQ := Expr.forallE `l listG (mkSort Level.zero) .default
     let nf := st.funcs.size
-    let fs := (List.range nf).map fun j =>
-      if st.funPred[j]! then fz else asList st.funcs[j]! st.funArity[j]!
-    let qs := (List.range nf).map fun j =>
-      if st.funPred[j]! then asList st.funcs[j]! st.funArity[j]! else fq
-    let fL ← mkListLit tyF fs
+    let isPred (j : Nat) : Bool := st.funRes[j]!.gs == .prop
+    let lam (j : Nat) : Expr := funLambda st.funcs[j]! st.funArgs[j]! st.funRes[j]!
+    let zs := (List.range nf).map fun j => if isPred j then fz else lam j
+    let qs := (List.range nf).map fun j => if isPred j then lam j else fq
+    let zL ← mkListLit tyZ zs
     let qL ← mkListLit tyQ qs
-    let vf := mkLambda `i .default (mkConst ``Nat)
-      (mkAppN (mkConst ``List.getD [Level.zero]) #[tyF, fL, .bvar 0, fz])
-    let vq := mkLambda `i .default (mkConst ``Nat)
+    let vfz := mkLambda `i .default (mkConst ``Nat)
+      (mkAppN (mkConst ``List.getD [Level.zero]) #[tyZ, zL, .bvar 0, fz])
+    let vfq := mkLambda `i .default (mkConst ``Nat)
       (mkAppN (mkConst ``List.getD [Level.zero]) #[tyQ, qL, .bvar 0, fq])
-    let V := mkApp4 (mkConst ``Val.mk) vp vz vf vq
-    -- `⟨h₁, …, trivial⟩ : AllHold vp vz hyps`, checked by unfolding
+    let V := mkApp4 (mkConst ``Val.ofTables) vp vz vfq vfz
+    -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
     let mut pty := mkConst ``True
     for (h, _) in hs.reverse do

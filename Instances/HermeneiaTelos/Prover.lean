@@ -16,45 +16,46 @@ open Hermeneia.Cpc.Reflect
 
 namespace Hermeneia.Telos.Prover
 
-/-- The Telos type of a function of `k` integer arguments with range `r`. -/
-def fnType : Nat → TypeNode → TypeNode
-  | 0, r => r
-  | k + 1, r => .function .integer (fnType k r)
+/-- A goal sort, as a Telos type. -/
+def tyOf : GS → TypeNode
+  | .prop => .boolean
+  | .num .int => .integer
 
-def fnVar (f k : Nat) (r : TypeNode) : Node := Node.mkVar s!"f{f}" (fnType k r)
+/-- The Telos type of a function with these arguments and range `r`. -/
+def fnType : Args → TypeNode → TypeNode
+  | .nil, r => r
+  | .cons s _ rest, r => .function (tyOf s) (fnType rest r)
 
-def nodeI : IExpr → Node
-  | .atom i => Node.mkVar s!"x{i}" .integer
-  | .num k => .const (.integer k)
-  | .add a b => Node.mkNode .ADD #[nodeI a, nodeI b]
-  | .sub a b => Node.mkNode .SUB #[nodeI a, nodeI b]
-  | .mul a b => Node.mkNode .MULT #[nodeI a, nodeI b]
-  | .neg a => Node.mkNode .NEG #[nodeI a]
-  | .app1 f a => Node.applyUF (fnVar f 1 .integer) #[nodeI a]
-  | .app2 f a b => Node.applyUF (fnVar f 2 .integer) #[nodeI a, nodeI b]
-  | .app3 f a b c => Node.applyUF (fnVar f 3 .integer) #[nodeI a, nodeI b, nodeI c]
+mutual
+def nodeT : {s : GS} → Tm s → Node
+  | _, .atom .prop i => Node.mkVar s!"p{i}" .boolean
+  | _, .atom (.num .int) i => Node.mkVar s!"x{i}" .integer
+  | _, .tt => Node.mkTrue
+  | _, .ff => Node.mkFalse
+  | _, .not f => Node.mkNode .NOT #[nodeT f]
+  | _, .and f g => Node.mkNode .AND #[nodeT f, nodeT g]
+  | _, .or f g => Node.mkNode .OR #[nodeT f, nodeT g]
+  | _, .imp f g => Node.mkNode .IMPLIES #[nodeT f, nodeT g]
+  | _, .iff f g => Node.mkNode .EQUAL #[nodeT f, nodeT g]
+  | _, .eq _ a b => Node.mkNode .EQUAL #[nodeT a, nodeT b]
+  | _, .lt _ a b => Node.mkNode .LT #[nodeT a, nodeT b]
+  | _, .le _ a b => Node.mkNode .LEQ #[nodeT a, nodeT b]
+  | _, .num .int k => .const (.integer k)
+  | _, .add _ a b => Node.mkNode .ADD #[nodeT a, nodeT b]
+  | _, .sub _ a b => Node.mkNode .SUB #[nodeT a, nodeT b]
+  | _, .mul _ a b => Node.mkNode .MULT #[nodeT a, nodeT b]
+  | _, .neg _ a => Node.mkNode .NEG #[nodeT a]
+  | _, .app f s args =>
+    Node.applyUF (Node.mkVar s!"f{f}" (fnType args (tyOf s))) (nodeArgs args).toArray
 
-def nodeB : BForm → Node
-  | .atom i => Node.mkVar s!"p{i}" .boolean
-  | .tt => Node.mkTrue
-  | .ff => Node.mkFalse
-  | .not f => Node.mkNode .NOT #[nodeB f]
-  | .and f g => Node.mkNode .AND #[nodeB f, nodeB g]
-  | .or f g => Node.mkNode .OR #[nodeB f, nodeB g]
-  | .imp f g => Node.mkNode .IMPLIES #[nodeB f, nodeB g]
-  | .iff f g => Node.mkNode .EQUAL #[nodeB f, nodeB g]
-  | .eq a b => Node.mkNode .EQUAL #[nodeI a, nodeI b]
-  | .lt a b => Node.mkNode .LT #[nodeI a, nodeI b]
-  | .le a b => Node.mkNode .LEQ #[nodeI a, nodeI b]
-  | .gt a b => Node.mkNode .GT #[nodeI a, nodeI b]
-  | .ge a b => Node.mkNode .GEQ #[nodeI a, nodeI b]
-  | .papp1 f a => Node.applyUF (fnVar f 1 .boolean) #[nodeI a]
-  | .papp2 f a b => Node.applyUF (fnVar f 2 .boolean) #[nodeI a, nodeI b]
-  | .papp3 f a b c => Node.applyUF (fnVar f 3 .boolean) #[nodeI a, nodeI b, nodeI c]
+def nodeArgs : Args → List Node
+  | .nil => []
+  | .cons _ a rest => nodeT a :: nodeArgs rest
+end
 
 def script (hyps : List BForm) : Frontend.Script :=
   { decls := [], names := {}, queries := [],
-    assertions := hyps.map fun f => ⟨"", .ok (nodeB f)⟩ }
+    assertions := hyps.map fun f => ⟨"", .ok (nodeT f)⟩ }
 
 /-- Base-128 digits, most significant first. -/
 def digits128 (m : Nat) : List Nat :=

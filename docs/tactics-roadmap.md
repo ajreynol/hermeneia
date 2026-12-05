@@ -138,8 +138,8 @@ tested on both tactics (`ProverTest.lean` in each project) and in
     assignment (`nativeModel`, `nativeModel_wf`). Its evaluator `nEval`
     handles Logos's `Apply`, and is proved sound with standard axioms. (Until
     C6 this was a separate `Functions.lean`.)
-  - `Reflect.lean` carries integer functions and predicates of up to three
-    integer arguments. The name tables are checked, not trusted: `lkF (nm f) =
+  - `Reflect.lean` carries function symbols of any arity over `Prop` and
+    `Int` (since C7). The name tables are checked, not trusted: `lkF (nm f) =
     f`.
   - Division by a variable is read as a function, which is sound and enough
     for congruence.
@@ -153,11 +153,8 @@ tested on both tactics (`ProverTest.lean` in each project) and in
   atom, with `k * (a / k) + a % k = a`, `0 ≤ a % k` and `a % k < k` as proved
   facts. Division by a variable is an uninterpreted function (C2), never given
   the model's value at zero.
-- **Still missing:**
-  - functions with `Bool`, `Prop` or `Nat` arguments, or `Nat` results (today
-    an atom);
-  - more than three arguments;
-  - `Prop`-valued `if`.
+- **Then missing, and closed by C7:** functions with `Prop` or `Nat`
+  arguments or `Nat` results, more than three arguments, `Prop`-valued `if`.
 - **C5. Reals, bit-vectors, strings, arrays, quantifiers.** Planned
   2026-12-05 as the four steps below.
 
@@ -193,10 +190,28 @@ The original plan for C6:
   before on both tactics; axiom reports are unchanged; `compare.py` timings
   do not regress beyond noise.
 
-**C7. The rest of the integer fragment (reader only, like C1–C4).**
-Functions with `Bool`, `Prop` or `Nat` arguments or `Nat` results; more than
-three arguments; `Prop`-valued `if`; `abs`; divisibility by constants. Each
-is tested on both tactics and added to `compare.py --suites coverage`.
+**C7. The rest of the integer fragment. Done 2026-12-05.**
+- **The goal side, indexed by sort** (left over from C6).
+  [`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean)'s syntax is now
+  one family `Tm : GS → Type`, with goal sorts `prop` and `num n` (numeric
+  sorts `NS`, so far only `int`), and function application over an argument
+  list `Args` of any length and sorts. `BForm` is `Tm .prop`. `Val` holds
+  atoms and functions by sort; `Tm.toRT_eval` and `refute` are re-proved
+  (standard axioms). A new numeric sort (C8's `real`) is a new `NS`
+  constructor, not a new syntax.
+- **The reader** ([`Reify.lean`](../Instances/HermeneiaCpc/Reify.lean)) takes
+  any head whose type is a non-dependent arrow over `Prop`, `Int` and `Nat`,
+  ending in `Prop`, `Bool`, `Int` or `Nat`, at the largest arity that fits. A
+  `Nat` argument is passed as its cast and read back by `Int.toNat`; a `Nat`
+  result is cast, with `0 ≤` as a fact; a `Bool` result `b … = true` is a
+  predicate. `abs`, divisibility and `Prop`-valued `if` are rewritten away by
+  `simp` (`abs_eq_max_neg`, `Int.dvd_iff_emod_eq_zero`,
+  `Nat.dvd_iff_mod_eq_zero`, `ite_prop_iff_or`).
+- **Not covered: `Bool` arguments.** `f b` with `b : Bool` stays an atom
+  (sound, no congruence): `Bool` facts are read as propositions, and
+  `decide p` is not definitionally the original `Bool`.
+- **Checked.** 13 new tests on each tactic (43 in all, both pass); 11 new
+  goals in `compare.py --suites coverage`.
 
 **C8. Real arithmetic — the first theory extension.** Chosen first because:
 - the carrier is already proved both ways (`realSort`, `realCover`), since
@@ -248,7 +263,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6:** done (§4). **C9** next; then **C7**, then **C8**.
+3. **C1–C4, C6, C7:** done (§4). **C8** in progress; **C9** after it.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

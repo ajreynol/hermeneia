@@ -26,8 +26,9 @@ As goals grow they are faster than lean-smt:
 kernel.
 
 On coverage, after the work in [`tactics-roadmap.md`](tactics-roadmap.md) §4
-(`Nat`, `Bool`, `if`, division by constants, uninterpreted functions), the two
-Hermeneia tactics prove all 38 valid test goals. lean-smt proves 27 of them.
+(`Nat`, `Bool`, `if`, division by constants, `abs`, divisibility,
+uninterpreted functions of any arity), the two Hermeneia tactics prove all 49
+valid test goals. lean-smt proves 34 of them.
 No route proves any of the four false goals (§4).
 
 ## 2. How each route works
@@ -115,7 +116,7 @@ reasoning through reals) and in translation (`%`).
 
 ### The coverage suite (`compare.py --suites coverage`)
 
-29 goals for the reader and fragment extensions: 26 valid, 3 false
+40 goals for the reader and fragment extensions: 37 valid, 3 false
 ([`compare-2026-12-05-coverage.txt`](../bench/compare-2026-12-05-coverage.txt)).
 Every passing time is below 0.35 s.
 
@@ -126,10 +127,15 @@ Every passing time is below 0.35 s.
 | `if`, `max`, `min` | 3 | 3 | 3 | 1 (fails `max`, `min`) |
 | `Bool`: `&&`, `decide`, `==`, `!` | 4 | 4 | 4 | 4 |
 | uninterpreted functions and predicates (unary to ternary, nested, with arithmetic, with a `Nat` argument, division by a variable) | 9 | 9 | 9 | 8 (fails division by a variable) |
+| C7: `abs`, divisibility on `Int` and `Nat` | 4 | 4 | 4 | 0 (the two `abs` goals do not parse: the lean-smt project has no Mathlib; `∣` fails to translate) |
+| C7: `Prop`-valued `if`; functions with four arguments, a `Prop` or `Nat` argument, a `Nat` or `Bool` result | 7 | 7 | 7 | 7 |
 | **false goals**: a function that is not injective, a predicate at another point, `a - b + b = a` on `Nat` | 3 | rejected | rejected | rejected |
 
-So 26/26 for both Hermeneia tactics, against 18/26 for lean-smt. That gives
-38/38 against 27/38 over §4's two tables together.
+So 37/37 for both Hermeneia tactics, against 25/37 for lean-smt. That gives
+49/49 against 34/49 over §4's two tables together. The C7 rows were added
+after C7 (2026-12-05,
+[`compare-2026-12-05-coverage-c7.txt`](../bench/compare-2026-12-05-coverage-c7.txt));
+the rest of the table is unchanged in that run.
 
 What the Hermeneia tactics do differently is **preprocessing**: `Nat`
 comparisons and `Bool` facts are rewritten, and facts about atoms are added

@@ -1,0 +1,61 @@
+coverage  nat_between     telos 0.16s  kairos 0.28s  smt 0.10s
+coverage  nat_nonneg      telos 0.14s  kairos 0.19s  smt 0.10s
+coverage  nat_sub         telos 0.20s  kairos 0.23s  smt 0.13s
+coverage  nat_sub_zero    telos 0.20s  kairos 0.23s  smt 0.12s
+coverage  nat_mod         telos 0.16s  kairos 0.19s  smt fail
+    smt: unsolved goals
+coverage  nat_div         telos 0.10s  kairos 0.23s  smt fail
+    smt: unsolved goals
+coverage  nat_parity      telos 0.16s  kairos 0.18s  smt fail
+    smt: Failed to reconstruct sort Real with kind REAL_SORT
+coverage  nat_succ        telos 0.15s  kairos 0.17s  smt 0.11s
+coverage  int_mod_range   telos 0.16s  kairos 0.17s  smt fail
+    smt: unsolved goals
+coverage  int_divmod      telos 0.15s  kairos 0.20s  smt fail
+    smt: unsolved goals
+coverage  ite_abs         telos 0.19s  kairos 0.28s  smt 0.12s
+coverage  max_ge          telos 0.12s  kairos 0.20s  smt fail
+    smt: incorrect number of universe levels Max
+coverage  min_le          telos 0.09s  kairos 0.32s  smt fail
+    smt: incorrect number of universe levels Min
+coverage  bool_and        telos 0.16s  kairos 0.22s  smt 0.11s
+coverage  bool_decide     telos 0.19s  kairos 0.28s  smt 0.09s
+coverage  bool_beq        telos 0.16s  kairos 0.29s  smt 0.11s
+coverage  bool_not        telos 0.14s  kairos 0.18s  smt 0.08s
+coverage  uf_congr1       telos 0.15s  kairos 0.17s  smt 0.02s
+coverage  uf_congr2       telos 0.16s  kairos 0.20s  smt 0.08s
+coverage  uf_pred         telos 0.16s  kairos 0.14s  smt 0.02s
+coverage  uf_nested       telos 0.08s  kairos 0.25s  smt 0.08s
+coverage  uf_arith        telos 0.15s  kairos 0.17s  smt 0.10s
+coverage  uf_antisym      telos 0.18s  kairos 0.19s  smt 0.10s
+coverage  uf_div          telos 0.16s  kairos 0.27s  smt fail
+    smt: unsolved goals
+coverage  uf_pred3        telos 0.15s  kairos 0.27s  smt 0.09s
+coverage  uf_nat          telos 0.14s  kairos 0.17s  smt 0.03s
+coverage  abs_nonneg      telos 0.18s  kairos 0.21s  smt fail
+    smt: unexpected token '|'; expected term
+coverage  abs_lt_one      telos 0.20s  kairos 0.21s  smt fail
+    smt: unexpected token '|'; expected term
+coverage  dvd_int         telos 0.19s  kairos 0.30s  smt fail
+    smt: incorrect number of universe levels Dvd.dvd
+coverage  dvd_nat         telos 0.17s  kairos 0.29s  smt fail
+    smt: incorrect number of universe levels Dvd.dvd
+coverage  ite_prop        telos 0.06s  kairos 0.28s  smt 0.10s
+coverage  uf_arity4       telos 0.17s  kairos 0.28s  smt 0.09s
+coverage  uf_prop_arg     telos 0.14s  kairos 0.29s  smt 0.10s
+coverage  uf_nat_arg      telos 0.14s  kairos 0.17s  smt 0.09s
+coverage  uf_nat_res      telos 0.01s  kairos 0.16s  smt 0.09s
+coverage  uf_nat_nat      telos 0.16s  kairos 0.27s  smt 0.10s
+coverage  uf_bool_res     telos 0.15s  kairos 0.24s  smt 0.11s
+coverage  false_uf_inj    telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_pred      telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_nat       telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).

@@ -7,8 +7,8 @@ The examples of R2–R4 state each query's nodes or proof by hand. This file mak
 any producer a **proof-by-reflection** decision procedure, in the manner of
 `bv_decide`:
 
-1. A goal's hypotheses are reified into `BForm`s, a syntax whose denotation
-   (`BForm.denote`) is, by definition, the hypothesis itself.
+1. A goal's hypotheses are reified into `BForm`s (`Tm .prop`), a syntax whose
+   denotation (`Tm.denote`) is, by definition, the hypothesis itself.
 2. The producer — Telos's solver, or cvc5 checked by Kairos — refutes *some*
    term `t`. One Boolean check, `checkCore`, decodes `t`'s SMT translation back
    to atoms of the goal (`decode`) and confirms every conjunct is one of the
@@ -22,87 +22,153 @@ What is trusted per goal is the check's evaluation (`native_decide`, as for the
 producers themselves). The name tables are not trusted: a wrong one fails the
 check, it does not prove anything.
 
-**Function symbols** (`Fragment.lean`): on the goal side, an integer function
-or predicate of up to three integer arguments. On the solver side a function keeps the producer's
-name; on the goal side function `f` is written under `nm f`, the name the
-producer gives it, and the check confirms `lkF (nm f) = f` before relying on it.
+**Sorts.** Goal terms are indexed by a goal sort `GS`: `prop`, or a numeric
+sort `NS`. Arithmetic is written once over `NS`, so a numeric sort is one
+constructor and one case per operation.
+
+**Function symbols** of any arity, with arguments and result of any goal sort.
+On the solver side a function keeps the producer's name; on the goal side
+function `f` is written under `nm f`, the name the producer gives it, and the
+check confirms `lkF (nm f) = f` before relying on it.
 -/
 
 open Eo Smtm SmtEval
 
 namespace Hermeneia.Cpc.Reflect
 
+
 /-! ## The goal side -/
 
-/-- Integer expressions of a goal; an atom is any other integer term. -/
-inductive IExpr where
-  | atom (i : Nat)
-  | num (k : Int)
-  | add (a b : IExpr)
-  | sub (a b : IExpr)
-  | mul (a b : IExpr)
-  | neg (a : IExpr)
-  | app1 (f : Nat) (a : IExpr)
-  | app2 (f : Nat) (a b : IExpr)
-  | app3 (f : Nat) (a b c : IExpr)
+/-- The numeric sorts of a goal's terms. -/
+inductive NS where
+  | int
 deriving DecidableEq, Repr, Inhabited
 
-/-- Formulas of a goal; an atom is any other proposition. -/
-inductive BForm where
-  | atom (i : Nat)
-  | tt
-  | ff
-  | not (f : BForm)
-  | and (f g : BForm)
-  | or (f g : BForm)
-  | imp (f g : BForm)
-  | iff (f g : BForm)
-  | eq (a b : IExpr)
-  | lt (a b : IExpr)
-  | le (a b : IExpr)
-  | gt (a b : IExpr)
-  | ge (a b : IExpr)
-  | papp1 (f : Nat) (a : IExpr)
-  | papp2 (f : Nat) (a b : IExpr)
-  | papp3 (f : Nat) (a b c : IExpr)
+abbrev NS.carrier : NS → Type
+  | .int => Int
+
+def NS.srt : NS → Srt
+  | .int => .int
+
+def NS.ofInt : (n : NS) → Int → n.carrier
+  | .int, k => k
+def NS.add : (n : NS) → n.carrier → n.carrier → n.carrier
+  | .int, x, y => x + y
+def NS.sub : (n : NS) → n.carrier → n.carrier → n.carrier
+  | .int, x, y => x - y
+def NS.mul : (n : NS) → n.carrier → n.carrier → n.carrier
+  | .int, x, y => x * y
+def NS.neg : (n : NS) → n.carrier → n.carrier
+  | .int, x => -x
+def NS.lt : (n : NS) → n.carrier → n.carrier → Prop
+  | .int, x, y => x < y
+def NS.le : (n : NS) → n.carrier → n.carrier → Prop
+  | .int, x, y => x ≤ y
+
+/-- The sorts of a goal's terms: propositions, and the numeric sorts. -/
+inductive GS where
+  | prop
+  | num (n : NS)
 deriving DecidableEq, Repr, Inhabited
 
-/-- An assignment of the goal's atoms: propositions, integers, integer
-functions, predicates (functions take their arguments as a list). -/
+abbrev GS.carrier : GS → Type
+  | .prop => Prop
+  | .num n => n.carrier
+
+def GS.srt : GS → Srt
+  | .prop => .bool
+  | .num n => n.srt
+
+/-- A function argument on the goal side. -/
+inductive GVal where
+  | prop (p : Prop)
+  | int (z : Int)
+
+instance : Inhabited GVal := ⟨.int 0⟩
+
+def GVal.toProp : GVal → Prop
+  | .prop p => p
+  | _ => False
+
+def GVal.toInt : GVal → Int
+  | .int z => z
+  | _ => 0
+
+def GVal.of : (s : GS) → s.carrier → GVal
+  | .prop, p => .prop p
+  | .num .int, z => .int z
+
+mutual
+/-- A goal's terms, indexed by their sort. An atom is any term the reader does
+not interpret. -/
+inductive Tm : GS → Type where
+  | atom (s : GS) (i : Nat) : Tm s
+  | tt : Tm .prop
+  | ff : Tm .prop
+  | not (f : Tm .prop) : Tm .prop
+  | and (f g : Tm .prop) : Tm .prop
+  | or (f g : Tm .prop) : Tm .prop
+  | imp (f g : Tm .prop) : Tm .prop
+  | iff (f g : Tm .prop) : Tm .prop
+  | eq (n : NS) (a b : Tm (.num n)) : Tm .prop
+  | lt (n : NS) (a b : Tm (.num n)) : Tm .prop
+  | le (n : NS) (a b : Tm (.num n)) : Tm .prop
+  | num (n : NS) (k : Int) : Tm (.num n)
+  | add (n : NS) (a b : Tm (.num n)) : Tm (.num n)
+  | sub (n : NS) (a b : Tm (.num n)) : Tm (.num n)
+  | mul (n : NS) (a b : Tm (.num n)) : Tm (.num n)
+  | neg (n : NS) (a : Tm (.num n)) : Tm (.num n)
+  /-- Function symbol `f`, with result sort `s`. -/
+  | app (f : Nat) (s : GS) (args : Args) : Tm s
+
+/-- A function symbol's arguments, of any sorts. -/
+inductive Args where
+  | nil
+  | cons (s : GS) (a : Tm s) (rest : Args)
+end
+
+/-- Formulas: the hypotheses of a goal. -/
+abbrev BForm := Tm .prop
+
+/-- An assignment of a goal's atoms and function symbols, at every sort. -/
 structure Val where
-  vp : Nat → Prop
-  vz : Nat → Int
-  vf : Nat → List Int → Int
-  vq : Nat → List Int → Prop
+  atom : (s : GS) → Nat → s.carrier
+  fn : Nat → (s : GS) → List GVal → s.carrier
 
-def IExpr.denote (V : Val) : IExpr → Int
-  | .atom i => V.vz i
-  | .num k => k
-  | .add a b => a.denote V + b.denote V
-  | .sub a b => a.denote V - b.denote V
-  | .mul a b => a.denote V * b.denote V
-  | .neg a => - a.denote V
-  | .app1 f a => V.vf f [a.denote V]
-  | .app2 f a b => V.vf f [a.denote V, b.denote V]
-  | .app3 f a b c => V.vf f [a.denote V, b.denote V, c.denote V]
+/-- A `Val` from one table per sort: what the reader builds. -/
+def Val.ofTables (vp : Nat → Prop) (vz : Nat → Int) (fp : Nat → List GVal → Prop)
+    (fz : Nat → List GVal → Int) : Val where
+  atom
+    | .prop, i => vp i
+    | .num .int, i => vz i
+  fn f
+    | .prop, l => fp f l
+    | .num .int, l => fz f l
 
-def BForm.denote (V : Val) : BForm → Prop
-  | .atom i => V.vp i
-  | .tt => True
-  | .ff => False
-  | .not f => ¬ f.denote V
-  | .and f g => f.denote V ∧ g.denote V
-  | .or f g => f.denote V ∨ g.denote V
-  | .imp f g => f.denote V → g.denote V
-  | .iff f g => (f.denote V ↔ g.denote V)
-  | .eq a b => a.denote V = b.denote V
-  | .lt a b => a.denote V < b.denote V
-  | .le a b => a.denote V ≤ b.denote V
-  | .gt a b => a.denote V > b.denote V
-  | .ge a b => a.denote V ≥ b.denote V
-  | .papp1 f a => V.vq f [a.denote V]
-  | .papp2 f a b => V.vq f [a.denote V, b.denote V]
-  | .papp3 f a b c => V.vq f [a.denote V, b.denote V, c.denote V]
+mutual
+def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
+  | _, .atom s i => V.atom s i
+  | _, .tt => True
+  | _, .ff => False
+  | _, .not f => ¬ f.denote V
+  | _, .and f g => f.denote V ∧ g.denote V
+  | _, .or f g => f.denote V ∨ g.denote V
+  | _, .imp f g => f.denote V → g.denote V
+  | _, .iff f g => (f.denote V ↔ g.denote V)
+  | _, .eq _ a b => a.denote V = b.denote V
+  | _, .lt n a b => NS.lt n (a.denote V) (b.denote V)
+  | _, .le n a b => NS.le n (a.denote V) (b.denote V)
+  | _, .num n k => NS.ofInt n k
+  | _, .add n a b => NS.add n (a.denote V) (b.denote V)
+  | _, .sub n a b => NS.sub n (a.denote V) (b.denote V)
+  | _, .mul n a b => NS.mul n (a.denote V) (b.denote V)
+  | _, .neg n a => NS.neg n (a.denote V)
+  | _, .app f s args => V.fn f s (args.denote V)
+
+def Args.denote (V : Val) : Args → List GVal
+  | .nil => []
+  | .cons s a rest => GVal.of s (a.denote V) :: rest.denote V
+end
 
 /-- The hypotheses, as one proposition: what a tactic proves by `⟨h₁, …, trivial⟩`. -/
 def AllHold (V : Val) : List BForm → Prop
@@ -298,181 +364,279 @@ end
 
 /-! ## The goal, in the producers' encoding -/
 
+/-- A literal of a numeric sort, as the producers write it. -/
+def NS.litRT : NS → Int → RT
+  | .int, k => .num k
+
+/-- The SMT type of a function with these arguments and range `B`. -/
+def Args.ty : Args → SmtType → SmtType
+  | .nil, B => B
+  | .cons s _ rest, B => .FunType s.srt.ty (rest.ty B)
+
+def Args.isNil : Args → Bool
+  | .nil => true
+  | .cons .. => false
+
+/-- A function constant of type `T`. -/
+def fnRT (name : native_String) : SmtType → RT
+  | .FunType A B => .fn name A B
+  | _ => .bool false
+
 section
 variable (nm : Nat → native_String)
 
-/-- The SMT type of a function of `n` integer arguments with range `B`. -/
-def funTy : Nat → SmtType → SmtType
-  | 0, B => B
-  | n + 1, B => .FunType .Int (funTy n B)
+mutual
+def Tm.toRT : {s : GS} → Tm s → RT
+  | _, .atom s i => .var s.srt i
+  | _, .tt => .bool true
+  | _, .ff => .bool false
+  | _, .not f => .not f.toRT
+  | _, .and f g => .and f.toRT (.and g.toRT (.bool true))
+  | _, .or f g => .or f.toRT (.or g.toRT (.bool false))
+  | _, .imp f g => .imp f.toRT g.toRT
+  | _, .iff f g => .eq f.toRT g.toRT
+  | _, .eq _ a b => .eq a.toRT b.toRT
+  | _, .lt _ a b => .lt a.toRT b.toRT
+  | _, .le _ a b => .leq a.toRT b.toRT
+  | _, .num n k => n.litRT k
+  | _, .add n a b => .plus a.toRT (.plus b.toRT (n.litRT 0))
+  | _, .sub _ a b => .neg a.toRT b.toRT
+  | _, .mul n a b => .mult a.toRT (.mult b.toRT (n.litRT 1))
+  | _, .neg _ a => .uneg a.toRT
+  | _, .app f s args => args.toRT (fnRT (nm f) (args.ty s.srt.ty))
 
-def IExpr.toRT : IExpr → RT
-  | .atom i => .var .int i
-  | .num k => .num k
-  | .add a b => .plus (a.toRT) (.plus (b.toRT) (.num 0))
-  | .sub a b => .neg (a.toRT) (b.toRT)
-  | .mul a b => .mult (a.toRT) (.mult (b.toRT) (.num 1))
-  | .neg a => .uneg (a.toRT)
-  | .app1 f a => .apply (.fn (nm f) .Int .Int) a.toRT
-  | .app2 f a b => .apply (.apply (.fn (nm f) .Int (funTy 1 .Int)) a.toRT) b.toRT
-  | .app3 f a b c =>
-    .apply (.apply (.apply (.fn (nm f) .Int (funTy 2 .Int)) a.toRT) b.toRT) c.toRT
-
-def BForm.toRT : BForm → RT
-  | .atom i => .var .bool i
-  | .tt => .bool true
-  | .ff => .bool false
-  | .not f => .not (f.toRT)
-  | .and f g => .and (f.toRT) (.and (g.toRT) (.bool true))
-  | .or f g => .or (f.toRT) (.or (g.toRT) (.bool false))
-  | .imp f g => .imp (f.toRT) (g.toRT)
-  | .iff f g => .eq (f.toRT) (g.toRT)
-  | .eq a b => .eq (a.toRT nm) (b.toRT nm)
-  | .lt a b => .lt (a.toRT nm) (b.toRT nm)
-  | .le a b => .leq (a.toRT nm) (b.toRT nm)
-  | .gt a b => .gt (a.toRT nm) (b.toRT nm)
-  | .ge a b => .geq (a.toRT nm) (b.toRT nm)
-  | .papp1 f a => .apply (.fn (nm f) .Int .Bool) (a.toRT nm)
-  | .papp2 f a b => .apply (.apply (.fn (nm f) .Int (funTy 1 .Bool)) (a.toRT nm)) (b.toRT nm)
-  | .papp3 f a b c =>
-    .apply (.apply (.apply (.fn (nm f) .Int (funTy 2 .Bool)) (a.toRT nm)) (b.toRT nm)) (c.toRT nm)
+/-- Apply `f` to the arguments, one at a time. -/
+def Args.toRT (f : RT) : Args → RT
+  | .nil => f
+  | .cons _ a rest => rest.toRT (.apply f a.toRT)
+end
 
 variable (lkF : native_String → Nat)
 
-/-- Every function symbol's name reads back to it. -/
-def IExpr.funsOk : IExpr → Bool
-  | .atom _ | .num _ => true
-  | .add a b | .sub a b | .mul a b => a.funsOk && b.funsOk
-  | .neg a => a.funsOk
-  | .app1 f a => lkF (nm f) == f && a.funsOk
-  | .app2 f a b => lkF (nm f) == f && a.funsOk && b.funsOk
-  | .app3 f a b c => lkF (nm f) == f && a.funsOk && b.funsOk && c.funsOk
+mutual
+/-- Every function symbol has arguments, and its name reads back to it. -/
+def Tm.funsOk : {s : GS} → Tm s → Bool
+  | _, .atom _ _ | _, .tt | _, .ff | _, .num _ _ => true
+  | _, .not f | _, .neg _ f => f.funsOk
+  | _, .and f g | _, .or f g | _, .imp f g | _, .iff f g => f.funsOk && g.funsOk
+  | _, .eq _ a b | _, .lt _ a b | _, .le _ a b => a.funsOk && b.funsOk
+  | _, .add _ a b | _, .sub _ a b | _, .mul _ a b => a.funsOk && b.funsOk
+  | _, .app f _ args => lkF (nm f) == f && !args.isNil && args.funsOk
 
-def BForm.funsOk : BForm → Bool
-  | .atom _ | .tt | .ff => true
-  | .not f => f.funsOk
-  | .and f g | .or f g | .imp f g | .iff f g => f.funsOk && g.funsOk
-  | .eq a b | .lt a b | .le a b | .gt a b | .ge a b => a.funsOk nm lkF && b.funsOk nm lkF
-  | .papp1 f a => lkF (nm f) == f && a.funsOk nm lkF
-  | .papp2 f a b => lkF (nm f) == f && a.funsOk nm lkF && b.funsOk nm lkF
-  | .papp3 f a b c => lkF (nm f) == f && a.funsOk nm lkF && b.funsOk nm lkF && c.funsOk nm lkF
+def Args.funsOk : Args → Bool
+  | .nil => true
+  | .cons _ a rest => a.funsOk && rest.funsOk
+end
 
 end
 
 /-! ## The goal's assignment, at every sort -/
 
-/-- A goal-side function argument: an integer, or a Boolean read as `0`/`1`. -/
-def _root_.Hermeneia.Cpc.Scalar.toInt : Scalar → Int
-  | .int z => z
-  | .bool b => if b then 1 else 0
+/-- A goal-side function argument from a producer's. -/
+def _root_.Hermeneia.Cpc.Scalar.toG : Scalar → GVal
+  | .bool b => .prop (b = true)
+  | .int z => .int z
 
 open Classical in
-/-- The goal's atoms, at each sort. -/
+/-- A goal value, as the producers' scalar. -/
+noncomputable def GS.enc : (s : GS) → s.carrier → Scalar
+  | .prop, p => .bool (decide p)
+  | .num .int, z => .int z
+
+open Classical in
+/-- The goal's atoms, at each producer sort. -/
 noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
-  | .bool, i => decide (V.vp i)
-  | .int, i => V.vz i
+  | .bool, i => decide (V.atom .prop i)
+  | .int, i => V.atom (.num .int) i
 
 open Classical in
-/-- The goal's function symbols, at each result sort, under the producer's
+/-- The goal's function symbols, at each producer sort, under the producers'
 names read back by `lkF`. -/
 noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
     native_String → List Scalar → (s : Srt) → s.carrier
-  | s, l, .bool => decide (V.vq (lkF s) (l.map Scalar.toInt))
-  | s, l, .int => V.vf (lkF s) (l.map Scalar.toInt)
+  | s, l, .bool => decide (V.fn (lkF s) .prop (l.map Scalar.toG))
+  | s, l, .int => V.fn (lkF s) (.num .int) (l.map Scalar.toG)
+
+/-- The arguments, as the producers' scalars. -/
+noncomputable def Args.encs (V : Val) : Args → List Scalar
+  | .nil => []
+  | .cons s a rest => GS.enc s (a.denote V) :: rest.encs V
+
+theorem GS.enc_toG (s : GS) (x : s.carrier) : (GS.enc s x).toG = GVal.of s x := by
+  cases s with
+  | prop => simp [GS.enc, Scalar.toG, GVal.of]
+  | num n => cases n; rfl
+
+theorem Args.encs_toG (V : Val) : (args : Args) → (args.encs V).map Scalar.toG = args.denote V
+  | .nil => rfl
+  | .cons s a rest => by simp [Args.encs, Args.denote, GS.enc_toG, Args.encs_toG V rest]
+
+theorem GS.enc_srt (s : GS) (x : s.carrier) : (GS.enc s x).srt = s.srt := by
+  cases s with
+  | prop => rfl
+  | num n => cases n; rfl
+
+theorem GS.ofTy_srt (s : GS) : Srt.ofTy s.srt.ty = some s.srt := by
+  cases s with
+  | prop => rfl
+  | num n => cases n; rfl
+
+theorem GS.mk_funs (V : Val) (lkF : native_String → Nat) (s : GS) (name : native_String)
+    (l : List Scalar) :
+    Scalar.mk s.srt (V.funs lkF name l s.srt) = GS.enc s (V.fn (lkF name) s (l.map Scalar.toG)) := by
+  cases s with
+  | prop => rfl
+  | num n => cases n; rfl
+
+theorem GS.mk_atoms (V : Val) (s : GS) (i : Nat) :
+    Scalar.mk s.srt (V.atoms s.srt i) = GS.enc s (V.atom s i) := by
+  cases s with
+  | prop => rfl
+  | num n => cases n; rfl
+
+/-- Two decisions of equivalent propositions agree, whatever their instances. -/
+theorem dec_congr {p q : Prop} {i : Decidable p} {j : Decidable q} (h : p ↔ q) :
+    @decide p i = @decide q j := by
+  cases i <;> cases j <;> simp_all
+
+/-- Close `some (.sc (.bool b)) = some (.sc (.bool (decide P)))`: clear the
+decisions first, and only then unfold the goal's meaning, so that no instance is
+left behind at a different type. -/
+macro "dec_finish" : tactic => `(tactic| (
+  simp only [Option.some.injEq, FVal.sc.injEq, Scalar.bool.injEq]
+  rw [Bool.eq_iff_iff]
+  simp only [decide_eq_true_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.and_true,
+    Bool.or_false, Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_decide,
+    true_iff, false_iff, iff_true]
+  first
+    | exact Iff.rfl
+    | (simp [Tm.denote, NS.lt, NS.le]; done)
+    | (simp only [Tm.denote]; tauto)))
 
 section
 variable (nm : Nat → native_String) (lkF : native_String → Nat) (V : Val)
 
-theorem IExpr.toRT_eval (e : IExpr) (hok : e.funsOk nm lkF = true) :
-    (e.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (.int (e.denote V))) := by
-  induction e <;>
-    simp_all [IExpr.toRT, IExpr.funsOk, RT.eval, IExpr.denote, argOf, valOf, funTy, Srt.ofTy,
-      Scalar.srt, Scalar.mk, Val.atoms, Val.funs, Scalar.toInt]
+theorem Args.ty_fun (args : Args) (B : SmtType) (h : args.isNil = false) :
+    ∃ A B', args.ty B = .FunType A B' := by
+  cases args with
+  | nil => simp [Args.isNil] at h
+  | cons s a rest => exact ⟨_, _, rfl⟩
 
-open Classical in
-theorem BForm.toRT_eval (f : BForm) (hok : f.funsOk nm lkF = true) :
-    ∃ b, (f.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (.bool b)) ∧
-      (b = true ↔ f.denote V) := by
-  induction f with
-  | atom i => exact ⟨decide (V.vp i), by simp [BForm.toRT, RT.eval, Scalar.mk, Val.atoms],
-      by simp [BForm.denote]⟩
-  | tt => exact ⟨true, rfl, by simp [BForm.denote]⟩
-  | ff => exact ⟨false, rfl, by simp [BForm.denote]⟩
-  | not f ih =>
-    simp only [BForm.funsOk] at hok
-    obtain ⟨b, hb, hi⟩ := ih hok
-    exact ⟨!b, by simp [BForm.toRT, RT.eval, hb], by cases b <;> simp_all [BForm.denote]⟩
-  | and f g ihf ihg =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    obtain ⟨b, hb, hi⟩ := ihf hok.1; obtain ⟨c, hc, hj⟩ := ihg hok.2
-    exact ⟨b && c, by simp [BForm.toRT, RT.eval, hb, hc], by simp [BForm.denote, ← hi, ← hj]⟩
-  | or f g ihf ihg =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    obtain ⟨b, hb, hi⟩ := ihf hok.1; obtain ⟨c, hc, hj⟩ := ihg hok.2
-    exact ⟨b || c, by simp [BForm.toRT, RT.eval, hb, hc], by simp [BForm.denote, ← hi, ← hj]⟩
-  | imp f g ihf ihg =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    obtain ⟨b, hb, hi⟩ := ihf hok.1; obtain ⟨c, hc, hj⟩ := ihg hok.2
-    exact ⟨!b || c, by simp [BForm.toRT, RT.eval, hb, hc],
-      by cases b <;> cases c <;> simp_all [BForm.denote]⟩
-  | iff f g ihf ihg =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    obtain ⟨b, hb, hi⟩ := ihf hok.1; obtain ⟨c, hc, hj⟩ := ihg hok.2
-    exact ⟨decide (b = c), by simp [BForm.toRT, RT.eval, hb, hc],
-      by cases b <;> cases c <;> simp_all [BForm.denote]⟩
-  | eq a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    exact ⟨decide (a.denote V = b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
-        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
-  | lt a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    exact ⟨decide (a.denote V < b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
-        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
-  | le a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    exact ⟨decide (a.denote V ≤ b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
-        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
-  | gt a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    exact ⟨decide (b.denote V < a.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
-        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
-  | ge a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true] at hok
-    exact ⟨decide (b.denote V ≤ a.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
-        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
-  | papp1 f a =>
-    simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V]), ?_, by simp [BForm.denote, hok]⟩
-    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, Srt.ofTy,
-      Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1]
-  | papp2 f a b =>
-    simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V, b.denote V]), ?_, by simp [BForm.denote, hok]⟩
-    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.2,
-      IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, funTy, Srt.ofTy,
-      Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1]
-  | papp3 f a b c =>
-    simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V, b.denote V, c.denote V]), ?_, by simp [BForm.denote, hok]⟩
-    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.1.2,
-      IExpr.toRT_eval nm lkF V _ hok.1.2, IExpr.toRT_eval nm lkF V _ hok.2,
-      argOf, valOf, funTy, Srt.ofTy, Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1.1]
+set_option linter.unusedSimpArgs false in
+mutual
+theorem Tm.toRT_eval : ∀ {s : GS} (t : Tm s), t.funsOk nm lkF = true →
+    (t.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (GS.enc s (t.denote V)))
+  | _, .atom s i, _ => by simp [Tm.toRT, RT.eval, Tm.denote, GS.mk_atoms]
+  | _, .tt, _ => by simp only [Tm.toRT, RT.eval, GS.enc]; dec_finish
+  | _, .ff, _ => by simp only [Tm.toRT, RT.eval, GS.enc]; dec_finish
+  | _, .not f, h => by
+    simp only [Tm.funsOk] at h
+    simp only [Tm.toRT, RT.eval, GS.enc, Tm.toRT_eval f h]; dec_finish
+  | _, .and f g, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    simp only [Tm.toRT, RT.eval, GS.enc, Tm.toRT_eval f h.1, Tm.toRT_eval g h.2]
+    dec_finish
+  | _, .or f g, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    simp only [Tm.toRT, RT.eval, GS.enc, Tm.toRT_eval f h.1, Tm.toRT_eval g h.2]
+    dec_finish
+  | _, .imp f g, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    simp only [Tm.toRT, RT.eval, GS.enc, Tm.toRT_eval f h.1, Tm.toRT_eval g h.2]
+    dec_finish
+  | _, .iff f g, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    simp only [Tm.toRT, RT.eval, GS.enc, Tm.toRT_eval f h.1, Tm.toRT_eval g h.2]
+    dec_finish
+  | _, .eq n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
+    dec_finish
+  | _, .lt n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
+    dec_finish
+  | _, .le n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
+    dec_finish
+  | _, .num n k, _ => by cases n; simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.ofInt]
+  | _, .add n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.add, ha,
+      hb]
+  | _, .sub n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.sub, ha, hb]
+  | _, .mul n a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    cases n
+    simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.mul, ha,
+      hb]
+  | _, .neg n a, h => by
+    simp only [Tm.funsOk] at h
+    have ha := Tm.toRT_eval a h
+    cases n
+    simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.neg, ha]
+  | _, .app f s args, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+    obtain ⟨⟨hf, hnil⟩, hargs⟩ := h
+    obtain ⟨A, B', hty⟩ := Args.ty_fun args s.srt.ty hnil
+    have hhead : (fnRT (nm f) (args.ty s.srt.ty)).eval V.atoms (V.funs lkF) =
+        valOf (V.funs lkF (nm f) []) (nm f) [] (args.ty s.srt.ty) := by
+      rw [hty]; simp [fnRT, RT.eval, valOf, Srt.ofTy]
+    have := Args.toRT_eval args _ (nm f) [] s.srt.ty hargs hhead
+    rw [Tm.toRT, this]
+    simp only [List.nil_append, valOf, GS.ofTy_srt, GS.mk_funs, Args.encs_toG, hf, Tm.denote]
+termination_by _ t _ => sizeOf t
+
+theorem Args.toRT_eval : ∀ (args : Args) (g : RT) (name : native_String) (pre : List Scalar)
+    (B : SmtType), args.funsOk nm lkF = true →
+    g.eval V.atoms (V.funs lkF) = valOf (V.funs lkF name pre) name pre (args.ty B) →
+    (args.toRT nm g).eval V.atoms (V.funs lkF) =
+      valOf (V.funs lkF name (pre ++ args.encs V)) name (pre ++ args.encs V) B
+  | .nil, g, name, pre, B, _, hg => by simpa [Args.toRT, Args.encs, Args.ty] using hg
+  | .cons s a rest, g, name, pre, B, h, hg => by
+    simp only [Args.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hg' : g.eval V.atoms (V.funs lkF) = some (.fn name pre s.srt.ty (rest.ty B)) := by
+      rw [hg]; simp [Args.ty, valOf, Srt.ofTy]
+    have hstep : (RT.apply g (a.toRT nm)).eval V.atoms (V.funs lkF) =
+        valOf (V.funs lkF name (pre ++ [GS.enc s (a.denote V)])) name
+          (pre ++ [GS.enc s (a.denote V)]) (rest.ty B) := by
+      simp [RT.eval, hg', ha, argOf, GS.enc_srt, GS.ofTy_srt]
+    have := Args.toRT_eval rest _ name _ B h.2 hstep
+    simpa [Args.toRT, Args.encs, List.append_assoc] using this
+termination_by args _ _ _ _ _ _ => sizeOf args
+end
 
 end
+
+/-! ## The check, and its soundness, once -/
 
 theorem AllHold.mem {V : Val} :
     ∀ {hyps : List BForm}, AllHold V hyps → ∀ f ∈ hyps, f.denote V
   | [], _, _, h => by simp at h
   | _ :: _, ⟨h1, h2⟩, _, h => by
     simp only [List.mem_cons] at h
-    exact h.elim (fun e => e ▸ h1) (AllHold.mem h2 _)
-
-/-! ## The check, and its soundness, once -/
+    exact h.elim (fun e => by subst e; exact h1) (AllHold.mem h2 _)
 
 /-- The function symbols' names read back; then decode the term the producer
 refuted, and confirm each of its conjuncts is a conjunct of a hypothesis. -/
@@ -492,6 +656,7 @@ theorem refute {t : Term} (hsat : eo_satisfiability t false) (lk lkF : native_St
     (nm : Nat → native_String) (hyps : List BForm)
     (hc : checkCore lk lkF nm (__eo_to_smt t) hyps = true)
     (V : Val) (hh : AllHold V hyps) : False := by
+  classical
   unfold checkCore at hc
   simp only [Bool.and_eq_true, List.all_eq_true] at hc
   obtain ⟨hok, hc⟩ := hc
@@ -502,9 +667,9 @@ theorem refute {t : Term} (hsat : eo_satisfiability t false) (lk lkF : native_St
       apply RT.eval_of_conjs
       intro c hcr
       obtain ⟨f, hf, hcf⟩ := hc c hcr
-      obtain ⟨b, hb, hi⟩ := BForm.toRT_eval nm lkF V f (hok f hf)
-      have : b = true := hi.mpr (AllHold.mem hh f hf)
-      subst this
+      have hb := Tm.toRT_eval nm lkF V f (hok f hf)
+      have ht : f.denote V := AllHold.mem hh f hf
+      simp only [GS.enc, ht, decide_true] at hb
       exact RT.conjs_of_eval V.atoms (V.funs lkF) _ hb c hcf
     have := transfer hsat (envOf lk V.atoms (V.funs lkF)) (b := true)
       (by rw [decode_sound lk V.atoms (V.funs lkF) _ r hr, hrt])

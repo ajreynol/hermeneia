@@ -50,34 +50,36 @@ theorem refuteK (tbl ftbl : List Nat) (txt : String) (hyps : List BForm)
 
 /-! ## The SMT-LIB query -/
 
-def smtI : IExpr → String
-  | .atom i => s!"x{i}"
-  | .num k => if k < 0 then s!"(- {-k})" else toString k
-  | .add a b => s!"(+ {smtI a} {smtI b})"
-  | .sub a b => s!"(- {smtI a} {smtI b})"
-  | .mul a b => s!"(* {smtI a} {smtI b})"
-  | .neg a => s!"(- {smtI a})"
-  | .app1 f a => s!"(f{f} {smtI a})"
-  | .app2 f a b => s!"(f{f} {smtI a} {smtI b})"
-  | .app3 f a b c => s!"(f{f} {smtI a} {smtI b} {smtI c})"
+/-- A goal sort, as an SMT-LIB sort. -/
+def sortOf : GS → String
+  | .prop => "Bool"
+  | .num .int => "Int"
 
-def smtB : BForm → String
-  | .atom i => s!"p{i}"
-  | .tt => "true"
-  | .ff => "false"
-  | .not f => s!"(not {smtB f})"
-  | .and f g => s!"(and {smtB f} {smtB g})"
-  | .or f g => s!"(or {smtB f} {smtB g})"
-  | .imp f g => s!"(=> {smtB f} {smtB g})"
-  | .iff f g => s!"(= {smtB f} {smtB g})"
-  | .eq a b => s!"(= {smtI a} {smtI b})"
-  | .lt a b => s!"(< {smtI a} {smtI b})"
-  | .le a b => s!"(<= {smtI a} {smtI b})"
-  | .gt a b => s!"(> {smtI a} {smtI b})"
-  | .ge a b => s!"(>= {smtI a} {smtI b})"
-  | .papp1 f a => s!"(f{f} {smtI a})"
-  | .papp2 f a b => s!"(f{f} {smtI a} {smtI b})"
-  | .papp3 f a b c => s!"(f{f} {smtI a} {smtI b} {smtI c})"
+mutual
+def smtT : {s : GS} → Tm s → String
+  | _, .atom .prop i => s!"p{i}"
+  | _, .atom (.num .int) i => s!"x{i}"
+  | _, .tt => "true"
+  | _, .ff => "false"
+  | _, .not f => s!"(not {smtT f})"
+  | _, .and f g => s!"(and {smtT f} {smtT g})"
+  | _, .or f g => s!"(or {smtT f} {smtT g})"
+  | _, .imp f g => s!"(=> {smtT f} {smtT g})"
+  | _, .iff f g => s!"(= {smtT f} {smtT g})"
+  | _, .eq _ a b => s!"(= {smtT a} {smtT b})"
+  | _, .lt _ a b => s!"(< {smtT a} {smtT b})"
+  | _, .le _ a b => s!"(<= {smtT a} {smtT b})"
+  | _, .num .int k => if k < 0 then s!"(- {-k})" else toString k
+  | _, .add _ a b => s!"(+ {smtT a} {smtT b})"
+  | _, .sub _ a b => s!"(- {smtT a} {smtT b})"
+  | _, .mul _ a b => s!"(* {smtT a} {smtT b})"
+  | _, .neg _ a => s!"(- {smtT a})"
+  | _, .app f _ args => s!"(f{f}{smtArgs args})"
+
+def smtArgs : Args → String
+  | .nil => ""
+  | .cons _ a rest => s!" {smtT a}{smtArgs rest}"
+end
 
 def cvc5Opts : Array String :=
   #["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes",
@@ -86,14 +88,16 @@ def cvc5Opts : Array String :=
 
 /-- Run cvc5; return the proof text, the constant table (Logos number → atom
 or function) and the function table (function → Logos number). -/
-def solve (isProp : Array Bool) (funArity : Array Nat) (funPred : Array Bool) (hyps : List BForm) :
+def solve (isProp : Array Bool) (funArgs : Array (Array ArgKind)) (funRes : Array ResKind)
+    (hyps : List BForm) :
     IO (String × List Nat × List Nat) := do
   let decls := (List.range isProp.size).map fun i =>
     if isProp[i]! then s!"(declare-const p{i} Bool)" else s!"(declare-const x{i} Int)"
-  let fdecls := (List.range funArity.size).map fun j =>
-    s!"(declare-fun f{j} ({" ".intercalate (List.replicate funArity[j]! "Int")}) {if funPred[j]! then "Bool" else "Int"})"
+  let fdecls := (List.range funArgs.size).map fun j =>
+    let dom := funArgs[j]!.toList.map fun k => sortOf k.gs
+    s!"(declare-fun f{j} ({" ".intercalate dom}) {sortOf funRes[j]!.gs})"
   let decls := decls ++ fdecls
-  let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtB ·})") ++ ["(check-sat)", ""])
+  let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT ·})") ++ ["(check-sat)", ""])
   IO.FS.withTempFile fun h path => do
     h.putStr q; h.flush
     let out ← IO.Process.output { cmd := "cvc5", args := cvc5Opts.push path.toString }
@@ -106,7 +110,7 @@ def solve (isProp : Array Bool) (funArity : Array Nat) (funPred : Array Bool) (h
         if l.startsWith "(declare-const " then some ((l.drop 15).takeWhile (· ≠ ' ')).toString
         else none
       let tbl := names.map fun n => (n.drop 1).toString.toNat!
-      let ftbl := (List.range funArity.size).map fun j =>
+      let ftbl := (List.range funArgs.size).map fun j =>
         (names.findIdx? (· == s!"f{j}")).map (· + 1) |>.getD 0
       return ("\n".intercalate body ++ "\n", tbl, ftbl)
     | ans :: _ => throw <| IO.userError s!"cvc5 answered {ans}{out.stderr}"
@@ -115,7 +119,7 @@ def solve (isProp : Array Bool) (funArity : Array Nat) (funPred : Array Bool) (h
 open Lean Elab Tactic in
 /-- Close the goal by a cvc5 proof, checked by Kairos inside Lean. -/
 elab "kairos" : tactic => reflectWith fun g => do
-  let (txt, tbl, ftbl) ← solve g.atoms.isProp g.atoms.funArity g.atoms.funPred g.hyps
+  let (txt, tbl, ftbl) ← solve g.atoms.isProp g.atoms.funArgs g.atoms.funRes g.hyps
   let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
   let ok ← try nativeDecide c catch e =>
     throwError "kairos: the proof was not accepted\n{e.toMessageData}"

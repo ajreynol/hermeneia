@@ -15,8 +15,8 @@ It pursues **two reconstruction strategies** that share one bridge into Lean:
 Both are working Lean tactics today. Below is how they work, where they stand
 as of **2026-12-05**, and the documents with the evidence.
 
-> **Status in one line.** Both tactics prove every one of 38 valid test goals,
-> against 27 for lean-smt, and run 2–20× faster at scale. But each proof
+> **Status in one line.** Both tactics prove every one of 49 valid test goals,
+> against 34 for lean-smt, and run 2–20× faster at scale. But each proof
 > trusts the Lean compiler through one `native_decide`, where lean-smt trusts
 > only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool` with
 > uninterpreted functions. This is a research prototype, not a usable

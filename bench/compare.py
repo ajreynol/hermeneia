@@ -79,8 +79,8 @@ def misc() -> list[Goal]:
 
 
 def coverage() -> list[Goal]:
-    """C1–C4 of docs/tactics-roadmap.md: Nat, division by constants, if/max/min,
-    Bool, uninterpreted functions and predicates."""
+    """C1–C4 and C7 of docs/tactics-roadmap.md: Nat, division by constants,
+    if/max/min/abs, divisibility, Bool, uninterpreted functions and predicates."""
     G = Goal
     return [
         G("nat_between", "(x y : Nat)", ["x < y", "y < x + 1"], note="Nat"),
@@ -114,6 +114,21 @@ def coverage() -> list[Goal]:
         G("uf_pred3", "(q : Int → Int → Int → Prop) (a b c : Int)", ["q a b c", "a = 1", "¬ q 1 b c"],
           note="ternary predicate"),
         G("uf_nat", "(g : Int → Int → Int) (n : Nat)", ["g n 0 ≠ g (n + 0) 0"], note="Nat argument"),
+        # C7: the rest of the integer fragment
+        G("abs_nonneg", "(x : Int)", [], "|x| ≥ 0", note="abs"),
+        G("abs_lt_one", "(x y : Int)", ["|x - y| < 1"], "x = y", note="abs"),
+        G("dvd_int", "(x : Int)", ["2 ∣ x", "2 ∣ x + 1"], note="divisibility"),
+        G("dvd_nat", "(n : Nat)", ["3 ∣ n", "n % 3 = 1"], note="Nat divisibility"),
+        G("ite_prop", "(p : Prop) [Decidable p] (x : Int)", ["if p then x > 0 else x > 1"], "x > 0",
+          note="Prop-valued if"),
+        G("uf_arity4", "(f : Int → Int → Int → Int → Int) (a b c d : Int)", ["a = b", "f a b c d ≠ f b a c d"],
+          note="four arguments"),
+        G("uf_prop_arg", "(f : Prop → Int) (p q : Prop)", ["p ↔ q", "f p ≠ f q"], note="Prop argument"),
+        G("uf_nat_arg", "(f : Nat → Int) (m n : Nat)", ["m = n", "f m ≠ f n"], note="Nat argument"),
+        G("uf_nat_res", "(g : Int → Nat) (x : Int)", ["(g x : Int) < 0"], note="Nat result"),
+        G("uf_nat_nat", "(g : Nat → Nat) (n : Nat)", ["g (n + 1) ≠ g (1 + n)"], note="Nat to Nat"),
+        G("uf_bool_res", "(b : Int → Bool) (x y : Int)", ["x = y", "b x = true", "b y = false"],
+          note="Bool result"),
         G("false_uf_inj", "(f : Int → Int) (x y : Int)", ["f x = f y"], "x = y", expect=False,
           note="false: functions need not be injective"),
         G("false_pred", "(p : Int → Prop) (x : Int)", ["p x"], "p (x + 1)", expect=False, note="false"),
