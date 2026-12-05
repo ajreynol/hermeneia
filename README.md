@@ -242,9 +242,10 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** reals are done (C8); next, measure demand over lean-smt's
-   own tests (C9), then bit-vectors, strings, arrays, datatypes or
-   quantifiers in that order of demand.
+4. **Coverage:** on lean-smt's own test suite the tactics prove 116 of 236
+   goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)).
+   Next, by that measurement: `ℚ` and small reader gaps (C10), uninterpreted
+   sorts (C11), then quantifiers.
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 
@@ -258,6 +259,7 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | [`Instances/Kairos/`](Instances/Kairos/) | The `kairos` tactic, in a separate Lake project (Logos `0fddfb6`, Kairos `e98c461`) |
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
+| [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |
 | [`scripts/`](scripts/) | Generator for the coverage classifier |
 
 All pins use `leanprover/lean4:v4.36.0`. [`Instances/README.md`](Instances/README.md)

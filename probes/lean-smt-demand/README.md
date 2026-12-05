@@ -1,0 +1,72 @@
+# Probe: what do lean-smt's own test goals need?
+
+C9 of [`docs/tactics-roadmap.md`](../../docs/tactics-roadmap.md): measure
+demand before choosing the next theory. Two measurements, on lean-smt's test
+suite at the commit pinned in [`bench/lean-smt`](../../bench/lean-smt)
+(2026-12-05).
+
+1. **[`run.py`](run.py): the queries.** Every test file is run with
+   `set_option trace.smt true`, so each `smt` call logs the SMT-LIB query
+   lean-smt sends to cvc5. Each query is classified by the features it uses
+   (sorts, operators, quantifiers, function symbols), against what the
+   Hermeneia tactics handle today. This is syntactic, on lean-smt's
+   translation: it says what lean-smt's users ask of a solver.
+2. **[`transplant.py`](transplant.py): the goals themselves.** Every `smt`
+   call in the tests (outside `Unit/`, `Playground/`, `Reconstruction/`,
+   `Solver/`, `Concretize/`) is replaced by `telos` or `kairos`, or left as it
+   is for lean-smt, and each call site gets a verdict. A copy with every call
+   replaced by `fail` checks that each site is actually elaborated; sites that
+   are not are excluded, as are `smt_show` sites, which lean-smt only prints.
+   The Hermeneia tactics use every hypothesis, so lean-smt's hints are dropped.
+
+```bash
+probes/lean-smt-demand/run.py bench/lean-smt <out-dir>
+probes/lean-smt-demand/transplant.py <telos|kairos|smt> bench/lean-smt/.lake/packages/Smt/Test <out.json>
+```
+
+Results: [`queries-2026-12-05.json`](queries-2026-12-05.json) (features per
+query) and [`sites-2026-12-05.json`](sites-2026-12-05.json) (verdict per call
+site and route).
+
+## 1. The queries
+
+457 queries; 254 outside `Unit/`, lean-smt's translation unit tests, which
+exercise one feature each on purpose and so say little about demand. Of the
+254, **162 use only features the Hermeneia tactics handle**. The rest need
+exactly:
+
+| missing | queries | files |
+| --- | ---: | ---: |
+| bit-vectors | 42 | 8, all in `BitVec/` (20 queries in one) |
+| quantifiers and uninterpreted sorts | 21 | 10 |
+| quantifiers | 20 | 25 (with the above) |
+| strings | 5 | 5 |
+| uninterpreted sorts | 3 | 2 |
+| `mod` by a variable | 1 | 1 |
+
+## 2. The goals
+
+236 call sites that lean-smt's suite attempts and that elaborate on all three
+routes:
+
+| | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: |
+| proved | 116 | 116 | 217 |
+
+Every site either Hermeneia tactic proves, lean-smt proves too: this is
+lean-smt's own suite, written for its translation. The two Hermeneia tactics
+prove exactly the same sites. The 101 sites only lean-smt proves, by the
+declaration they are in:
+
+| cause | sites | kind of work |
+| --- | ---: | --- |
+| `ℚ` (lean-smt reads `Rat` as `Real`) | 27 | reader + one numeric sort; the `Real` machinery of C8 carries it |
+| quantified hypotheses, `∃` goals | ~26 | a theory: quantifiers |
+| bit-vectors | 19 | a theory; Lean's `bv_decide` is an alternative |
+| small reader gaps: `p = q` on `Prop`; `Bool`-valued terms and `Bool` arguments; constant divisors written `x / (-1)` or `x / (2/3)` | ~14 | reader |
+| lean-smt features: `@[smt_normalize]` definitions, `+mono` set lemmas | ~13 | out of scope |
+| uninterpreted sorts alone | 2 | a sort kind; with quantifiers, most of `Auto.lean` and `Examples/Demo.lean` |
+
+The syntactic count of section 1 overstates coverage in one place: lean-smt
+translates `ℚ` to `Real`, so the `Rat/` queries look covered, but the
+Hermeneia reader reads `ℝ` only.

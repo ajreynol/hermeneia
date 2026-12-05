@@ -1,0 +1,3900 @@
+[
+ {
+  "file": "Auto.lean",
+  "k": 0,
+  "features": [
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 1,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 2,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 3,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 4,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 5,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 6,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 7,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Auto.lean",
+  "k": 8,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "BitVec/Add.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Add.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Add.lean",
+  "k": 2,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 2,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 3,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 4,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 5,
+  "features": [
+   "Bool",
+   "bitvectors",
+   "uf"
+  ]
+ },
+ {
+  "file": "BitVec/BitwiseAC.lean",
+  "k": 6,
+  "features": [
+   "Bool",
+   "bitvectors",
+   "uf"
+  ]
+ },
+ {
+  "file": "BitVec/NotNot.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "bitvectors",
+   "uf"
+  ]
+ },
+ {
+  "file": "BitVec/NotNot.lean",
+  "k": 1,
+  "features": [
+   "bitvectors",
+   "uf"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 10,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 11,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 12,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 13,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 14,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 15,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 16,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 17,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 18,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 19,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 2,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 3,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 4,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 5,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 6,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 7,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 8,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Rewrites.lean",
+  "k": 9,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Shift.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Shift.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/ShiftAmount.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/ShiftAmount.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/ShiftAmount.lean",
+  "k": 2,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/ShiftAmount.lean",
+  "k": 3,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Urem.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/Urem.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/XorComm.lean",
+  "k": 0,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "BitVec/XorComm.lean",
+  "k": 1,
+  "features": [
+   "bitvectors"
+  ]
+ },
+ {
+  "file": "Bool/Addition.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Arity6.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Bool/Arity6.lean",
+  "k": 1,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Bool/Arity6.lean",
+  "k": 2,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Bool/Arity6.lean",
+  "k": 3,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Bool/Assoc.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Bool/Comm.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Bool/Cong.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Bool/Conjunction.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/DisjunctiveSyllogism.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Exists'.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Bool/Falsum.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "Bool/HypotheticalSyllogism.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/ModusPonens'.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/ModusPonens.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/ModusTollens.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/PropExt.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Refl.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Resolution.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Simplification.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Symm.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Trans.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Triv''.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Triv'.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Triv.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Bool/Verum.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "EUF/Example.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "EUF/Example.lean",
+  "k": 1,
+  "features": [
+   "Bool",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "EUF/Issue100.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "EUF/Issue126.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "EUF/Issue97.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Examples/Demo.lean",
+  "k": 0,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Examples/Demo.lean",
+  "k": 1,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Examples/Demo.lean",
+  "k": 2,
+  "features": [
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Int/Arith.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith",
+   "mod-var"
+  ]
+ },
+ {
+  "file": "Int/Arith.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/Arith.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/Binders.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/Binders.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/Binders.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/Binders.lean",
+  "k": 3,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/Cong.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/DefineSort.lean",
+  "k": 0,
+  "features": [
+   "arith",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Int/Dvd.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Dvd.lean",
+  "k": 1,
+  "features": [
+   "Bool",
+   "Int",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Dvd.lean",
+  "k": 2,
+  "features": [
+   "Bool",
+   "Int",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/DvdTimeout.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/ForallExists.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Int/Let.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Let.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Let.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Let.lean",
+  "k": 3,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Let.lean",
+  "k": 4,
+  "features": [
+   "Int",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/Neg.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 10,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 11,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 12,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 13,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 14,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 15,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 16,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 17,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 18,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 19,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 20,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 3,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 4,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 5,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 6,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 7,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 8,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Int/linarith.lean",
+  "k": 9,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Issues/Issue215a.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Issues/Issue215b.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Issues/Issue215c.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Issues/ReconstructArithSumUB.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Nat/Cong.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Nat/Exists''.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Nat/Exists'.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Nat/Forall'.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/Max.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/Max.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/NeqZero.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/NeqZero.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/Triv'.lean",
+  "k": 0,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/Triv.lean",
+  "k": 0,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/ZeroSub'.lean",
+  "k": 0,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/ZeroSub'.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Nat/ZeroSub.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Prop/Addition.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Assoc.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Prop/Comm.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Prop/Cong.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Prop/Conjunction.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/DisjunctiveSyllogism.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Exists'.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Prop/Falsum.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "Prop/HypotheticalSyllogism.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Iff.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Prop/ModusPonens'.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/ModusPonens.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/ModusPonens.lean",
+  "k": 1,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/ModusPonens.lean",
+  "k": 2,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/ModusPonens.lean",
+  "k": 3,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/ModusTollens.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/PropExt.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Refl.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Resolution.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Simplification.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Symm.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Trans.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Triv''.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Triv'.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Triv.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Prop/Verum.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "Quant.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const",
+   "uf"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 1,
+  "features": [
+   "Real",
+   "arith",
+   "div-const",
+   "uf"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 10,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 11,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 12,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 13,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 14,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 15,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 16,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 17,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 18,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 19,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 2,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 20,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 21,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 22,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 23,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 24,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 25,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 26,
+  "features": [
+   "Real",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 3,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 4,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 5,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 6,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 7,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 8,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Rat/linarith.lean",
+  "k": 9,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "Real/Density.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Real/Inverse.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Solver/Interactive.lean",
+  "k": 0,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Solver/Model.lean",
+  "k": 0,
+  "features": [
+   "Int"
+  ]
+ },
+ {
+  "file": "Solver/Proof.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "Solver/Triv.lean",
+  "k": 0,
+  "features": []
+ },
+ {
+  "file": "String/Append.lean",
+  "k": 0,
+  "features": [
+   "strings"
+  ]
+ },
+ {
+  "file": "String/Empty.lean",
+  "k": 0,
+  "features": [
+   "strings"
+  ]
+ },
+ {
+  "file": "String/Length.lean",
+  "k": 0,
+  "features": [
+   "strings"
+  ]
+ },
+ {
+  "file": "String/Lt.lean",
+  "k": 0,
+  "features": [
+   "strings"
+  ]
+ },
+ {
+  "file": "String/Replace.lean",
+  "k": 0,
+  "features": [
+   "strings"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 0,
+  "features": [
+   "datatypes"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 1,
+  "features": [
+   "datatypes"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 2,
+  "features": [
+   "datatypes"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 3,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 4,
+  "features": [
+   "datatypes",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 5,
+  "features": [
+   "datatypes",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 6,
+  "features": [
+   "datatypes",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Datatype.lean",
+  "k": 7,
+  "features": [
+   "datatypes",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 0,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 1,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 10,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 100,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 101,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 102,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 103,
+  "features": [
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_int",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 104,
+  "features": [
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 105,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 106,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 107,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 108,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 11,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 12,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 13,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 14,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 15,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 16,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 17,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 18,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 19,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 2,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 20,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 21,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 22,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 23,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 24,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 25,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 26,
+  "features": [
+   "Int",
+   "arith",
+   "div-var"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 27,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 28,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 29,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 3,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 30,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 31,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 32,
+  "features": [
+   "Int",
+   "arith",
+   "div-const"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 33,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 34,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 35,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 36,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 37,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 38,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 39,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 4,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 40,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 41,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 42,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 43,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 44,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 45,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 46,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 47,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 48,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 49,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 5,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 50,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 51,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 52,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 53,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-const",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 54,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 55,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 56,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 57,
+  "features": [
+   "Int",
+   "Real",
+   "qdiv-const",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 58,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 59,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 6,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 60,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 61,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 62,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 63,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 64,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 65,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 66,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 67,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 68,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 69,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 7,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 70,
+  "features": []
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 71,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 72,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 73,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 74,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 75,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 76,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 77,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 78,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 79,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 8,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 80,
+  "features": [
+   "Bool",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 81,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 82,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 83,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 84,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 85,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 86,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 87,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 88,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 89,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 9,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 90,
+  "features": [
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_real"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 91,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 92,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 93,
+  "features": [
+   "Bool",
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 94,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 95,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 96,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 97,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 98,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Embedding.lean",
+  "k": 99,
+  "features": [
+   "Int",
+   "Real",
+   "arith",
+   "qdiv-var",
+   "quantifiers",
+   "to_real",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 0,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 1,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 3,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 4,
+  "features": [
+   "Int",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Int.lean",
+  "k": 5,
+  "features": [
+   "Int",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Intros.lean",
+  "k": 0,
+  "features": [
+   "parametric-sort",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 0,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 1,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 10,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 11,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 12,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 13,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 14,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 15,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 16,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 17,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 18,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 19,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 2,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 20,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 21,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 22,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 23,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 24,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 25,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 26,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 27,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 28,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 29,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 3,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 30,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 31,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 32,
+  "features": [
+   "Int",
+   "arith",
+   "div-var"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 33,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 34,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 35,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 36,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 37,
+  "features": [
+   "Int",
+   "arith",
+   "div-const"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 38,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 39,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 4,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 40,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 41,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 42,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 43,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 44,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 45,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 46,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 47,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 48,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 49,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 5,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 50,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 51,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 52,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 53,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 54,
+  "features": [
+   "Int",
+   "arith",
+   "quantifiers",
+   "uf"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 6,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 7,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 8,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Normalize.lean",
+  "k": 9,
+  "features": [
+   "Bool",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 0,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 1,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 10,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 11,
+  "features": [
+   "quantifiers",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 2,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 3,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 4,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 5,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 6,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 7,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 8,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Quant.lean",
+  "k": 9,
+  "features": [
+   "Bool",
+   "quantifiers",
+   "uf",
+   "user-sort"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 1,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 2,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 3,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 4,
+  "features": [
+   "Real",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Rat.lean",
+  "k": 5,
+  "features": [
+   "Real",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 1,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 2,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 3,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 4,
+  "features": [
+   "Real",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "Unit/Real.lean",
+  "k": 5,
+  "features": [
+   "Real",
+   "abs",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 0,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const",
+   "uf"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 1,
+  "features": [
+   "Real",
+   "arith",
+   "div-const",
+   "uf"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 10,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 11,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 12,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 13,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 14,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 15,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 16,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 17,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 18,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 19,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 2,
+  "features": [
+   "Int",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 20,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 21,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 22,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 23,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 24,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 25,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 26,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 27,
+  "features": [
+   "Real",
+   "arith",
+   "qdiv-const"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 28,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 29,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 3,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 30,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 31,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 32,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 33,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 34,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 35,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 36,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 37,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 38,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 39,
+  "features": [
+   "Real",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 4,
+  "features": [
+   "Bool"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 40,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 41,
+  "features": [
+   "Bool",
+   "Int",
+   "Real",
+   "arith",
+   "uf"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 42,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 43,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 44,
+  "features": [
+   "Real",
+   "arith",
+   "nonlinear",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 45,
+  "features": [
+   "Real",
+   "arith",
+   "quantifiers"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 5,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 6,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 7,
+  "features": [
+   "Int",
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 8,
+  "features": [
+   "arith"
+  ]
+ },
+ {
+  "file": "linarith.lean",
+  "k": 9,
+  "features": [
+   "Int",
+   "arith",
+   "nonlinear"
+  ]
+ }
+]

@@ -270,7 +270,19 @@ Risks to settle early:
 Benchmarks: real chains, linear real arithmetic problems, mixed `Int`/`ℝ`
 goals.
 
-**C9. Measure demand, then choose the next theory.**
+**C9. Measure demand, then choose the next theory. Measured 2026-12-05**
+([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)). On the 236
+call sites of lean-smt's own test suite that it attempts, `telos` and `kairos`
+each prove 116 and lean-smt 217; no site goes the other way. The 101 sites
+only lean-smt proves: `ℚ` 27, quantifiers ~26, bit-vectors 19 (8 files), small
+reader gaps ~14 (`p = q` on `Prop`, `Bool`-valued terms, constant divisors
+such as `x / (2/3)`), lean-smt-specific features ~13, uninterpreted sorts 2
+(more together with quantifiers). Proposed order, cheapest demand first:
+**C10** the reader gaps and `ℚ` (about 41 sites, no new theory); **C11**
+uninterpreted sorts; then quantifiers, which most of the remaining sites need;
+bit-vectors last, since `bv_decide` already serves them in Lean.
+
+The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
   no Lean; `probes/cpc-coverage/run.sh` is most of the harness. It can run
@@ -296,8 +308,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C8:** done (§4). **C9** next: measure demand, then choose the
-   next theory.
+3. **C1–C4, C6–C9:** done (§4). Next, on C9's evidence: **C10** (`ℚ` and the
+   reader gaps), **C11** (uninterpreted sorts), then quantifiers.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.
