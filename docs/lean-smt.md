@@ -15,6 +15,17 @@ rules. It is the bridge, and within the bridge it is the sorts: what a Lean
 `Real`, an arbitrary Lean type under an uninterpreted sort, or a Lean function
 under an array is allowed to be.
 
+> **Read this with [`replay.md`](replay.md) (2026-12-05).** Four findings below
+> are out of date. §2: the toolchains no longer agree — Logos is on `v4.36.0`,
+> Hermeneia on `v4.33.0`. §4: Logos's proofs no longer use `native_decide`
+> (0 occurrences, from 604), so a `native_decide` reflection step now *does*
+> add a new kind of assumption. §5.1: `Real` is now Mathlib's `ℝ` and
+> uninterpreted sorts are capped at the size of the reals, so only the array
+> narrowing remains. §5.4: Logos now ships its checker and its proofs as
+> separate packages, with prebuilt proof builds. And Logos is no longer the
+> only producer: Kairos checks the same proofs faster with the same theorem,
+> and Telos reaches the same conclusion with no proof at all.
+
 Everything below distinguishes **measured** from **read** from **inferred**.
 Measurements were taken on 2026-09-16 against the revisions in
 [the ledger](ledger.md#evidence-baseline); the lean-smt side is read from

@@ -89,6 +89,18 @@ need a ledger decision before any of them can be attempted.
 
 [lean-smt]: https://github.com/ufmg-smite/lean-smt
 
+## The replay track (2026-12-05)
+
+[`replay.md`](replay.md) adds two producers of the conclusion H3 consumes:
+Kairos, for cvc5 proofs, and Telos, a solver whose `unsat` is a theorem. Its
+R0–R5 plan reorders the work above:
+
+- **R0 reopens H1.** The instance must be re-bound to a current Logos pin on
+  `v4.36.0`, and the `Real` carrier changes from `Rat` to `ℝ`.
+- **R1–R3 complete H3 with a solver**, which H3 never had: Telos first, then
+  Kairos on a cvc5 proof of the same query.
+- **R4 is H4** together with H5's first two mechanisms, as above.
+
 ## Acceptance and exclusions
 
 Build the experiment with `cd tools/hermeneia && lake build`. The default target

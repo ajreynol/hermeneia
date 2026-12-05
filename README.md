@@ -12,6 +12,17 @@ questions it is currently being asked are
 [(A) what serving lean-smt would take](#a-what-serving-lean-smt-would-take) and
 [(B) what maintaining it would cost](#b-what-maintaining-it-would-cost).
 
+**Reassessed 2026-12-05: two producers, one bridge.** Since September two
+neighbouring projects have produced the conclusion this bridge consumes, in the
+same semantics: [Kairos][kairos], a fast CPC checker proven to refine Logos,
+and [Telos][telos], a verified SMT solver in Lean whose `unsat` is itself a
+theorem. That gives two related ways into Lean — **replay a cvc5 proof through
+Kairos**, or **run Telos directly** — sharing every layer of the bridge except
+the seam. Logos also changed under the instance: `Real` is now Mathlib's `ℝ`,
+its proofs no longer use `native_decide`, and the toolchain is `v4.36.0`.
+[`docs/replay.md`](docs/replay.md) is the assessment and its R0–R5 plan; the
+September findings below that it corrects are marked.
+
 ## The charter
 
 **The question.** What must be proved to carry a checked refutation out of the
@@ -120,6 +131,8 @@ expose a wrong choice; the transfer claim requires a proof.
 | [Ynoia's Hermeneia proposal][proposal] and [work register][work] | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
 | Eudaimonia's [signature contract](../../README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
 | The [checker theorem template][checker] and [generated-checker guide](../../docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
+| [Kairos][kairos] | A fast CPC checker in Lean, proven to refine Logos (`kairos_refines_logos`, all CPC rules, standard axioms). The producer for replaying cvc5 proofs inside Lean — [`docs/replay.md`](docs/replay.md) §3. |
+| [Telos][telos] | A verified SMT solver in Lean; `Telos.solve_unsat_correct` ends at `eo_satisfiability ... false`. A producer with no proof text and no external solver — [`docs/replay.md`](docs/replay.md) §4. |
 | [Noesis](../noesis/README.md) | Related work on defining the semantics and compiler in Lean. It could make correspondence easier to maintain; it is not a prerequisite for starting this project. |
 
 The initial source is the semantics already carried by Logos and used by the
@@ -139,6 +152,11 @@ Everything was checked on 2026-09-16 against the revisions in
 [the ledger](docs/ledger.md#evidence-baseline), with a scratch copy of Logos.
 There is no CI; every check is a script a person runs.
 
+**None of it has been rebuilt against current Logos.** The instance targets
+Logos `be47912` on `v4.33.0`; Kairos and Telos pin December Logos on
+`v4.36.0`, where `SmtValue.Rational` no longer exists, so `ratSort` cannot
+compile as written. Porting is step R0 of [`docs/replay.md`](docs/replay.md).
+
 ### What is machine-checked
 
 | claim | where | status |
@@ -147,7 +165,7 @@ There is no CI; every check is a script a person runs.
 | Changing a literal's meaning, its translation, or addition breaks a fixed correspondence; a vacuous model class cannot realise an inhabited assignment space | [`Hermeneia/Checks.lean`](Hermeneia/Checks.lean) | **compiles.** Synthetic fixtures, not generated from `.eos` |
 | The refutation seam: no well-formed model makes every assumption of a checked refutation true | `Bridge.lean`, `no_realizing_model` | **compiles against full CPC.** Axioms: `propext`, `Classical.choice`, `Quot.sound` — *no* `native_decide` |
 | Every finite native assignment reaches a globally well-formed model | `Bridge.lean`, `exists_model` | **compiles.** Inherits two `native_decide` axioms from Logos's canonicality proofs |
-| Sort carriers with their obligations | `Bridge.lean`, `boolSort`/`intSort`/`ratSort`, `boolCover`/`intCover` | **compiles.** `Bool` and `Int` in **both** directions (realise *and* cover); `Real` realises to `Rat` only. **2 of 15** sorts fully, a third partly |
+| Sort carriers with their obligations | `Bridge.lean`, `boolSort`/`intSort`/`ratSort`, `boolCover`/`intCover` | **compiled in September.** `Bool` and `Int` in **both** directions (realise *and* cover); `Real` realised to `Rat` only — *stale: Logos's `Real` is now `ℝ`*. **2 of 15** sorts fully |
 | Symbol laws for `and`, `not`, Bool literals, `UConst` | `Bridge.lean` | **compiles.** **4 of 148** `SmtTerm` constructors |
 | One refutation carried to a Lean proposition, conditional on Logos's conclusion | `Example.lean`, `native_refutation` | **compiles.** Two assumptions, one Boolean constant, hand-written |
 | The three lines that discharge that condition, against a *transcription* of `correct___eo_is_refutation` | `Example.lean`, `refutation_of_soundness` | **compiles.** The transcription is confirmed by reading, not by a build |
@@ -159,14 +177,16 @@ There is no CI; every check is a script a person runs.
 | --- | --- |
 | Reflection cost: `native_decide` vs `#eval!` on a 2244-command, 1.6 MB CPC proof | 20.99 s vs 21.07 s — producing the proof term is free |
 | Kernel reduction of a checker run (`decide`, `rfl`) | **stuck**, not slow. 9 of 4784 generated `Eo` constants use well-founded recursion; `__eo_is_closed_rec` is on every run's path |
-| `native_decide` inside Logos's own proofs | 604 occurrences under `Cpc/` — the Lean compiler is already in the trusted base of the theorem this composes with |
+| `native_decide` inside Logos's own proofs | 604 occurrences under `Cpc/` in September. **0 at December's pins** — so the compiler is no longer in that trusted base, and a reflection step by `native_decide` would be the first thing to add it ([`docs/replay.md`](docs/replay.md) §5) |
 | cvc5 → CPC → `logos` under lean-smt's own solver options | 12 of 12 `correct` ([`probes/cpc-coverage/`](probes/cpc-coverage/README.md)). A granularity sanity check on small queries, **not** a coverage result |
 
 ### What does not exist
 
 - **No solver-produced proof has ever gone through the bridge.** Everything
   above is one hand-written refutation of `p` and `not p`. This is the largest
-  single gap.
+  single gap. Kairos and Telos each offer a way to close it;
+  [`docs/replay.md`](docs/replay.md) recommends Telos first, as the smaller
+  demonstration.
 - No tactic, no `MetaM` code, no lean-smt integration, and nothing proposed to
   lean-smt. `docs/lean-smt.md` is an assessment written here.
 - No decidable supported-fragment predicate, so the bridge cannot yet *say*
@@ -188,14 +208,19 @@ lean-smt today leaves as goals.
 **Four things make the seam short**, all of them already built by someone else:
 Logos states soundness about a *decidable function*; it has a second front end
 that skips the parser; lean-cvc5 already prints `ProofFormat.CPC` in-process;
-and all three projects pin `leanprover/lean4:v4.33.0`.
+and all three projects pinned `leanprover/lean4:v4.33.0` in September (Logos has since moved to `v4.36.0`; Hermeneia has not).
 
 **The hard parts are not the rules.** They are (i) the per-sort narrowings —
-`Real` is `Rat`, so there is no bridge to Mathlib's `ℝ`, which is a coverage
-*regression* against what lean-smt does today; (ii) the seam where two
+in September `Real` was `Rat`, a coverage *regression* against lean-smt; Logos
+has since made it `ℝ`, which leaves almost-constant arrays as the one narrowing
+still standing; (ii) the seam where two
 unverified translations meet, which must be closed by a *checked* obligation per
 assumption rather than by trust; and (iii) packaging a dependency an order of
 magnitude larger than lean-smt itself.
+
+**Kairos makes the checker half fast and Telos offers a second route
+altogether** — see [`docs/replay.md`](docs/replay.md), which supersedes this
+section's sequencing.
 
 **The cheapest next step is L0**, which needs no Lean: run lean-smt's own test
 suite through cvc5 → CPC → `logos` and publish the pass rate.
@@ -233,7 +258,8 @@ demonstration that the layering works, not a system that stays honest by itself.
 | [`docs/contract.md`](docs/contract.md) | What is being related, per configuration; the proposed `.eos` annotation fields (not accepted by the compiler today) |
 | [`docs/plan.md`](docs/plan.md) | Ordered deliverables H0–H5 with completion checks, and why H5 now precedes H4 |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary and what growth costs — question (B) |
-| [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A) |
+| [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A), as of September |
+| [`docs/replay.md`](docs/replay.md) | The two replay paths — cvc5 + Kairos, and Telos directly — what changed in Logos since September, and the R0–R5 plan |
 | [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic boundaries, inspected revisions, and every measurement above |
 | [`Instances/README.md`](Instances/README.md) | What an instance is, and why it is outside this package's build |
 
@@ -307,3 +333,5 @@ boundaries is recorded here with the promotion decision and who holds it.
 [policy]: https://github.com/ajreynol/kanon/blob/main/docs/policy.md#child-projects
 [lean-smt]: https://github.com/ufmg-smite/lean-smt
 [glossary]: https://github.com/ajreynol/kanon/blob/main/docs/glossary.md#hermeneia
+[kairos]: https://github.com/ajreynol/kairos
+[telos]: https://github.com/ajreynol/telos

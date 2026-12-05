@@ -125,7 +125,9 @@ guard. lean-smt embeds `Nat` exactly this way, so this is the first case anyone
 will hit rather than a curiosity.
 
 **A sort can fail realisation outright**, and then there is nothing to design
-around. `SmtValue.Rational` carries a `Rat`, so a Lean `ℝ`-valued assignment has
+around. *(Written against September's Logos. Its example has since gone away —
+`Real` is now `ℝ` — and the uninterpreted-sort cap rose from countable to the
+size of the reals; arrays remain. See [`replay.md`](replay.md) §1.)* `SmtValue.Rational` carries a `Rat`, so a Lean `ℝ`-valued assignment has
 no embedded counterpart at all: `ratSort` is the only carrier `SmtType.Real`
 admits. The same argument, in its own way, excludes arbitrary Lean types under
 uninterpreted sorts and arbitrary Lean functions under arrays. These are Logos's

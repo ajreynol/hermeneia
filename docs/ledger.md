@@ -17,7 +17,7 @@ even when a proposed concrete proof looks as simple as `rfl`.
 | Integer equality/order | Boolean-valued comparison of integer payloads. | Tie equality to the faithful representation; compare to the Lean proposition via `= true`. | Open. |
 | `div_total`, `mod_total` | Native helpers use Lean integer `/` and `%`. | Fix these particular helpers; prove their value and term laws. | Source inspected; excluded initially. |
 | Public `div`, `mod` | At zero divisor the SMT semantics calls model-chosen functions. | Use a nonzero-divisor condition, constrain model choices with realizability proved, or carry these choices in the native interpretation. Unconditional native `/` and `%` are not justified for arbitrary models. | Boundary identified; excluded initially. |
-| `Real` sort | `SmtValue.Rational` carries a Lean `Rat`. | Choose and justify the carrier. | **Decided: the carrier is `Rat`; there is no `ℝ` bridge.** `ratSort` is proved; see [below](#where-the-semantics-is-narrower-than-lean). The narrowing makes an `ℝ`-valued assignment unrealisable, not merely unproved. |
+| `Real` sort | September: `SmtValue.Rational` carried a Lean `Rat`. **December: `SmtValue.Real` carries Mathlib's `ℝ`** (Logos `Cpc/SmtReal.lean`); the checker still computes on `native_Rat` literals, read through `native_rat_to_real`. | Choose and justify the carrier. | **Reopened 2026-12-05.** The September decision (`Rat`, no `ℝ` bridge) followed from a narrowing Logos has removed. `ratSort` was proved against `be47912` and does not compile against current Logos. An `ℝ` carrier, realise and cover, is step R0 of [`replay.md`](replay.md). |
 | Bit-vectors / strings | Indexed or validity-constrained representations. | Width, normalization, character domain and exceptional behavior before operation laws. | Deferred. |
 
 ## Evidence baseline
@@ -66,6 +66,12 @@ The [contract's proposed attributes](contract.md#3-additional-fields-intent-foll
 are additions to this inspected language, not existing features. Full input
 hashes and generation provenance belong to H1's actual instance manifest;
 these source pointers alone cannot certify a configuration.
+
+### Re-read 2026-12-05
+
+Read, not built: Kairos, Telos and the Logos revisions they pin. The table and
+what was read are in [`replay.md` §7](replay.md#7-evidence-read-2026-12-05).
+Every *compiled* row of this ledger still refers to the baseline above.
 
 ## What the prototype has checked
 
@@ -142,8 +148,8 @@ native-to-model direction this project needs.
 
 | narrowing | effect on a Lean bridge | status |
 | --- | --- | --- |
-| `Real` is `Rat` | An assignment sending a variable to an irrational has **no** corresponding model. No bridge to Mathlib's `ℝ` is possible against this semantics. A `ℚ`-valued bridge is. | Decision recorded: `ℝ` is excluded, not deferred. |
-| uninterpreted sorts are countably infinite | An assignment over an arbitrary Lean type needs an injection into a countable domain. Quantifier-free goals can instead encode only the finitely many elements the assumptions denote, at the cost of a term-indexed rather than environment-indexed bridge. | Deferred; the two constructions are different projects. |
+| `Real` is `Rat` — *removed by Logos since* | In September an assignment sending a variable to an irrational had **no** corresponding model. | Decision withdrawn 2026-12-05: `Real` is `ℝ` in current Logos. |
+| uninterpreted sorts are countably infinite — *December: capped at the size of the reals* | An assignment over an arbitrary Lean type needs an injection into the model's domain, now real-valued `ModelId`s: any type of at most continuum cardinality realises. Quantifier-free goals can still encode only the finitely many elements the assumptions denote. | Deferred; much smaller than in September. |
 | arrays are almost-constant maps | Only almost-constant Lean functions are realisable. | Deferred. |
 
 [conf]: https://github.com/cvc5/logos/blob/main/docs/smt-lib-conformance.md
@@ -165,7 +171,7 @@ These are facts about builds and runs, not about correspondence.
 | `Instances/check-cpc.sh` (bridge + conditional example, full CPC) | 10 s wall after the Logos build |
 | `decide` / `rfl` on any checker run | **stuck**, not slow |
 | `Eo` constants compiled by well-founded recursion | 9 of 4784; `__eo_is_closed_rec` is the one on every run's path |
-| `native_decide` occurrences inside Logos's own proofs | 604 under `Cpc/`, 8 under `CpcMini/` |
+| `native_decide` occurrences inside Logos's own proofs | 604 under `Cpc/`, 8 under `CpcMini/` (0 under `Cpc/` at Kairos's and Telos's December pins) |
 | cvc5 → CPC → `logos` on 12 queries under lean-smt's `defaultSolverOptions` | 12 `correct`, each under 10 ms |
 | `scripts/cpc-loc-summary.py`, proof development | 820 files, 691,928 lines (634,322 in rule proofs) |
 | vocabulary that the bridge must cover | `SmtTerm` 148 constructors, `SmtType` 15, `SmtValue` 14 |
