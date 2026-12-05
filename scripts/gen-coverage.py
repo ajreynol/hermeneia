@@ -28,6 +28,7 @@ SUPPORTED = {
     "Boolean", "Numeral", "UConst", "Apply",
     "not", "and", "or", "imp", "xor", "eq", "ite",
     "plus", "neg", "mult", "uneg", "lt", "leq", "gt", "geq",
+    "Rational", "to_real",
 }
 
 # Why a constructor a reader might expect is excluded.
@@ -36,7 +37,7 @@ REASONS = {
     "mod": "a zero divisor's value is a model-chosen function",
     "div_total": "not a public SMT-LIB operator; not yet needed",
     "mod_total": "not a public SMT-LIB operator; not yet needed",
-    "Rational": "Real carrier proved (realSort); its operation laws are not written yet",
+    "qdiv": "a zero divisor's value is a model-chosen function; the reader names `x / k` instead",
     "Var": "bound variables: quantifiers are outside the fragment",
 }
 

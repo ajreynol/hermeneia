@@ -7,7 +7,7 @@ import Cpc.SmtSyntax
 
 One arm per constructor and **no wildcard**: if Logos adds a constructor, this
 match is no longer exhaustive and the instance stops compiling, rather than the
-new constructor passing unnoticed. 149 constructors, 19
+new constructor passing unnoticed. 149 constructors, 21
 supported.
 -/
 
@@ -24,7 +24,7 @@ def coverage : SmtTerm → Coverage
   | .None .. => .unsupported "no law yet"
   | .Boolean .. => .supported
   | .Numeral .. => .supported
-  | .Rational .. => .unsupported "Real carrier proved (realSort); its operation laws are not written yet"
+  | .Rational .. => .supported
   | .String .. => .unsupported "no law yet"
   | .Binary .. => .unsupported "no law yet"
   | .Apply .. => .supported
@@ -49,7 +49,7 @@ def coverage : SmtTerm → Coverage
   | .leq .. => .supported
   | .gt .. => .supported
   | .geq .. => .supported
-  | .to_real .. => .unsupported "no law yet"
+  | .to_real .. => .supported
   | .to_int .. => .unsupported "no law yet"
   | .is_int .. => .unsupported "no law yet"
   | .abs .. => .unsupported "no law yet"
@@ -162,7 +162,7 @@ def coverage : SmtTerm → Coverage
   | .set_minus .. => .unsupported "no law yet"
   | .set_member .. => .unsupported "no law yet"
   | .set_subset .. => .unsupported "no law yet"
-  | .qdiv .. => .unsupported "no law yet"
+  | .qdiv .. => .unsupported "a zero divisor's value is a model-chosen function; the reader names `x / k` instead"
   | .qdiv_total .. => .unsupported "no law yet"
   | .forall .. => .unsupported "no law yet"
   | .exists .. => .unsupported "no law yet"

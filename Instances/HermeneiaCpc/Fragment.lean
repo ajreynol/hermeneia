@@ -1,6 +1,7 @@
 import HermeneiaCpc.Bridge
 import HermeneiaCpc.Coverage
-import Mathlib.Logic.Equiv.List
+import Mathlib.Analysis.Real.Cardinality
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # The quantifier-free fragment, once for every refutation and every sort
@@ -34,11 +35,16 @@ native functions. Here `fid` encodes the symbol's name and the arguments it has
 received so far (`funCode`), so a curried application of any arity is one
 table.
 
-The fragment today is `Bool` and `Int`: `true`/`false`, integer literals,
-constants and function symbols of those sorts, `not`, `and`, `or`, `=>`, `xor`,
-`=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`, `>=`. Excluded, with
-the reason recorded in [`Coverage.lean`](Coverage.lean)'s generator: integer
-`div` and `mod`, whose value at a zero divisor is chosen by the model.
+The fragment today is `Bool`, `Int` and `Real`: `true`/`false`, integer and
+rational literals, constants and function symbols of those sorts, `not`, `and`,
+`or`, `=>`, `xor`, `=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`,
+`>=` (integer and real), and `to_real`. Excluded, with the reason recorded in
+[`Coverage.lean`](Coverage.lean)'s generator: `div`, `mod` and real `/`, whose
+value at a zero divisor is chosen by the model.
+
+The real arms are written with Logos's own `native_r…` operations, so they are
+its semantics by definition. Nothing here computes with `ℝ`: the evaluator is
+for proofs only, and checks compare syntax (`Reflect.lean`).
 -/
 
 open Eo Smtm SmtEval
@@ -51,17 +57,20 @@ namespace Hermeneia.Cpc
 inductive Srt where
   | bool
   | int
+  | real
 deriving DecidableEq, Repr, Inhabited
 
 /-- A sort's SMT type. -/
 def Srt.ty : Srt → SmtType
   | .bool => .Bool
   | .int => .Int
+  | .real => .Real
 
 /-- The fragment sort of an SMT type, if it has one. -/
 def Srt.ofTy : SmtType → Option Srt
   | .Bool => some .bool
   | .Int => some .int
+  | .Real => some .real
   | _ => none
 
 theorem Srt.ty_of_ofTy {T : SmtType} {s : Srt} (h : Srt.ofTy T = some s) : s.ty = T := by
@@ -71,34 +80,41 @@ theorem Srt.ty_of_ofTy {T : SmtType} {s : Srt} (h : Srt.ofTy T = some s) : s.ty 
 abbrev Srt.carrier : Srt → Type
   | .bool => Bool
   | .int => Int
+  | .real => ℝ
 
 /-- A carrier's default value. -/
 def Srt.dflt : (s : Srt) → s.carrier
   | .bool => false
   | .int => 0
+  | .real => 0
 
 /-- A native value of some fragment sort. -/
 inductive Scalar where
   | bool (b : Bool)
   | int (z : Int)
-deriving DecidableEq, Repr, Inhabited
+  | real (r : ℝ)
+deriving Inhabited
 
 def Scalar.mk : (s : Srt) → s.carrier → Scalar
   | .bool, b => .bool b
   | .int, z => .int z
+  | .real, r => .real r
 
 def Scalar.srt : Scalar → Srt
   | .bool _ => .bool
   | .int _ => .int
+  | .real _ => .real
 
 def Scalar.toSmt : Scalar → SmtValue
   | .bool b => .Boolean b
   | .int z => .Numeral z
+  | .real r => .Real r
 
 /-- A function argument, as the model's function table receives it. -/
 def Scalar.ofSmt : SmtValue → Scalar
   | .Boolean b => .bool b
   | .Numeral z => .int z
+  | .Real r => .real r
   | _ => .bool false
 
 @[simp] theorem Scalar.ofSmt_toSmt (v : Scalar) : Scalar.ofSmt v.toSmt = v := by
@@ -109,13 +125,31 @@ theorem Scalar.mk_typed (U) (s : Srt) (x : s.carrier) :
       __smtx_value_canonical U (Scalar.mk s x).toSmt = true := by
   cases s <;> simp [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical]
 
-def Scalar.equiv : Scalar ≃ Bool ⊕ Int where
-  toFun | .bool b => .inl b | .int z => .inr z
-  invFun | .inl b => .bool b | .inr z => .int z
+def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ where
+  toFun | .bool b => .inl b | .int z => .inr (.inl z) | .real r => .inr (.inr r)
+  invFun | .inl b => .bool b | .inr (.inl z) => .int z | .inr (.inr r) => .real r
   left_inv v := by cases v <;> rfl
-  right_inv v := by cases v <;> rfl
+  right_inv v := by rcases v with _ | _ | _ <;> rfl
 
-instance : Encodable Scalar := Encodable.ofEquiv _ Scalar.equiv
+open Cardinal in
+/-- A function symbol's name and arguments, with real arguments among them,
+are no more than the reals: so table entries can be told apart by a real. -/
+theorem funKey_card : #(native_String × List Scalar) ≤ #ℝ := by
+  have hs : #Scalar ≤ 𝔠 := by
+    rw [Cardinal.mk_congr Scalar.equiv]
+    simp only [mk_sum, mk_fintype, Fintype.card_bool, mk_int, mk_real, lift_id]
+    exact add_le_of_le aleph0_le_continuum ((nat_lt_continuum 2).le)
+      (add_le_of_le aleph0_le_continuum aleph0_lt_continuum.le le_rfl)
+  rw [mk_real, mk_prod, lift_id, lift_id]
+  calc #native_String * #(List Scalar) ≤ 𝔠 * 𝔠 := by
+        apply mul_le_mul'
+        · simp; exact aleph0_le_continuum
+        · exact (mk_list_le_max _).trans (max_le aleph0_le_continuum hs)
+    _ = 𝔠 := mul_eq_self aleph0_le_continuum
+
+/-- An injection of function keys into the reals, chosen once. -/
+noncomputable def funEmb : native_String × List Scalar ↪ ℝ :=
+  Classical.choice ((Cardinal.le_def _ _).mp funKey_card)
 
 /-! ## A native assignment -/
 
@@ -131,22 +165,30 @@ take default values. -/
 def Env.ofConsts (cb : native_String → Bool) (cz : native_String → Int) : Env where
   c | .bool, s => cb s
     | .int, s => cz s
+    | .real, _ => 0
   f _ _ s := s.dflt
 
 /-! ## Layer 1: the model, for every assignment at once -/
 
+/-- An injection of the reals that misses `0`. -/
+noncomputable def skip0 (x : ℝ) : ℝ := if x < 0 then x else x + 1
+
+theorem skip0_inj : Function.Injective skip0 := by
+  intro x y h; unfold skip0 at h; split_ifs at h <;> linarith
+
+theorem skip0_ne (x : ℝ) : skip0 x ≠ 0 := by
+  unfold skip0; split_ifs <;> linarith
+
 /-- The table entry of `name` applied to `args`: never `0`, which Logos reserves
 for its default function. -/
 noncomputable def funCode (p : native_String × List Scalar) : ModelId :=
-  ((Encodable.encode p : ℕ) : ℝ) + 1
+  skip0 (funEmb p)
 
-theorem funCode_inj : Function.Injective funCode := by
-  intro a b h
-  simp only [funCode, add_left_inj, Nat.cast_inj] at h
-  exact Encodable.encode_injective h
+theorem funCode_inj : Function.Injective funCode :=
+  skip0_inj.comp funEmb.injective
 
 theorem funCode_ne_default (p) : funCode p ≠ native_default_fun_id := by
-  simp only [funCode, native_default_fun_id]; positivity
+  simp only [funCode, native_default_fun_id]; exact skip0_ne _
 
 /-- The value at type `T` of something whose scalar value at sort `s` is
 `sc s`, and whose function value has table entry `code`. -/
@@ -221,7 +263,6 @@ theorem nativeModel_wf (ρ : Env) : model_wf (nativeModel ρ) := by
 inductive FVal where
   | sc (v : Scalar)
   | fn (name : native_String) (args : List Scalar) (A B : SmtType)
-deriving DecidableEq
 
 noncomputable def FVal.toSmt : FVal → SmtValue
   | .sc v => v.toSmt
@@ -254,9 +295,10 @@ def argOf (A : SmtType) : FVal → Option Scalar
 
 /-- The native evaluator. `none` is Hermeneia's `incomplete`: the term, or a
 subterm, is outside the fragment, and no conclusion is drawn. -/
-def nEval (ρ : Env) : SmtTerm → Option FVal
+noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
   | .Boolean b => some (.sc (.bool b))
   | .Numeral z => some (.sc (.int z))
+  | .Rational q => some (.sc (.real (native_rat_to_real q)))
   | .UConst s T => valOf (fun σ => ρ.c σ s) s [] T
   | .Apply f x => match nEval ρ f, nEval ρ x with
     | some (.fn s args A B), some v => match argOf A v with
@@ -281,6 +323,8 @@ def nEval (ρ : Env) : SmtTerm → Option FVal
   | .eq x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (decide (a = b))))
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
+    | some (.sc (.real a)), some (.sc (.real b)) =>
+      some (.sc (.bool (native_veq (.Real a) (.Real b))))
     | _, _ => none
   | .ite c x y => match nEval ρ c with
     | some (.sc (.bool true)) => match nEval ρ x with
@@ -292,28 +336,39 @@ def nEval (ρ : Env) : SmtTerm → Option FVal
     | _ => none
   | .plus x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a + b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rplus a b)))
     | _, _ => none
   | .neg x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a - b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rplus a (native_rneg b))))
     | _, _ => none
   | .mult x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a * b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rmult a b)))
     | _, _ => none
   | .uneg x => match nEval ρ x with
     | some (.sc (.int a)) => some (.sc (.int (-a)))
+    | some (.sc (.real a)) => some (.sc (.real (native_rneg a)))
     | _ => none
   | .lt x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a < b))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rlt a b)))
     | _, _ => none
   | .leq x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a ≤ b))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rleq a b)))
     | _, _ => none
   | .gt x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b < a))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rlt b a)))
     | _, _ => none
   | .geq x y => match nEval ρ x, nEval ρ y with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b ≤ a))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rleq b a)))
     | _, _ => none
+  | .to_real x => match nEval ρ x with
+    | some (.sc (.int a)) => some (.sc (.real (native_int_to_real a)))
+    | _ => none
   | _ => none
 
 theorem nativeModel_lookup (ρ : Env) (s : native_String) (T : SmtType) :
@@ -350,6 +405,7 @@ theorem nEval_sound (ρ : Env) (t : SmtTerm) :
       __smtx_model_eval_ite, __smtx_model_eval_plus, __smtx_model_eval__,
       __smtx_model_eval_mult, __smtx_model_eval_uneg, __smtx_model_eval_lt,
       __smtx_model_eval_leq, __smtx_model_eval_gt, __smtx_model_eval_geq,
+      __smtx_model_eval_to_real,
       native_not, native_and, native_or, native_veq, native_zplus, native_zneg,
       native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg])
   -- a constant

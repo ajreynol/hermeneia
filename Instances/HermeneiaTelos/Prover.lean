@@ -20,6 +20,7 @@ namespace Hermeneia.Telos.Prover
 def tyOf : GS → TypeNode
   | .prop => .boolean
   | .num .int => .integer
+  | .num .real => .real
 
 /-- The Telos type of a function with these arguments and range `r`. -/
 def fnType : Args → TypeNode → TypeNode
@@ -30,6 +31,7 @@ mutual
 def nodeT : {s : GS} → Tm s → Node
   | _, .atom .prop i => Node.mkVar s!"p{i}" .boolean
   | _, .atom (.num .int) i => Node.mkVar s!"x{i}" .integer
+  | _, .atom (.num .real) i => Node.mkVar s!"r{i}" .real
   | _, .tt => Node.mkTrue
   | _, .ff => Node.mkFalse
   | _, .not f => Node.mkNode .NOT #[nodeT f]
@@ -41,10 +43,12 @@ def nodeT : {s : GS} → Tm s → Node
   | _, .lt _ a b => Node.mkNode .LT #[nodeT a, nodeT b]
   | _, .le _ a b => Node.mkNode .LEQ #[nodeT a, nodeT b]
   | _, .num .int k => .const (.integer k)
+  | _, .num .real k => .const (.rational k)
   | _, .add _ a b => Node.mkNode .ADD #[nodeT a, nodeT b]
   | _, .sub _ a b => Node.mkNode .SUB #[nodeT a, nodeT b]
   | _, .mul _ a b => Node.mkNode .MULT #[nodeT a, nodeT b]
   | _, .neg _ a => Node.mkNode .NEG #[nodeT a]
+  | _, .toReal a => Node.mkNode .TO_REAL #[nodeT a]
   | _, .app f s args =>
     Node.applyUF (Node.mkVar s!"f{f}" (fnType args (tyOf s))) (nodeArgs args).toArray
 

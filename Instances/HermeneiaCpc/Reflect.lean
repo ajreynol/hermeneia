@@ -42,28 +42,38 @@ namespace Hermeneia.Cpc.Reflect
 /-- The numeric sorts of a goal's terms. -/
 inductive NS where
   | int
+  | real
 deriving DecidableEq, Repr, Inhabited
 
 abbrev NS.carrier : NS → Type
   | .int => Int
+  | .real => ℝ
 
 def NS.srt : NS → Srt
   | .int => .int
+  | .real => .real
 
 def NS.ofInt : (n : NS) → Int → n.carrier
   | .int, k => k
+  | .real, k => (k : ℝ)
 def NS.add : (n : NS) → n.carrier → n.carrier → n.carrier
   | .int, x, y => x + y
+  | .real, x, y => x + y
 def NS.sub : (n : NS) → n.carrier → n.carrier → n.carrier
   | .int, x, y => x - y
+  | .real, x, y => x - y
 def NS.mul : (n : NS) → n.carrier → n.carrier → n.carrier
   | .int, x, y => x * y
+  | .real, x, y => x * y
 def NS.neg : (n : NS) → n.carrier → n.carrier
   | .int, x => -x
+  | .real, x => -x
 def NS.lt : (n : NS) → n.carrier → n.carrier → Prop
   | .int, x, y => x < y
+  | .real, x, y => x < y
 def NS.le : (n : NS) → n.carrier → n.carrier → Prop
   | .int, x, y => x ≤ y
+  | .real, x, y => x ≤ y
 
 /-- The sorts of a goal's terms: propositions, and the numeric sorts. -/
 inductive GS where
@@ -83,6 +93,7 @@ def GS.srt : GS → Srt
 inductive GVal where
   | prop (p : Prop)
   | int (z : Int)
+  | real (r : ℝ)
 
 instance : Inhabited GVal := ⟨.int 0⟩
 
@@ -94,9 +105,14 @@ def GVal.toInt : GVal → Int
   | .int z => z
   | _ => 0
 
+def GVal.toReal : GVal → ℝ
+  | .real r => r
+  | _ => 0
+
 def GVal.of : (s : GS) → s.carrier → GVal
   | .prop, p => .prop p
   | .num .int, z => .int z
+  | .num .real, r => .real r
 
 mutual
 /-- A goal's terms, indexed by their sort. An atom is any term the reader does
@@ -118,6 +134,8 @@ inductive Tm : GS → Type where
   | sub (n : NS) (a b : Tm (.num n)) : Tm (.num n)
   | mul (n : NS) (a b : Tm (.num n)) : Tm (.num n)
   | neg (n : NS) (a : Tm (.num n)) : Tm (.num n)
+  /-- An integer as a real. -/
+  | toReal (a : Tm (.num .int)) : Tm (.num .real)
   /-- Function symbol `f`, with result sort `s`. -/
   | app (f : Nat) (s : GS) (args : Args) : Tm s
 
@@ -136,14 +154,17 @@ structure Val where
   fn : Nat → (s : GS) → List GVal → s.carrier
 
 /-- A `Val` from one table per sort: what the reader builds. -/
-def Val.ofTables (vp : Nat → Prop) (vz : Nat → Int) (fp : Nat → List GVal → Prop)
-    (fz : Nat → List GVal → Int) : Val where
+def Val.ofTables (vp : Nat → Prop) (vz : Nat → Int) (vr : Nat → ℝ)
+    (fp : Nat → List GVal → Prop) (fz : Nat → List GVal → Int) (fr : Nat → List GVal → ℝ) :
+    Val where
   atom
     | .prop, i => vp i
     | .num .int, i => vz i
+    | .num .real, i => vr i
   fn f
     | .prop, l => fp f l
     | .num .int, l => fz f l
+    | .num .real, l => fr f l
 
 mutual
 def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
@@ -163,6 +184,7 @@ def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
   | _, .sub n a b => NS.sub n (a.denote V) (b.denote V)
   | _, .mul n a b => NS.mul n (a.denote V) (b.denote V)
   | _, .neg n a => NS.neg n (a.denote V)
+  | _, .toReal a => ((a.denote V : Int) : ℝ)
   | _, .app f s args => V.fn f s (args.denote V)
 
 def Args.denote (V : Val) : Args → List GVal
@@ -182,6 +204,7 @@ its sort, and function constants under their own names. -/
 inductive RT where
   | bool (b : Bool)
   | num (z : Int)
+  | rat (q : native_Rat)
   | var (s : Srt) (i : Nat)
   | fn (s : native_String) (A B : SmtType)
   | apply (f x : RT)
@@ -200,6 +223,7 @@ inductive RT where
   | leq (x y : RT)
   | gt (x y : RT)
   | geq (x y : RT)
+  | toReal (x : RT)
 deriving DecidableEq, Repr, Inhabited
 
 section
@@ -207,9 +231,10 @@ variable (v : (s : Srt) → Nat → s.carrier)
   (vfn : native_String → List Scalar → (s : Srt) → s.carrier)
 
 /-- `nEval`, arm for arm. -/
-def RT.eval : RT → Option FVal
+noncomputable def RT.eval : RT → Option FVal
   | .bool b => some (.sc (.bool b))
   | .num z => some (.sc (.int z))
+  | .rat q => some (.sc (.real (native_rat_to_real q)))
   | .var s i => some (.sc (Scalar.mk s (v s i)))
   | .fn s A B => some (.fn s [] A B)
   | .apply f x => match f.eval, x.eval with
@@ -235,6 +260,8 @@ def RT.eval : RT → Option FVal
   | .eq x y => match x.eval, y.eval with
     | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (decide (a = b))))
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
+    | some (.sc (.real a)), some (.sc (.real b)) =>
+      some (.sc (.bool (native_veq (.Real a) (.Real b))))
     | _, _ => none
   | .ite c x y => match c.eval with
     | some (.sc (.bool true)) => match x.eval with
@@ -246,28 +273,39 @@ def RT.eval : RT → Option FVal
     | _ => none
   | .plus x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a + b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rplus a b)))
     | _, _ => none
   | .neg x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a - b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rplus a (native_rneg b))))
     | _, _ => none
   | .mult x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a * b)))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.real (native_rmult a b)))
     | _, _ => none
   | .uneg x => match x.eval with
     | some (.sc (.int a)) => some (.sc (.int (-a)))
+    | some (.sc (.real a)) => some (.sc (.real (native_rneg a)))
     | _ => none
   | .lt x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a < b))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rlt a b)))
     | _, _ => none
   | .leq x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a ≤ b))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rleq a b)))
     | _, _ => none
   | .gt x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b < a))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rlt b a)))
     | _, _ => none
   | .geq x y => match x.eval, y.eval with
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b ≤ a))))
+    | some (.sc (.real a)), some (.sc (.real b)) => some (.sc (.bool (native_rleq b a)))
     | _, _ => none
+  | .toReal x => match x.eval with
+    | some (.sc (.int a)) => some (.sc (.real (native_int_to_real a)))
+    | _ => none
 
 end
 
@@ -276,6 +314,7 @@ end
 def decode (lk : native_String → Nat) : SmtTerm → Option RT
   | .Boolean b => some (.bool b)
   | .Numeral z => some (.num z)
+  | .Rational q => some (.rat q)
   | .UConst s T => match Srt.ofTy T with
     | some σ => some (.var σ (lk s))
     | none => match T with
@@ -297,6 +336,7 @@ def decode (lk : native_String → Nat) : SmtTerm → Option RT
   | .leq x y => (decode lk x).bind fun a => (decode lk y).map (.leq a)
   | .gt x y => (decode lk x).bind fun a => (decode lk y).map (.gt a)
   | .geq x y => (decode lk x).bind fun a => (decode lk y).map (.geq a)
+  | .to_real x => (decode lk x).map .toReal
   | _ => none
 
 /-- The environment an atom assignment gives the producer's constants. -/
@@ -367,6 +407,7 @@ end
 /-- A literal of a numeric sort, as the producers write it. -/
 def NS.litRT : NS → Int → RT
   | .int, k => .num k
+  | .real, k => .rat k
 
 /-- The SMT type of a function with these arguments and range `B`. -/
 def Args.ty : Args → SmtType → SmtType
@@ -403,6 +444,7 @@ def Tm.toRT : {s : GS} → Tm s → RT
   | _, .sub _ a b => .neg a.toRT b.toRT
   | _, .mul n a b => .mult a.toRT (.mult b.toRT (n.litRT 1))
   | _, .neg _ a => .uneg a.toRT
+  | _, .toReal a => .toReal a.toRT
   | _, .app f s args => args.toRT (fnRT (nm f) (args.ty s.srt.ty))
 
 /-- Apply `f` to the arguments, one at a time. -/
@@ -418,6 +460,7 @@ mutual
 def Tm.funsOk : {s : GS} → Tm s → Bool
   | _, .atom _ _ | _, .tt | _, .ff | _, .num _ _ => true
   | _, .not f | _, .neg _ f => f.funsOk
+  | _, .toReal a => a.funsOk
   | _, .and f g | _, .or f g | _, .imp f g | _, .iff f g => f.funsOk && g.funsOk
   | _, .eq _ a b | _, .lt _ a b | _, .le _ a b => a.funsOk && b.funsOk
   | _, .add _ a b | _, .sub _ a b | _, .mul _ a b => a.funsOk && b.funsOk
@@ -436,18 +479,21 @@ end
 def _root_.Hermeneia.Cpc.Scalar.toG : Scalar → GVal
   | .bool b => .prop (b = true)
   | .int z => .int z
+  | .real r => .real r
 
 open Classical in
 /-- A goal value, as the producers' scalar. -/
 noncomputable def GS.enc : (s : GS) → s.carrier → Scalar
   | .prop, p => .bool (decide p)
   | .num .int, z => .int z
+  | .num .real, r => .real r
 
 open Classical in
 /-- The goal's atoms, at each producer sort. -/
 noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
   | .bool, i => decide (V.atom .prop i)
   | .int, i => V.atom (.num .int) i
+  | .real, i => V.atom (.num .real) i
 
 open Classical in
 /-- The goal's function symbols, at each producer sort, under the producers'
@@ -456,6 +502,7 @@ noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
     native_String → List Scalar → (s : Srt) → s.carrier
   | s, l, .bool => decide (V.fn (lkF s) .prop (l.map Scalar.toG))
   | s, l, .int => V.fn (lkF s) (.num .int) (l.map Scalar.toG)
+  | s, l, .real => V.fn (lkF s) (.num .real) (l.map Scalar.toG)
 
 /-- The arguments, as the producers' scalars. -/
 noncomputable def Args.encs (V : Val) : Args → List Scalar
@@ -465,7 +512,7 @@ noncomputable def Args.encs (V : Val) : Args → List Scalar
 theorem GS.enc_toG (s : GS) (x : s.carrier) : (GS.enc s x).toG = GVal.of s x := by
   cases s with
   | prop => simp [GS.enc, Scalar.toG, GVal.of]
-  | num n => cases n; rfl
+  | num n => cases n <;> rfl
 
 theorem Args.encs_toG (V : Val) : (args : Args) → (args.encs V).map Scalar.toG = args.denote V
   | .nil => rfl
@@ -474,25 +521,25 @@ theorem Args.encs_toG (V : Val) : (args : Args) → (args.encs V).map Scalar.toG
 theorem GS.enc_srt (s : GS) (x : s.carrier) : (GS.enc s x).srt = s.srt := by
   cases s with
   | prop => rfl
-  | num n => cases n; rfl
+  | num n => cases n <;> rfl
 
 theorem GS.ofTy_srt (s : GS) : Srt.ofTy s.srt.ty = some s.srt := by
   cases s with
   | prop => rfl
-  | num n => cases n; rfl
+  | num n => cases n <;> rfl
 
 theorem GS.mk_funs (V : Val) (lkF : native_String → Nat) (s : GS) (name : native_String)
     (l : List Scalar) :
     Scalar.mk s.srt (V.funs lkF name l s.srt) = GS.enc s (V.fn (lkF name) s (l.map Scalar.toG)) := by
   cases s with
   | prop => rfl
-  | num n => cases n; rfl
+  | num n => cases n <;> rfl
 
 theorem GS.mk_atoms (V : Val) (s : GS) (i : Nat) :
     Scalar.mk s.srt (V.atoms s.srt i) = GS.enc s (V.atom s i) := by
   cases s with
   | prop => rfl
-  | num n => cases n; rfl
+  | num n => cases n <;> rfl
 
 /-- Two decisions of equivalent propositions agree, whatever their instances. -/
 theorem dec_congr {p q : Prop} {i : Decidable p} {j : Decidable q} (h : p ↔ q) :
@@ -505,7 +552,8 @@ left behind at a different type. -/
 macro "dec_finish" : tactic => `(tactic| (
   simp only [Option.some.injEq, FVal.sc.injEq, Scalar.bool.injEq]
   rw [Bool.eq_iff_iff]
-  simp only [decide_eq_true_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.and_true,
+  simp only [native_veq, native_rlt, native_rleq, SmtValue.Real.injEq,
+    decide_eq_true_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.and_true,
     Bool.or_false, Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_decide,
     true_iff, false_iff, iff_true]
   first
@@ -552,49 +600,46 @@ theorem Tm.toRT_eval : ∀ {s : GS} (t : Tm s), t.funsOk nm lkF = true →
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
-    dec_finish
+    cases n <;> simp only [Tm.toRT, RT.eval, GS.enc, ha, hb] <;> dec_finish
   | _, .lt n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
-    dec_finish
+    cases n <;> simp only [Tm.toRT, RT.eval, GS.enc, ha, hb] <;> dec_finish
   | _, .le n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb]
-    dec_finish
-  | _, .num n k, _ => by cases n; simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.ofInt]
+    cases n <;> simp only [Tm.toRT, RT.eval, GS.enc, ha, hb] <;> dec_finish
+  | _, .num n k, _ => by
+    cases n <;> simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.ofInt, native_rat_to_real]
   | _, .add n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.add, ha,
-      hb]
+    cases n <;> simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.add, ha, hb,
+      native_rat_to_real, native_int_to_real, native_rplus, native_rneg, native_rmult, sub_eq_add_neg, ]
   | _, .sub n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.sub, ha, hb]
+    cases n <;> simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.sub, ha, hb,
+      native_rat_to_real, native_int_to_real, native_rplus, native_rneg, native_rmult, sub_eq_add_neg, ]
   | _, .mul n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
-    cases n
-    simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.mul, ha,
-      hb]
+    cases n <;> simp [Tm.toRT, NS.litRT, RT.eval, Tm.denote, GS.enc, NS.mul, ha, hb,
+      native_rat_to_real, native_int_to_real, native_rplus, native_rneg, native_rmult, sub_eq_add_neg, ]
   | _, .neg n a, h => by
     simp only [Tm.funsOk] at h
     have ha := Tm.toRT_eval a h
-    cases n
-    simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.neg, ha]
+    cases n <;> simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, NS.neg, ha,
+      native_rat_to_real, native_int_to_real, native_rplus, native_rneg, native_rmult, sub_eq_add_neg, ]
+  | _, .toReal a, h => by
+    simp only [Tm.funsOk] at h
+    have ha := Tm.toRT_eval a h
+    simp [Tm.toRT, RT.eval, Tm.denote, GS.enc, ha, native_int_to_real]
   | _, .app f s args, h => by
     simp only [Tm.funsOk, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨hf, hnil⟩, hargs⟩ := h

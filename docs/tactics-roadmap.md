@@ -213,7 +213,40 @@ The original plan for C6:
 - **Checked.** 13 new tests on each tactic (43 in all, both pass); 11 new
   goals in `compare.py --suites coverage`.
 
-**C8. Real arithmetic — the first theory extension.** Chosen first because:
+**C8. Real arithmetic — the first theory extension. Done 2026-12-05** (the
+plan follows the record).
+- **The fragment.** [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean)
+  gains `Srt.real` (carrier `ℝ`) and `Scalar.real`. The evaluator's real arms
+  are written with Logos's own `native_r…` operations, so they agree with its
+  semantics by definition. `Rational` and `to_real` are covered
+  ([`Coverage.lean`](../Instances/HermeneiaCpc/Coverage.lean): 21 of 149
+  constructors). Function-table codes can no longer use `Encodable`, since a
+  key may hold a real: `funCode` is a cardinality embedding (`#(String × List
+  Scalar) ≤ 𝔠`) composed with an injection that misses `0`. Standard axioms.
+- **The check.** `RT` gains `rat (q : ℚ)` and `toReal`; the goal side gains
+  `NS.real` and `Tm.toReal`. The checked terms carry only integer and rational
+  literals, so `native_decide` never computes with `ℝ`: the first risk is
+  settled.
+- **What the producers emit.** cvc5 writes real literals as rationals (`2/1`,
+  `(- 3/2)`), and `+`/`*` on reals end in `0/1` and `1/1`, as the integer
+  ones end in `0` and `1`; so the goal side writes the same. Telos gets fully
+  typed nodes (an explicit `TO_REAL`), so its `castMixedArith` changes
+  nothing.
+- **The reader.** `+ - *`, negation, `= < ≤`, `Int → ℝ` casts (`to_real`),
+  real `if`, `abs`/`max`/`min`, functions with real arguments or results.
+  Numerals are never unfolded by the kernel: a numeral (`2`, `0.5`, `3 / 2`
+  after the division rule) is an atom with a `norm_num` fact `c = ↑k` or
+  `c * ↑d = ↑n`. `x / c` for a nonzero numeral `c` is an atom with
+  `x / c * c = x`; division by anything else is a function symbol, so Lean's
+  `x / 0 = 0` is never assumed. A cast `ℕ → ℝ` is an atom equal to the cast
+  through `ℤ`.
+- **Checked.** 12 new tests on each tactic (55 in all, both pass); a goal true
+  over `ℤ` but false over `ℝ` is rejected; `compare.py` gains the `reals` and
+  `rchain` suites ([`comparison.md`](comparison.md)).
+- **Not covered:** `to_int`, `is_int` and floor (no reader for them), and
+  nonlinear real goals beyond what the producers decide.
+
+The original plan for C8. Chosen first because:
 - the carrier is already proved both ways (`realSort`, `realCover`), since
   Logos's `Real` became Mathlib's `ℝ`;
 - Telos solves linear arithmetic, so both tactics gain;
@@ -263,7 +296,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6, C7:** done (§4). **C8** in progress; **C9** after it.
+3. **C1–C4, C6–C8:** done (§4). **C9** next: measure demand, then choose the
+   next theory.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

@@ -28,7 +28,9 @@ ROOT = HERE.parent
 PROJ = {
     "telos": (ROOT / "Instances", "import HermeneiaTelos.Prover", "telos"),
     "kairos": (ROOT / "Instances/Kairos", "import HermeneiaKairos.Prover", "kairos"),
-    "smt": (HERE / "lean-smt", "import Smt", None),
+    # `Smt.Real` brings Mathlib's reals (and `|x|`); without it real goals do
+    # not elaborate. Added 2026-12-05 for C8; earlier smt runs imported `Smt` only.
+    "smt": (HERE / "lean-smt", "import Smt\nimport Smt.Real", None),
 }
 ROUTES = list(PROJ)
 
@@ -136,6 +138,40 @@ def coverage() -> list[Goal]:
     ]
 
 
+def reals() -> list[Goal]:
+    """C8 of docs/tactics-roadmap.md: linear real arithmetic, mixed Int/ℝ, real
+    functions, numerals and division by constants."""
+    G = Goal
+    return [
+        G("r_cycle", "(x y z : ℝ)", ["x < y", "y < z", "z < x"], note="strict cycle"),
+        G("r_solve", "(x y : ℝ)", ["x + y = 2", "x - y = 1"], "x = 3 / 2", note="linear system, fraction"),
+        G("r_decimal", "(x : ℝ)", ["2 * x = 1"], "x = 0.5", note="decimal numeral"),
+        G("r_div_const", "(x : ℝ)", ["x / 3 > 1"], "x > 3", note="division by a constant"),
+        G("r_dense", "(x y : ℝ)", ["x < y"], "x < (x + y) / 2", note="density"),
+        G("r_convex", "(a b t : ℝ)", ["0 ≤ t", "t ≤ 1", "a ≤ b"], "a ≤ t * a + (1 - t) * b",
+          note="nonlinear (t * a)"),
+        G("r_ineq_sys", "(x y : ℝ)", ["x + 2 * y ≤ 4", "3 * x - y ≥ 7", "y > 0", "x < 2"],
+          note="LRA, 2 variables"),
+        G("r_abs", "(x : ℝ)", [], "|x| ≥ 0", note="abs"),
+        G("r_max", "(x y : ℝ)", [], "max x y ≥ y", note="max"),
+        G("r_uf", "(f : ℝ → ℝ) (x y : ℝ)", ["x = y", "f x ≠ f y"], note="real function"),
+        G("r_uf_mixed", "(f : ℝ → Int → ℝ) (x : ℝ) (n : Int)", ["f x n > f x n"], note="mixed function"),
+        G("r_div_var", "(x y z : ℝ)", ["y = z", "x / y ≠ x / z"], note="division by a variable"),
+        G("mix_cast", "(n : Int) (x : ℝ)", ["(n : ℝ) = x", "x > 1", "n ≤ 1"], note="Int → ℝ"),
+        G("mix_half", "(n : Int)", ["2 * (n : ℝ) = 1"], note="mixed: needs integrality"),
+        G("mix_nat", "(n : Nat) (x : ℝ)", ["(n : ℝ) < 0"], note="Nat → ℝ"),
+        G("false_r_int", "(x y : ℝ)", ["x < y"], "y ≥ x + 1", expect=False,
+          note="false over ℝ, true over ℤ"),
+        G("false_r_div0", "(x : ℝ)", [], "x / x = 1", expect=False, note="false at 0"),
+    ]
+
+
+def rchain(n: int) -> Goal:
+    xs = [f"x{i}" for i in range(1, n + 1)]
+    hs = [f"{xs[i]} + 1 ≤ {xs[i + 1]}" for i in range(n - 1)] + [f"{xs[-1]} < {xs[0]} + {n - 1}"]
+    return Goal(f"rchain{n}", f"({' '.join(xs)} : ℝ)", hs)
+
+
 def chain(n: int) -> Goal:
     xs = [f"x{i}" for i in range(1, n + 1)]
     hs = [f"{xs[i]} < {xs[i + 1]}" for i in range(n - 1)] + [f"{xs[-1]} < {xs[0]} + {n - 1}"]
@@ -162,6 +198,8 @@ def diamonds(n: int) -> Goal:
 SUITES = {
     "misc": lambda: misc(),
     "coverage": lambda: coverage(),
+    "reals": lambda: reals(),
+    "rchain": lambda: [rchain(n) for n in (2, 8, 32, 64, 128)],
     "chain": lambda: [chain(n) for n in (2, 8, 32, 64, 128, 256, 512)],
     "php": lambda: [php(n) for n in (2, 3, 4, 5, 6)],
     "large": lambda: [chain(256), chain(512), php(7), diamonds(10), diamonds(12)],

@@ -54,11 +54,13 @@ theorem refuteK (tbl ftbl : List Nat) (txt : String) (hyps : List BForm)
 def sortOf : GS → String
   | .prop => "Bool"
   | .num .int => "Int"
+  | .num .real => "Real"
 
 mutual
 def smtT : {s : GS} → Tm s → String
   | _, .atom .prop i => s!"p{i}"
   | _, .atom (.num .int) i => s!"x{i}"
+  | _, .atom (.num .real) i => s!"r{i}"
   | _, .tt => "true"
   | _, .ff => "false"
   | _, .not f => s!"(not {smtT f})"
@@ -70,10 +72,12 @@ def smtT : {s : GS} → Tm s → String
   | _, .lt _ a b => s!"(< {smtT a} {smtT b})"
   | _, .le _ a b => s!"(<= {smtT a} {smtT b})"
   | _, .num .int k => if k < 0 then s!"(- {-k})" else toString k
+  | _, .num .real k => if k < 0 then s!"(- {-k}.0)" else s!"{k}.0"
   | _, .add _ a b => s!"(+ {smtT a} {smtT b})"
   | _, .sub _ a b => s!"(- {smtT a} {smtT b})"
   | _, .mul _ a b => s!"(* {smtT a} {smtT b})"
   | _, .neg _ a => s!"(- {smtT a})"
+  | _, .toReal a => s!"(to_real {smtT a})"
   | _, .app f _ args => s!"(f{f}{smtArgs args})"
 
 def smtArgs : Args → String
@@ -88,11 +92,12 @@ def cvc5Opts : Array String :=
 
 /-- Run cvc5; return the proof text, the constant table (Logos number → atom
 or function) and the function table (function → Logos number). -/
-def solve (isProp : Array Bool) (funArgs : Array (Array ArgKind)) (funRes : Array ResKind)
+def solve (sorts : Array GS) (funArgs : Array (Array ArgKind)) (funRes : Array ResKind)
     (hyps : List BForm) :
     IO (String × List Nat × List Nat) := do
-  let decls := (List.range isProp.size).map fun i =>
-    if isProp[i]! then s!"(declare-const p{i} Bool)" else s!"(declare-const x{i} Int)"
+  let decls := (List.range sorts.size).map fun i =>
+    let pre := match sorts[i]! with | .prop => "p" | .num .int => "x" | .num .real => "r"
+    s!"(declare-const {pre}{i} {sortOf sorts[i]!})"
   let fdecls := (List.range funArgs.size).map fun j =>
     let dom := funArgs[j]!.toList.map fun k => sortOf k.gs
     s!"(declare-fun f{j} ({" ".intercalate dom}) {sortOf funRes[j]!.gs})"
@@ -119,7 +124,7 @@ def solve (isProp : Array Bool) (funArgs : Array (Array ArgKind)) (funRes : Arra
 open Lean Elab Tactic in
 /-- Close the goal by a cvc5 proof, checked by Kairos inside Lean. -/
 elab "kairos" : tactic => reflectWith fun g => do
-  let (txt, tbl, ftbl) ← solve g.atoms.isProp g.atoms.funArgs g.atoms.funRes g.hyps
+  let (txt, tbl, ftbl) ← solve g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
   let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
   let ok ← try nativeDecide c catch e =>
     throwError "kairos: the proof was not accepted\n{e.toMessageData}"

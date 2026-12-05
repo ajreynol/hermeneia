@@ -67,3 +67,21 @@ example (g : Nat → Nat) (n : Nat) (h : g (n + 1) ≠ g (1 + n)) : False := by 
 -- `Bool` results
 example (b : Int → Bool) (x y : Int) (h : x = y) (h1 : b x = true) (h2 : b y = false) :
     False := by kairos
+
+/-! ## C8: real arithmetic -/
+
+example (x y : ℝ) (h1 : x < y) (h2 : y < x) : False := by kairos
+example (x y : ℝ) (h1 : x + y = 2) (h2 : x - y = 1) : x = 3 / 2 := by kairos
+example (x : ℝ) (h : 2 * x = 1) : x = 0.5 := by kairos
+example (x : ℝ) (h1 : x / 3 > 1) : x > 3 := by kairos
+example (x y : ℝ) (h : 0 < x) (h2 : x < y) : 0 < y := by kairos
+-- mixed `Int` and `ℝ`
+example (n : Int) (x : ℝ) (h1 : (n : ℝ) = x) (h2 : x > 1) (h3 : n ≤ 1) : False := by kairos
+example (n : Nat) (x : ℝ) (h1 : (n : ℝ) < 0) : False := by kairos
+-- real functions, real `if`, `abs`, `max`
+example (f : ℝ → ℝ) (x y : ℝ) (h : x = y) (h2 : f x ≠ f y) : False := by kairos
+example (f : ℝ → Int → ℝ) (x : ℝ) (n : Int) (h : f x n > f x n) : False := by kairos
+example (x : ℝ) : |x| ≥ 0 := by kairos
+example (x y : ℝ) : max x y ≥ y := by kairos
+-- division by a variable: a function symbol, so only congruence
+example (x y z : ℝ) (h : y = z) (h2 : x / y ≠ x / z) : False := by kairos

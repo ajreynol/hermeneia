@@ -28,8 +28,17 @@ kernel.
 On coverage, after the work in [`tactics-roadmap.md`](tactics-roadmap.md) §4
 (`Nat`, `Bool`, `if`, division by constants, `abs`, divisibility,
 uninterpreted functions of any arity), the two Hermeneia tactics prove all 49
-valid test goals. lean-smt proves 34 of them.
-No route proves any of the four false goals (§4).
+valid integer test goals; lean-smt proves 37. On real arithmetic (C8) they
+prove 15 of 15 small goals against lean-smt's 11, and every real chain up to
+n=128, where lean-smt fails at 128. No route proves any of the false goals
+(§4).
+
+**Correction (2026-12-05).** Until C8, the lean-smt project imported only
+`Smt`, not `Smt.Real`, so goals needing its real reconstruction failed for
+that reason alone. `lin_solve`, `parity` and `nat_parity` were counted as
+lean-smt failures ("Failed to reconstruct sort Real"); with `Smt.Real`
+imported it proves all three. The figures below are the corrected ones
+([`compare-2026-12-05-c8.txt`](../bench/compare-2026-12-05-c8.txt)).
 
 ## 2. How each route works
 
@@ -91,8 +100,8 @@ reported.
 
 | goal | what it tests | `telos` | `kairos` | `smt` |
 | --- | --- | :-: | :-: | :-: |
-| `lin_solve`: `2x+3y=7`, `x−y=1` ⊢ `x=2` | linear equations, goal not `False` | ✓ | ✓ | ✗ reconstruction failed (`to_real` term) |
-| `parity`: `2x = 2y+1` | integer reasoning | ✓ | ✓ | ✗ "Failed to reconstruct sort Real" |
+| `lin_solve`: `2x+3y=7`, `x−y=1` ⊢ `x=2` | linear equations, goal not `False` | ✓ | ✓ | ✓ (✗ without `Smt.Real`) |
+| `parity`: `2x = 2y+1` | integer reasoning | ✓ | ✓ | ✓ (✗ without `Smt.Real`) |
 | `neg_lits` | negative literals | ✓ | ✓ | ✓ |
 | `ne_cases`: `0≤x≤2`, `x≠0,1,2` | disequalities | ✓ | ✓ | ✓ |
 | `iff_chain` | `↔`, propositional | ✓ | ✓ | ✓ |
@@ -105,9 +114,10 @@ reported.
 | `uf_congr`: `x=y`, `f x ≠ f y` | uninterpreted function | ✓ | ✓ | ✓ |
 | `not_a_theorem`: `x<y` ⊢ `y<x+1` | **false**: everything must fail | ✗ | ✗ | ✗ |
 
-Score: `telos` 12/12, `kairos` 12/12, lean-smt 9/12, with no false theorem
-proved by any route. lean-smt's three failures are in reconstruction (integer
-reasoning through reals) and in translation (`%`).
+Score: `telos` 12/12, `kairos` 12/12, lean-smt 11/12, with no false theorem
+proved by any route. lean-smt's one failure is `%`. (Before the correction
+above it was 9/12: lean-smt routes integer reasoning through its real
+reconstruction, which the bench project had not imported.)
 
 - **`uf_congr` before the coverage work:** it failed on both Hermeneia routes.
   `f x` and `f y` were separate atoms, so cvc5 answered `sat` and Telos found
@@ -117,25 +127,54 @@ reasoning through reals) and in translation (`%`).
 ### The coverage suite (`compare.py --suites coverage`)
 
 40 goals for the reader and fragment extensions: 37 valid, 3 false
-([`compare-2026-12-05-coverage.txt`](../bench/compare-2026-12-05-coverage.txt)).
+([`compare-2026-12-05-c8.txt`](../bench/compare-2026-12-05-c8.txt)).
 Every passing time is below 0.35 s.
 
 | group | goals | `telos` | `kairos` | `smt` |
 | --- | ---: | :-: | :-: | :-: |
-| `Nat`: comparison, `0 ≤ n`, truncated `-`, `%`, `/`, parity, `succ` | 8 | 8 | 8 | 5 (fails `%`, `/`, parity) |
+| `Nat`: comparison, `0 ≤ n`, truncated `-`, `%`, `/`, parity, `succ` | 8 | 8 | 8 | 6 (fails `%`, `/`) |
 | `Int` `%` and `/` by constants | 2 | 2 | 2 | 0 |
 | `if`, `max`, `min` | 3 | 3 | 3 | 1 (fails `max`, `min`) |
 | `Bool`: `&&`, `decide`, `==`, `!` | 4 | 4 | 4 | 4 |
 | uninterpreted functions and predicates (unary to ternary, nested, with arithmetic, with a `Nat` argument, division by a variable) | 9 | 9 | 9 | 8 (fails division by a variable) |
-| C7: `abs`, divisibility on `Int` and `Nat` | 4 | 4 | 4 | 0 (the two `abs` goals do not parse: the lean-smt project has no Mathlib; `∣` fails to translate) |
+| C7: `abs`, divisibility on `Int` and `Nat` | 4 | 4 | 4 | 0 (`abs` and `∣` fail to translate: "incorrect number of universe levels") |
 | C7: `Prop`-valued `if`; functions with four arguments, a `Prop` or `Nat` argument, a `Nat` or `Bool` result | 7 | 7 | 7 | 7 |
 | **false goals**: a function that is not injective, a predicate at another point, `a - b + b = a` on `Nat` | 3 | rejected | rejected | rejected |
 
-So 37/37 for both Hermeneia tactics, against 25/37 for lean-smt. That gives
-49/49 against 34/49 over §4's two tables together. The C7 rows were added
-after C7 (2026-12-05,
-[`compare-2026-12-05-coverage-c7.txt`](../bench/compare-2026-12-05-coverage-c7.txt));
-the rest of the table is unchanged in that run.
+So 37/37 for both Hermeneia tactics, against 26/37 for lean-smt. That gives
+49/49 against 37/49 over §4's two tables together.
+
+### Real arithmetic (`compare.py --suites reals,rchain`)
+
+Added with C8 ([`tactics-roadmap.md`](tactics-roadmap.md) C8). 17 small goals,
+15 valid and 2 false, and real chains `xᵢ + 1 ≤ xᵢ₊₁`, `xₙ < x₁ + n − 1`.
+Net seconds, best of 3.
+
+| goal | what it tests | `telos` | `kairos` | `smt` |
+| --- | --- | :-: | :-: | :-: |
+| `r_cycle`, `r_solve`, `r_div_const`, `r_dense`, `r_ineq_sys` | linear real arithmetic, `x / 3`, `(x + y) / 2` | ✓ | ✓ | ✓ |
+| `r_decimal`: `2x = 1` ⊢ `x = 0.5` | decimal numeral | ✓ | ✓ | ✗ "cannot translate 5" |
+| `r_convex`: `a ≤ t·a + (1 − t)·b` | nonlinear | ✓ | ✓ | ✓ |
+| `r_abs`, `r_max` | `abs`, `max` | ✓ ✓ | ✓ ✓ | ✓ ✗ (`max`: universe levels) |
+| `r_uf`, `r_uf_mixed` | real functions, a mixed `ℝ → ℤ → ℝ` one | ✓ | ✓ | ✓ |
+| `r_div_var`: `y = z`, `x / y ≠ x / z` | division by a variable | ✓ | ✓ | ✗ `poly_norm` |
+| `mix_cast`, `mix_half` | `ℤ → ℝ` casts; `2·↑n = 1` needs integrality | ✓ | ✓ | ✓ |
+| `mix_nat`: `(n : ℝ) < 0` | `ℕ → ℝ` cast | ✓ | ✓ | ✗ universe levels (`Nat.cast`) |
+| **false**: `x < y` ⊢ `y ≥ x + 1`; `x / x = 1` | true over `ℤ` / except at 0 | rejected | rejected | rejected |
+
+15/15 for both Hermeneia tactics, 11/15 for lean-smt. Every passing time is
+below 0.5 s.
+
+| real chain n | `telos` | `kairos` | `smt` |
+| ---: | ---: | ---: | ---: |
+| 2 | 0.05 | 0.28 | 0.24 |
+| 8 | 0.24 | 0.39 | 0.27 |
+| 32 | 0.28 | 0.54 | 1.30 |
+| 64 | 0.66 | 0.96 | 4.17 |
+| 128 | 1.49 | 1.87 | ✗ `simp` failed |
+
+The real chains scale as the integer ones do (§5): about linearly for the
+Hermeneia tactics, faster-growing for lean-smt.
 
 What the Hermeneia tactics do differently is **preprocessing**: `Nat`
 comparisons and `Bool` facts are rewritten, and facts about atoms are added
@@ -274,12 +313,12 @@ Treat this as an order of magnitude until a precompiled build is measured.
   compiler (`native_decide`) in the trust base.
 
 **Does not show:**
-- **Breadth.** Four families plus 42 small goals, all quantifier-free over
-  `Int`, `Nat`, `Bool` and uninterpreted functions. Nothing on reals,
-  bit-vectors or quantifiers, where lean-smt and cvc5 are strong and the
-  Hermeneia fragment has nothing.
-- **Same solver.** The two cvc5s differ (1.3.2 against 1.4.3.dev), so lean-smt's
-  failures on `lin_solve`/`parity` may be partly its cvc5's proofs.
+- **Breadth.** Five families plus 69 small goals, all quantifier-free over
+  `Int`, `Nat`, `Bool`, `ℝ` and uninterpreted functions. Nothing on
+  bit-vectors, strings, arrays or quantifiers, where lean-smt and cvc5 are
+  strong and the Hermeneia fragment has nothing.
+- **Same solver.** The two cvc5s differ (1.3.2 against 1.4.3.dev), so some of
+  lean-smt's failures may be its cvc5's proofs.
 - **Compiled speeds.** Every Telos/Kairos number here is interpreted. §6
   estimates the gap; it was not measured under the pinned commits.
 - **Interactive use.** No measurement of error messages, of partial goals, or
@@ -307,6 +346,7 @@ The design choices behind these tactics, and the plans below in more detail
    the check reduces in the kernel. That is the open item from
    [`replay.md`](replay.md) (`__eo_state_is_closed` is stuck in the kernel),
    and it would trade the speed shown here for the trust lean-smt has.
-5. **The lean-smt failures** on `lin_solve`, `parity` and `mod_atoms` are worth
+5. **The lean-smt failures** (`%`, `max`/`min`, `abs`, `∣`, `ℕ → ℝ` casts,
+   decimals, division by a variable) are worth
    a report upstream, after rechecking with a matched cvc5. Hermeneia does not
    file it.

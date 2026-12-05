@@ -15,10 +15,10 @@ It pursues **two reconstruction strategies** that share one bridge into Lean:
 Both are working Lean tactics today. Below is how they work, where they stand
 as of **2026-12-05**, and the documents with the evidence.
 
-> **Status in one line.** Both tactics prove every one of 49 valid test goals,
-> against 34 for lean-smt, and run 2–20× faster at scale. But each proof
+> **Status in one line.** Both tactics prove every one of 64 valid test goals,
+> against 48 for lean-smt, and run 2–20× faster at scale. But each proof
 > trusts the Lean compiler through one `native_decide`, where lean-smt trusts
-> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool` with
+> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool`/`ℝ` with
 > uninterpreted functions. This is a research prototype, not a usable
 > component.
 
@@ -99,12 +99,15 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
 | suite | `telos` | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: |
-| 12 small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 9 |
-| 26 coverage goals (`Nat`, `/` `%`, `if`/`max`/`min`, `Bool`, UF) | 26 | 26 | 18 |
-| 4 **false** goals (all three should reject them) | rejected | rejected | rejected |
+| 12 small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 11 |
+| 37 coverage goals (`Nat`, `/` `%`, `if`/`max`/`min`/`abs`, `∣`, `Bool`, UF of any arity) | 37 | 37 | 26 |
+| 15 real-arithmetic goals (linear, numerals, `/` by constants, mixed `ℤ`/`ℝ`, real UF) | 15 | 15 | 11 |
+| 6 **false** goals (all three should reject them) | rejected | rejected | rejected |
 
-lean-smt fails on integer reasoning that its reconstruction routes through the
-reals, on `%` and `/`, on `max`/`min`, and on division by a variable. The
+lean-smt fails on `%` and `/`, on `max`/`min`/`abs` and `∣`, on `ℕ → ℝ` casts
+and decimals, and on division by a variable. (An earlier count of 9 and 18
+was too low: the benchmark project had not imported lean-smt's real support,
+[`docs/comparison.md`](docs/comparison.md) §1.) The
 Hermeneia tactics win mostly through **preprocessing**. Before the solver runs,
 they rewrite `Nat` and `Bool`, and they add proved facts about atoms
 (`0 ≤ ↑n`, both branches of an `if`, `omega`'s division identities). The two
@@ -194,10 +197,10 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
   end-to-end examples for both paths
   ([`HermeneiaTelos/`](Instances/HermeneiaTelos/),
   [`Kairos/HermeneiaKairos/`](Instances/Kairos/HermeneiaKairos/)).
-- **Not covered:** real-number operations, bit-vectors, strings, arrays,
-  datatypes and quantifiers, where lean-smt and cvc5 are strong. The
-  fragment reaches 18 of Logos's 149 `SmtTerm` constructors, plus function
-  application.
+- **Not covered:** bit-vectors, strings, arrays, datatypes and quantifiers,
+  where lean-smt and cvc5 are strong; on reals, `to_int`/`is_int`/floor. The
+  fragment reaches 21 of Logos's 149 `SmtTerm` constructors, including
+  function application.
 - **Not measured:** compiled speeds at the pinned commits, interactive use
   (error messages, what happens on `sat`), and breadth beyond four goal
   families plus 42 small goals.
@@ -239,8 +242,9 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** reals, bit-vectors, strings, arrays and quantifiers, ordered by
-   demand (C5).
+4. **Coverage:** reals are done (C8); next, measure demand over lean-smt's
+   own tests (C9), then bit-vectors, strings, arrays, datatypes or
+   quantifiers in that order of demand.
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 

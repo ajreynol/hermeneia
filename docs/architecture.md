@@ -49,7 +49,8 @@ installed.
 [`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean).
 
 - **The query.** `smtT` prints the `BForm`s as an SMT-LIB query with
-  declarations (`x{i}`, `p{i}`, and `f{j}` with `Bool`/`Int` argument sorts),
+  declarations (`p{i}`, `x{i}`, `r{i}`, and `f{j}` with `Bool`/`Int`/`Real`
+  argument sorts; an `Int → ℝ` cast is printed as `to_real`),
   written to a temporary file.
 - **cvc5, at elaboration time.** The tactic runs the `cvc5` binary found on
   `PATH` with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
