@@ -104,7 +104,13 @@ R0–R5 plan reorders the work above:
 **R0–R3 are done (2026-12-05).** H1 is re-bound to Logos `926cb3a` and
 `0fddfb6`; H3 is complete *unconditionally* — `Refutation.lean` compiles
 against the real soundness theorem — and complete with a solver, on both
-paths. See [`replay.md` §0](replay.md#0-what-was-built-2026-12-05). R4 is next.
+paths. See [`replay.md` §0](replay.md#0-what-was-built-2026-12-05).
+
+**R4 and R5 are done (2026-12-05).** H4's integer expressions, with equality,
+are proved once for every refutation (`Fragment.lean`), and H5's first two
+mechanisms exist: a generated exhaustive classifier (M1) and `nEval`'s `none`
+as Hermeneia's own `incomplete` (M2). R5's benchmark is in
+[`bench/`](../bench/README.md).
 
 ## Acceptance and exclusions
 

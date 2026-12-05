@@ -21,8 +21,11 @@ Kairos**, or **run Telos directly** — sharing every layer of the bridge except
 the seam. Logos also changed under the instance: `Real` is now Mathlib's `ℝ`,
 its proofs no longer use `native_decide`, and the toolchain is `v4.36.0`.
 [`docs/replay.md`](docs/replay.md) is the assessment and its R0–R5 plan.
-**R0–R3 are built:** both paths carry a solver's refutation of `p ∧ ¬p` into a
-Lean theorem through one shared bridge (§0 there).
+**R0–R5 are built** (§0 there): both paths carry a solver's refutation into a
+Lean theorem through one shared bridge — `p ∧ ¬p`, then integer goals through a
+single `transfer` for the Boolean/integer fragment — and [`bench/`](bench/README.md)
+times them against lean-smt: faster at scale, but trusting the compiler where
+lean-smt trusts only the kernel.
 
 ## The charter
 
@@ -168,10 +171,13 @@ else.
 | The refutation seam, for an assumption list and for one term | `Bridge.lean`, `no_realizing_model`, `no_true_model_term` | **compiles against full CPC.** Standard axioms |
 | Every finite native assignment reaches a globally well-formed model | `Bridge.lean`, `exists_model` | **compiles.** Standard axioms — the two `native_decide`s it inherited in September are gone with Logos's |
 | Sort carriers with their obligations | `Bridge.lean`, `boolSort`/`intSort`/`realSort`, `boolCover`/`intCover`/`realCover` | **compiles.** `Bool`, `Int` and **`ℝ`**, each in both directions (realise *and* cover). **3 of 15** sorts |
-| Symbol laws for `and`, `not`, Bool literals, `UConst` | `Bridge.lean` | **compiles.** **4 of 149** `SmtTerm` constructors |
+| Symbol laws for `and`, `not`, Bool literals, `UConst` | `Bridge.lean` | **compiles.** Superseded by `Fragment.lean`'s 18 |
 | A hand-written CPC refutation carried to a Lean proposition, discharged by the real `correct___eo_is_refutation` | [`Refutation.lean`](Instances/HermeneiaCpc/Refutation.lean) | **compiles** — first time; September's attempt ran out of disk. One `native_decide` (the checker run) |
 | **Path T:** Telos's solver, run inside Lean on `p`, `¬p`, its `unsat` carried to `∀ b, ¬(b = true ∧ (!b) = true)`; Telos's trusted `Node.toEo` checked by unfolding | [`HermeneiaTelos/Example.lean`](Instances/HermeneiaTelos/Example.lean) | **compiles.** Two `native_decide`s (the solver run; the front end's assertion check) |
 | **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`Kairos/HermeneiaKairos/Example.lean`](Instances/Kairos/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
+| **The fragment, once:** a model for every Boolean/integer assignment, a native evaluator `nEval` sound against Logos's evaluation, and `transfer` from any producer's conclusion | [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms. 18 of 149 `SmtTerm` constructors (Booleans, integer arithmetic and order, equality, `ite`) |
+| A wildcard-free classifier of all 149 constructors, generated; never calls supported what `nEval` refuses | [`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean), `coverage_sound` | **compiles.** `propext` only |
+| `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](Instances/HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](Instances/Kairos/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
 
 ### What is measured but not proved
 
@@ -181,18 +187,18 @@ else.
 | Kernel reduction of a checker run (`decide`, `rfl`) | **stuck**, not slow — in September at `__eo_is_closed_rec`, in December at `__eo_state_is_closed`. The translation side conditions now reduce in the kernel |
 | Building the instances from scratch (2026-12-05) | Logos semantics ≈4 min; Logos's rule proofs fetched (≈2 GB) rather than built; Telos ≈3 min; Kairos ≈7 min at 19.7 GB peak memory; each example ≈1–2 s — [`docs/replay.md`](docs/replay.md) §0 |
 | `native_decide` inside Logos's own proofs | 604 occurrences under `Cpc/` in September. **0 at December's pins** — so the compiler is no longer in that trusted base, and a reflection step by `native_decide` would be the first thing to add it ([`docs/replay.md`](docs/replay.md) §5) |
+| Integer chains up to 256 variables: Telos, cvc5 + Kairos, and lean-smt inside Lean ([`bench/`](bench/README.md)) | Producer steps under 2 s throughout; the whole Hermeneia theorem 1.5× faster than lean-smt at 64 variables, ≈4× at 256. **lean-smt uses standard axioms only; Hermeneia adds `native_decide`** |
 | cvc5 → CPC → `logos` under lean-smt's own solver options | 12 of 12 `correct` ([`probes/cpc-coverage/`](probes/cpc-coverage/README.md)). A granularity sanity check on small queries, **not** a coverage result |
 
 ### What does not exist
 
-- **Nothing beyond `p ∧ ¬p`.** Both solver paths work, on one query whose
-  Lean conclusion is trivial; what is shown is the pipeline. Every node, proof
-  text and model is written by hand in its example.
+- **No tactic.** Every example states its nodes or proof text, and the
+  benchmark generates them by script; nothing reads a Lean goal.
+- **Nothing beyond quantifier-free Booleans and linear-and-nonlinear integer
+  terms**: no reals' operations, bit-vectors, strings, arrays, datatypes,
+  uninterpreted functions or quantifiers.
 - No tactic, no `MetaM` code, no lean-smt integration, and nothing proposed to
   lean-smt. `docs/lean-smt.md` is an assessment written here.
-- No decidable supported-fragment predicate, so the bridge cannot yet *say*
-  what it does and does not cover.
-- No operation law for any symbol — no arithmetic, no equality.
 - No generated obligations, and no recorded semantics digest.
 
 ## (A) What serving lean-smt would take
@@ -260,6 +266,7 @@ demonstration that the layering works, not a system that stays honest by itself.
 | [`docs/plan.md`](docs/plan.md) | Ordered deliverables H0–H5 with completion checks, and why H5 now precedes H4 |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary and what growth costs — question (B) |
 | [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A), as of September |
+| [`bench/README.md`](bench/README.md) | R5: integer chains up to 256 variables through Telos, cvc5 + Kairos and lean-smt, with axioms |
 | [`docs/replay.md`](docs/replay.md) | The two replay paths — cvc5 + Kairos, and Telos directly — what changed in Logos since September, and the R0–R5 plan |
 | [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic boundaries, inspected revisions, and every measurement above |
 | [`Instances/README.md`](Instances/README.md) | What an instance is, and why it is outside this package's build |
@@ -281,6 +288,8 @@ Instances/check-cpc.sh            # bridge + conditional example
 Instances/check-cpc.sh --full     # also the real discharge
 Instances/check-cpc.sh --telos    # also the Telos path
 Instances/check-kairos.sh         # the Kairos path
+bench/run.py                      # R5's benchmark (needs both instance projects built, and cvc5)
+scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 ```
 
 `--full`, `--telos` and the Kairos path fetch Logos CI's published build of

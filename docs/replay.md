@@ -65,6 +65,35 @@ the reach.
   `Bridge.lean` is one file compiled by both (`srcDir = ".."`), and needed no
   change for either: the producer-independence §2 claims held.
 
+**R4 and R5, the same day.**
+
+- **R4: one transfer for the fragment, both producers.**
+  [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean) proves, with
+  standard axioms only: a well-formed model for *every* native assignment of
+  Boolean and integer constants (`nativeModel_wf`); a native evaluator `nEval`
+  for `true`/`false`, integer literals and constants, `not`, `and`, `or`, `=>`,
+  `xor`, `=`, `ite`, `+`, `-`, `*`, `<`, `<=`, `>`, `>=`, sound against Logos's
+  evaluation (`nEval_sound`, by functional induction); and `transfer`: from
+  any `eo_satisfiability t false`, a Lean Boolean fact. A generated classifier
+  ([`Coverage.lean`](../Instances/HermeneiaCpc/Coverage.lean), from
+  [`scripts/gen-coverage.py`](../scripts/gen-coverage.py)) has one arm per
+  `SmtTerm` constructor and no wildcard, so a constructor Logos adds breaks the
+  build; `coverage_sound` checks it never calls supported what `nEval` refuses.
+  Integer `div`/`mod` are excluded and reported as such. With it,
+  `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` — false over the rationals — is proved
+  from Telos and from cvc5 + Kairos with no per-assumption work
+  ([`HermeneiaTelos/Arith.lean`](../Instances/HermeneiaTelos/Arith.lean),
+  [`Kairos/HermeneiaKairos/Arith.lean`](../Instances/Kairos/HermeneiaKairos/Arith.lean)).
+- **R5: measured against lean-smt** ([`bench/`](../bench/README.md)), on a
+  family of integer chains up to 256 variables and 3099 cvc5 proof steps.
+  Telos solving and Kairos checking inside Lean stay under 2 s throughout. The
+  whole Hermeneia theorem (Kairos route) is 1.5× faster than lean-smt at 64
+  variables and about 4× at 256 (10.4 s vs 39.3 s, both with Lean's limits
+  raised). **But lean-smt's proofs use only the standard axioms**, and every
+  Hermeneia route adds a `native_decide`: on this family the trade is speed
+  for trust, not a win. The transfer, not the producer, was the bottleneck
+  until `nEval`'s result was checked by kernel `rfl` rather than `simp`.
+
 **What it cost to build** (this machine, from scratch except Mathlib's cache):
 
 | | time | note |
@@ -260,7 +289,7 @@ solver-produced refutation has ever gone through the bridge.*
 | **R4** | The `Int` and `eq` laws (plan H4 / `lean-smt.md` L1), and a decidable fragment classifier ([`generality.md`](generality.md) §5 M1–M2). | Linear integer goals close on both paths; symbols outside the fragment are reported. | both |
 | **R5** | Measure: one table, the same goals, Path K vs Path T vs lean-smt, time and axioms. | A table. | both |
 
-**Status: R0–R3 done (§0).** R1's `inputNode` corollary turned out to be
+**Status: R0–R5 done (§0).** R1's `inputNode` corollary turned out to be
 unnecessary: the Telos example reads the conjunction's SMT term off directly.
 
 **Recommendation, as originally made: R0, R1, then R2 before R3.** Path T is the smaller

@@ -36,9 +36,9 @@ subDir = "verification"
 [[lean_lib]]
 name = "HermeneiaCpcShared"
 srcDir = ".."
-roots = ["HermeneiaCpc.Bridge"]
+roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment"]
 moreLeanArgs = ["-DwarningAsError=true"]
 
 [[lean_lib]]
 name = "HermeneiaKairos"
-roots = ["HermeneiaKairos.Example"]
+roots = ["HermeneiaKairos.Example", "HermeneiaKairos.Arith"]

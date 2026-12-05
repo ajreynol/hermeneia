@@ -28,7 +28,7 @@ subDir = "verification"
 # type-preservation layer only.
 [[lean_lib]]
 name = "HermeneiaCpc"
-roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Example"]
+roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment", "HermeneiaCpc.Example"]
 moreLeanArgs = ["-DwarningAsError=true"]
 
 # Not a default target: imports `Cpc.Proofs.Checker`, i.e. all of Logos's
@@ -48,4 +48,4 @@ subDir = "verification"
 # The Telos path: not a default target, it imports Telos's verification.
 [[lean_lib]]
 name = "HermeneiaTelos"
-roots = ["HermeneiaTelos.Example"]
+roots = ["HermeneiaTelos.Example", "HermeneiaTelos.Arith"]

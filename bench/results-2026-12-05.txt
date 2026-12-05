@@ -1,0 +1,11 @@
+baseline (imports only): telos 2.02s, kairos 1.91s, kairos-full 1.80s, smt 1.04s
+  n  steps           telos          kairos     kairos-full             smt
+  2     21       0.13s ok         0.01s ok         0.28s ok         0.09s ok  
+  8    123       0.17s ok         0.08s ok         0.43s ok         0.18s ok  
+ 32    411       0.31s ok         0.12s ok         0.84s ok         0.79s ok  
+ 64    795       0.50s ok         0.23s ok         1.75s ok         2.63s ok  
+   kairos-full n=128: /home/andrew-reynolds/ai-dev/eo/eudaimonia/tools/hermeneia/Instances/Kairos/Bench/KairosFull128.lean:167:20: error: maximum recursion depth has been reached
+128   1563       0.94s ok         0.52s ok         3.24s FAIL       9.75s ok  
+   kairos-full n=256: /home/andrew-reynolds/ai-dev/eo/eudaimonia/tools/hermeneia/Instances/Kairos/Bench/KairosFull256.lean:29:35447: error: maximum recursion depth has been reached
+   smt n=256: /home/andrew-reynolds/ai-dev/eo/eudaimonia/tools/hermeneia/bench/lean-smt/Bench/SmtChain256.lean:4:2: error: Tactic `simp` failed with a nested error:
+256   3099       1.89s ok         0.80s ok         1.24s FAIL       0.13s FAIL

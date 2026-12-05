@@ -1,0 +1,4 @@
+baseline (imports only): telos 2.02s, kairos 1.88s, kairos-full 1.92s, smt 1.05s
+  n  steps           telos          kairos     kairos-full             smt
+128   1563       1.03s ok         0.59s ok         3.85s ok         9.78s ok  
+256   3099       1.90s ok         0.92s ok        10.36s ok        39.31s ok  
