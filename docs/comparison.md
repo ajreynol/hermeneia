@@ -23,8 +23,12 @@ As goals grow they are faster than lean-smt:
 - **case-split problems:** the better of the two is 3–8× faster. But each loses
   somewhere: `kairos` is slower than lean-smt on pigeonhole n=7, and `telos` is
   3× slower on diamonds n=12. lean-smt is the one that needs only the
-kernel, and it covers more: uninterpreted functions, for instance. Each prover
-fails on goals the others prove (§4).
+kernel.
+
+On coverage, after the work in [`tactics-roadmap.md`](tactics-roadmap.md) §4
+(`Nat`, `Bool`, `if`, division by constants, uninterpreted functions), the two
+Hermeneia tactics prove all 38 valid test goals. lean-smt proves 27 of them.
+No route proves any of the four false goals (§4).
 
 ## 2. How each route works
 
@@ -97,13 +101,41 @@ reported.
 | `nonlin_sq`: `x*x < 0` | nonlinear | ✓ | ✓ | ✓ |
 | `nonlin_pos`: `x>0`, `y>0`, `x*y≤0` | nonlinear | ✓ | ✓ | ✓ |
 | `distrib`: `x*(y+z) ≠ x*y+x*z` | polynomial identity | ✓ | ✓ | ✓ |
-| `uf_congr`: `x=y`, `f x ≠ f y` | uninterpreted function | ✗ outside the fragment | ✗ cvc5 says `sat` (`f x`, `f y` are separate atoms) | ✓ |
+| `uf_congr`: `x=y`, `f x ≠ f y` | uninterpreted function | ✓ | ✓ | ✓ |
 | `not_a_theorem`: `x<y` ⊢ `y<x+1` | **false**: everything must fail | ✗ | ✗ | ✗ |
 
-Score: `telos` 11/12, `kairos` 11/12, lean-smt 9/12, with no false theorem
+Score: `telos` 12/12, `kairos` 12/12, lean-smt 9/12, with no false theorem
 proved by any route. lean-smt's three failures are in reconstruction (integer
-reasoning through reals) and in translation (`%`). Hermeneia's one failure is
-the fragment: there is no congruence for uninterpreted functions.
+reasoning through reals) and in translation (`%`).
+
+- **`uf_congr` before the coverage work:** it failed on both Hermeneia routes.
+  `f x` and `f y` were separate atoms, so cvc5 answered `sat` and Telos found
+  no refutation.
+- **After:** both prove it, through `Functions.lean`.
+
+### The coverage suite (`compare.py --suites coverage`)
+
+29 goals for the reader and fragment extensions: 26 valid, 3 false
+([`compare-2026-12-05-coverage.txt`](../bench/compare-2026-12-05-coverage.txt)).
+Every passing time is below 0.35 s.
+
+| group | goals | `telos` | `kairos` | `smt` |
+| --- | ---: | :-: | :-: | :-: |
+| `Nat`: comparison, `0 ≤ n`, truncated `-`, `%`, `/`, parity, `succ` | 8 | 8 | 8 | 5 (fails `%`, `/`, parity) |
+| `Int` `%` and `/` by constants | 2 | 2 | 2 | 0 |
+| `if`, `max`, `min` | 3 | 3 | 3 | 1 (fails `max`, `min`) |
+| `Bool`: `&&`, `decide`, `==`, `!` | 4 | 4 | 4 | 4 |
+| uninterpreted functions and predicates (unary to ternary, nested, with arithmetic, with a `Nat` argument, division by a variable) | 9 | 9 | 9 | 8 (fails division by a variable) |
+| **false goals**: a function that is not injective, a predicate at another point, `a - b + b = a` on `Nat` | 3 | rejected | rejected | rejected |
+
+So 26/26 for both Hermeneia tactics, against 18/26 for lean-smt. That gives
+38/38 against 27/38 over §4's two tables together.
+
+What the Hermeneia tactics do differently is **preprocessing**: `Nat`
+comparisons and `Bool` facts are rewritten, and facts about atoms are added
+(`0 ≤ ↑n`, the two branches of an `if`, `omega`'s division identities). Each of
+these is a proved step. The solvers see plain integer arithmetic with
+uninterpreted functions.
 
 ## 5. Scaling
 
@@ -236,10 +268,10 @@ Treat this as an order of magnitude until a precompiled build is measured.
   compiler (`native_decide`) in the trust base.
 
 **Does not show:**
-- **Breadth.** Four families plus thirteen small goals, all in a small
-  fragment. Nothing on reals, bit-vectors, quantifiers or uninterpreted
-  functions, where lean-smt and cvc5 are strong and the Hermeneia fragment
-  has nothing.
+- **Breadth.** Four families plus 42 small goals, all quantifier-free over
+  `Int`, `Nat`, `Bool` and uninterpreted functions. Nothing on reals,
+  bit-vectors or quantifiers, where lean-smt and cvc5 are strong and the
+  Hermeneia fragment has nothing.
 - **Same solver.** The two cvc5s differ (1.3.2 against 1.4.3.dev), so lean-smt's
   failures on `lin_solve`/`parity` may be partly its cvc5's proofs.
 - **Compiled speeds.** Every Telos/Kairos number here is interpreted. §6
@@ -263,8 +295,8 @@ The design choices behind these tactics, and the plans below in more detail
 2. **Raise `maxRecDepth` inside the tactics.** The depth is spent on goal-sized
    terms, and a tactic can raise it locally; this would make chain256/512 pass
    at default settings.
-3. **Uninterpreted functions** in the fragment (`uf_congr`). Telos and cvc5 both
-   support them; the reifier and `nEval` do not.
+3. ~~**Uninterpreted functions**~~ — done, with `Nat`, `Bool`, `if` and
+   division by constants ([`tactics-roadmap.md`](tactics-roadmap.md) §4).
 4. **Kernel-only checking.** The trust contrast with lean-smt goes away only if
    the check reduces in the kernel. That is the open item from
    [`replay.md`](replay.md) (`__eo_state_is_closed` is stuck in the kernel),

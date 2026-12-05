@@ -5,3 +5,39 @@ theorem t2 : ∀ i j : Int, ¬ (i < j ∧ j < i + 1) := by telos
 #print axioms t2
 example (p q : Prop) (h : p ∧ q) (h' : ¬ q) : False := by telos
 example (p : Prop) (x : Int) (h : p → x > 3) (hp : p) (hx : x ≤ 2) : False := by telos
+
+/-! ## Coverage: `Nat`, division by constants, `if`/`max`/`min`, `Bool` -/
+
+-- Nat
+example (x y : Nat) (h1 : x < y) (h2 : y < x + 1) : False := by telos
+example (n : Nat) (h : n + 1 ≤ 0) : False := by telos
+example (a b : Nat) (h : a - b > 0) : b < a := by telos
+example (a b : Nat) (h : a ≤ b) : a - b = 0 := by telos
+example (x : Nat) (h : x % 2 = 1) (h2 : x % 2 = 0) : False := by telos
+example (x : Nat) : x / 2 ≤ x := by telos
+example (n : Nat) (h : 2 * n = 7) : False := by telos
+example (n : Nat) (h : n.succ = 0) : False := by telos
+-- Int div/mod by constants
+example (x : Int) (h : x % 3 = 5) : False := by telos
+example (x : Int) (h : 2 * (x / 2) = x + 1) (h2 : x % 2 = 0) : False := by telos
+-- if, max, min
+example (x : Int) : (if x < 0 then -x else x) ≥ 0 := by telos
+example (x y : Int) : max x y ≥ x := by telos
+example (x y : Int) : min x y ≤ y := by telos
+-- Bool
+example (b c : Bool) (h : (b && c) = true) (h2 : b = false) : False := by telos
+example (x : Int) (h : decide (x < 3) = true) (h2 : x > 5) : False := by telos
+example (x y : Nat) (h : (x == y) = true) (h2 : x < y) : False := by telos
+example (b : Bool) (h : (!b) = true) (h2 : b = true) : False := by telos
+
+/-! ## Uninterpreted functions and predicates -/
+
+example (f : Int → Int) (x y : Int) (h1 : x = y) (h2 : f x ≠ f y) : False := by telos
+example (g : Int → Int → Int) (x y : Int) (h : x = y) : g x y = g y x := by telos
+example (p : Int → Prop) (x : Int) (h1 : p (x + 1)) (h2 : ¬ p (1 + x)) : False := by telos
+example (f : Int → Int) (h : ∀ x, f x = x) (a : Int) (h1 : f a = a) (h2 : f (f a) ≠ a) : False := by telos
+example (f : Int → Int) (x : Int) (h1 : f x > 3) (h2 : f x < 2) : False := by telos
+example (f : Int → Int) (a b : Int) (h1 : a ≤ b) (h2 : b ≤ a) (h3 : f a < f b) : False := by telos
+example (x y : Int) (h1 : y ≠ 0) (h2 : x = y) (h3 : x / y ≠ y / x) : False := by telos
+example (q : Int → Int → Int → Prop) (a b c : Int) (h : q a b c) (h2 : a = 1) (h3 : ¬ q 1 b c) : False := by telos
+example (f : Int → Int) (x : Int) (h : f x = f (x + 0) + 1) : False := by telos

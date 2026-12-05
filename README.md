@@ -175,8 +175,9 @@ else.
 | A hand-written CPC refutation carried to a Lean proposition, discharged by the real `correct___eo_is_refutation` | [`Refutation.lean`](Instances/HermeneiaCpc/Refutation.lean) | **compiles** — first time; September's attempt ran out of disk. One `native_decide` (the checker run) |
 | **Path T:** Telos's solver, run inside Lean on `p`, `¬p`, its `unsat` carried to `∀ b, ¬(b = true ∧ (!b) = true)`; Telos's trusted `Node.toEo` checked by unfolding | [`HermeneiaTelos/Example.lean`](Instances/HermeneiaTelos/Example.lean) | **compiles.** Two `native_decide`s (the solver run; the front end's assertion check) |
 | **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`Kairos/HermeneiaKairos/Example.lean`](Instances/Kairos/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
-| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](Instances/HermeneiaTelos/Prover.lean), [`Kairos/HermeneiaKairos/Prover.lean`](Instances/Kairos/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Compared with lean-smt in [`docs/comparison.md`](docs/comparison.md) |
+| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](Instances/HermeneiaTelos/Prover.lean), [`Kairos/HermeneiaKairos/Prover.lean`](Instances/Kairos/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Goals over `Int`, `Nat`, `Bool`, `if`, division by constants and uninterpreted functions. Compared with lean-smt in [`docs/comparison.md`](docs/comparison.md) |
 | **The fragment, once:** a model for every Boolean/integer assignment, a native evaluator `nEval` sound against Logos's evaluation, and `transfer` from any producer's conclusion | [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms. 18 of 149 `SmtTerm` constructors (Booleans, integer arithmetic and order, equality, `ite`) |
+| **Uninterpreted functions**: a model for every assignment of function symbols over `Int`/`Bool`, any arity; `nEvalF` (with `Apply`) sound; `transferF` | [`Functions.lean`](Instances/HermeneiaCpc/Functions.lean) | **compiles.** Standard axioms |
 | A wildcard-free classifier of all 149 constructors, generated; never calls supported what `nEval` refuses | [`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean), `coverage_sound` | **compiles.** `propext` only |
 | `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](Instances/HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](Instances/Kairos/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
 
@@ -193,11 +194,11 @@ else.
 
 ### What does not exist
 
-- **No tactic.** Every example states its nodes or proof text, and the
-  benchmark generates them by script; nothing reads a Lean goal.
-- **Nothing beyond quantifier-free Booleans and linear-and-nonlinear integer
-  terms**: no reals' operations, bit-vectors, strings, arrays, datatypes,
-  uninterpreted functions or quantifiers.
+- **Nothing beyond quantifier-free goals over `Int`, `Nat`, `Bool` and
+  uninterpreted functions** (up to three integer arguments): no reals'
+  operations, bit-vectors, strings, arrays, datatypes or quantifiers.
+- **No kernel-only mode.** Every tactic proof has one `native_decide`
+  ([`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3).
 - No tactic, no `MetaM` code, no lean-smt integration, and nothing proposed to
   lean-smt. `docs/lean-smt.md` is an assessment written here.
 - No generated obligations, and no recorded semantics digest.

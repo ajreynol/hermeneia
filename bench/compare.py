@@ -78,6 +78,49 @@ def misc() -> list[Goal]:
     ]
 
 
+def coverage() -> list[Goal]:
+    """C1–C4 of docs/tactics-roadmap.md: Nat, division by constants, if/max/min,
+    Bool, uninterpreted functions and predicates."""
+    G = Goal
+    return [
+        G("nat_between", "(x y : Nat)", ["x < y", "y < x + 1"], note="Nat"),
+        G("nat_nonneg", "(n : Nat)", ["n + 1 ≤ 0"], note="Nat: needs 0 ≤ n"),
+        G("nat_sub", "(a b : Nat)", ["a - b > 0"], "b < a", note="truncated subtraction"),
+        G("nat_sub_zero", "(a b : Nat)", ["a ≤ b"], "a - b = 0", note="truncated subtraction"),
+        G("nat_mod", "(x : Nat)", ["x % 2 = 1", "x % 2 = 0"], note="Nat %"),
+        G("nat_div", "(x : Nat)", [], "x / 2 ≤ x", note="Nat / by a constant"),
+        G("nat_parity", "(n : Nat)", ["2 * n = 7"], note="Nat, integer reasoning"),
+        G("nat_succ", "(n : Nat)", ["n.succ = 0"], note="Nat.succ"),
+        G("int_mod_range", "(x : Int)", ["x % 3 = 5"], note="% range"),
+        G("int_divmod", "(x : Int)", ["2 * (x / 2) = x + 1", "x % 2 = 0"], note="/ and % together"),
+        G("ite_abs", "(x : Int)", [], "(if x < 0 then -x else x) ≥ 0", note="if-then-else"),
+        G("max_ge", "(x y : Int)", [], "max x y ≥ x", note="max"),
+        G("min_le", "(x y : Int)", [], "min x y ≤ y", note="min"),
+        G("bool_and", "(b c : Bool)", ["(b && c) = true", "b = false"], note="Bool"),
+        G("bool_decide", "(x : Int)", ["decide (x < 3) = true", "x > 5"], note="decide"),
+        G("bool_beq", "(x y : Nat)", ["(x == y) = true", "x < y"], note="== on Nat"),
+        G("bool_not", "(b : Bool)", ["(!b) = true", "b = true"], note="Bool"),
+        G("uf_congr1", "(f : Int → Int) (x y : Int)", ["x = y", "f x ≠ f y"], note="congruence"),
+        G("uf_congr2", "(g : Int → Int → Int) (x y : Int)", ["x = y"], "g x y = g y x",
+          note="binary function"),
+        G("uf_pred", "(p : Int → Prop) (x : Int)", ["p (x + 1)", "¬ p (1 + x)"],
+          note="predicate, arithmetic argument"),
+        G("uf_nested", "(f : Int → Int) (a : Int)", ["f a = a", "f (f a) ≠ a"], note="nested"),
+        G("uf_arith", "(f : Int → Int) (x : Int)", ["f x > 3", "f x < 2"], note="function value in arithmetic"),
+        G("uf_antisym", "(f : Int → Int) (a b : Int)", ["a ≤ b", "b ≤ a", "f a < f b"],
+          note="congruence from arithmetic"),
+        G("uf_div", "(x y : Int)", ["y ≠ 0", "x = y", "x / y ≠ y / x"],
+          note="division by a variable, as a function"),
+        G("uf_pred3", "(q : Int → Int → Int → Prop) (a b c : Int)", ["q a b c", "a = 1", "¬ q 1 b c"],
+          note="ternary predicate"),
+        G("uf_nat", "(g : Int → Int → Int) (n : Nat)", ["g n 0 ≠ g (n + 0) 0"], note="Nat argument"),
+        G("false_uf_inj", "(f : Int → Int) (x y : Int)", ["f x = f y"], "x = y", expect=False,
+          note="false: functions need not be injective"),
+        G("false_pred", "(p : Int → Prop) (x : Int)", ["p x"], "p (x + 1)", expect=False, note="false"),
+        G("false_nat", "(a b : Nat)", [], "a - b + b = a", expect=False, note="false when a < b"),
+    ]
+
+
 def chain(n: int) -> Goal:
     xs = [f"x{i}" for i in range(1, n + 1)]
     hs = [f"{xs[i]} < {xs[i + 1]}" for i in range(n - 1)] + [f"{xs[-1]} < {xs[0]} + {n - 1}"]
@@ -103,6 +146,7 @@ def diamonds(n: int) -> Goal:
 
 SUITES = {
     "misc": lambda: misc(),
+    "coverage": lambda: coverage(),
     "chain": lambda: [chain(n) for n in (2, 8, 32, 64, 128, 256, 512)],
     "php": lambda: [php(n) for n in (2, 3, 4, 5, 6)],
     "large": lambda: [chain(256), chain(512), php(7), diamonds(10), diamonds(12)],
@@ -131,7 +175,7 @@ def run(proj: Path, rel: str, timeout: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--suites", default="misc,chain,php,diamonds")
+    ap.add_argument("--suites", default="misc,coverage,chain,php,diamonds")
     ap.add_argument("--routes", default=",".join(ROUTES))
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--timeout", type=int, default=300)

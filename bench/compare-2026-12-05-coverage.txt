@@ -1,0 +1,66 @@
+baseline (imports only): telos 2.09s, kairos 1.81s, smt 1.07s
+misc      lin_solve       telos 0.16s  kairos 0.32s  smt fail
+    smt: Failed to reconstruct term (<= (+ (to_real (* (- 1) x)) (* (/ 1 5) (to_real (+ (* 3 y) (* 2 x)))) (* (/ (- 3) 5) (to_real (+ y (* (- 1) x))))) (+ (to_real (* (- 1) 3)) (* (/ 1 5) 7.0) (* (/ (- 3) 5) (
+misc      parity          telos 0.14s  kairos 0.19s  smt fail
+    smt: Failed to reconstruct sort Real with kind REAL_SORT
+misc      neg_lits        telos 0.15s  kairos 0.28s  smt 0.10s
+misc      ne_cases        telos 0.19s  kairos 0.30s  smt 0.08s
+misc      iff_chain       telos 0.14s  kairos 0.17s  smt 0.07s
+misc      not_iff         telos 0.12s  kairos 0.28s  smt 0.10s
+misc      imp_arith       telos 0.16s  kairos 0.28s  smt 0.11s
+misc      mod_atoms       telos 0.16s  kairos 0.29s  smt fail
+    smt: unsolved goals
+misc      nonlin_sq       telos 0.17s  kairos 0.29s  smt 0.10s
+misc      nonlin_pos      telos 0.15s  kairos 0.27s  smt 0.11s
+misc      distrib         telos 0.15s  kairos 0.29s  smt 0.09s
+misc      uf_congr        telos 0.13s  kairos 0.30s  smt 0.11s
+misc      not_a_theorem   telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  nat_between     telos 0.14s  kairos 0.20s  smt 0.11s
+coverage  nat_nonneg      telos 0.14s  kairos 0.30s  smt 0.09s
+coverage  nat_sub         telos 0.20s  kairos 0.32s  smt 0.13s
+coverage  nat_sub_zero    telos 0.20s  kairos 0.33s  smt 0.14s
+coverage  nat_mod         telos 0.17s  kairos 0.34s  smt fail
+    smt: unsolved goals
+coverage  nat_div         telos 0.06s  kairos 0.34s  smt fail
+    smt: unsolved goals
+coverage  nat_parity      telos 0.19s  kairos 0.30s  smt fail
+    smt: Failed to reconstruct sort Real with kind REAL_SORT
+coverage  nat_succ        telos 0.18s  kairos 0.30s  smt 0.10s
+coverage  int_mod_range   telos 0.17s  kairos 0.31s  smt fail
+    smt: unsolved goals
+coverage  int_divmod      telos 0.19s  kairos 0.35s  smt fail
+    smt: unsolved goals
+coverage  ite_abs         telos 0.18s  kairos 0.24s  smt 0.12s
+coverage  max_ge          telos 0.20s  kairos 0.21s  smt fail
+    smt: incorrect number of universe levels Max
+coverage  min_le          telos 0.16s  kairos 0.31s  smt fail
+    smt: incorrect number of universe levels Min
+coverage  bool_and        telos 0.03s  kairos 0.30s  smt 0.07s
+coverage  bool_decide     telos 0.19s  kairos 0.22s  smt 0.12s
+coverage  bool_beq        telos 0.18s  kairos 0.31s  smt 0.10s
+coverage  bool_not        telos 0.14s  kairos 0.16s  smt 0.07s
+coverage  uf_congr1       telos 0.16s  kairos 0.19s  smt 0.10s
+coverage  uf_congr2       telos 0.17s  kairos 0.31s  smt 0.12s
+coverage  uf_pred         telos 0.15s  kairos 0.28s  smt 0.08s
+coverage  uf_nested       telos 0.15s  kairos 0.30s  smt 0.11s
+coverage  uf_arith        telos 0.17s  kairos 0.31s  smt 0.12s
+coverage  uf_antisym      telos 0.20s  kairos 0.32s  smt 0.12s
+coverage  uf_div          telos 0.00s  kairos 0.19s  smt fail
+    smt: unsolved goals
+coverage  uf_pred3        telos 0.15s  kairos 0.30s  smt 0.08s
+coverage  uf_nat          telos 0.16s  kairos 0.31s  smt 0.07s
+coverage  false_uf_inj    telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_pred      telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_nat       telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).

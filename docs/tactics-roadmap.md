@@ -17,7 +17,7 @@ nothing outside `tools/hermeneia/`.
 | **That Boolean is checked by `native_decide`** | the checker does not reduce in the kernel (`__eo_state_is_closed` is stuck), and kernel evaluation of a whole solver or checker run would be far too slow at scale | the compiler joins the trust base; lean-smt's proofs use standard axioms only |
 | **Everything else in the kernel**: reading the goal, `AllHold` unfolding to the hypotheses, decoding | the untrusted parts (reifier, name tables, cvc5) cannot cause a wrong theorem, only a failed tactic | goal-sized terms reach `maxRecDepth` at about 256 hypotheses |
 | **A syntactic match between the producer's term and the hypotheses**, in the producers' own nil-terminated encoding | `checkCore` stays a simple membership check, proved once | a producer that rewrote its input would fail the check rather than prove anything (none does today) |
-| **Unread terms become atoms** | sound for any goal; many goals still follow (`x % 2 = 1 ∧ x % 2 = 0`) | incomplete: `f x ≠ f y` with `x = y` is not proved |
+| **Unread terms become atoms** | sound for any goal; many goals still follow (`x % 2 = 1 ∧ x % 2 = 0`) | incomplete where a term is read neither as arithmetic nor as a function (e.g. a function of a `Bool` argument) |
 | **The same `native_decide` trade as Lean's `bv_decide`** | `bv_decide` checks its LRAT certificate through `Lean.ofReduceBool`, the same compiler trust | none beyond what Lean itself ships |
 
 ## 2. Speed: compiled producer code
@@ -119,30 +119,58 @@ today, and T2 if it works.
 
 ## 4. Coverage: more of Lean
 
-Supported now (`comparison.md` §2): quantifier-free Booleans and `Int` with
-`+ - *` and order, roughly QF_LIA/QF_NIA, which is 18 of Logos's 149 SMT term
-constructors. **Missing in the reader, by estimated value:**
+**Status, 2026-12-05: C1–C3 are done, and C4 for constant divisors.** Each is
+tested on both tactics (`ProverTest.lean` in each project) and in
+`compare.py`'s `coverage` suite (`comparison.md` §4).
 
-- **C1. `Nat`.** Most Lean goals use it; today `x < y` on `Nat` is an opaque
-  atom. Read `Nat` terms by casting to `Int` (`↑x`) and add `0 ≤ ↑x` for each
-  atom. The fragment needs no change.
-- **C2. Uninterpreted functions.** Both producers support them; `nEval`, the
-  reader and the decoder do not. This needs a model for function symbols in
-  `nativeModel`, which is a fragment change with its own soundness proof.
-- **C3. `Bool`-valued terms and `if-then-else`.** The fragment already has
-  `ite` and `xor`; only the reader lacks them.
-- **C4. Integer `div`/`mod`.** Excluded on purpose (value at zero is the
-  model's choice); keep it excluded unless a goal guards the divisor.
+- **C1. `Nat` — done, in the reader only.**
+  - Comparisons are rewritten into `Int` comparisons of casts, with a proof
+    (`← Int.ofNat_lt` and the like).
+  - Casts of `+`, `*`, successor, literals, `/` and `%` are definitionally the
+    `Int` operations, so they need no proof step.
+  - Any other `Nat` term is an integer atom, with `0 ≤ ↑x` added as a proved
+    fact.
+  - Truncated `a - b` is an atom plus a proved two-case fact
+    (`natSub_cases`).
+- **C2. Uninterpreted functions — done, a fragment change.**
+  - [`Functions.lean`](../Instances/HermeneiaCpc/Functions.lean) interprets
+    every function symbol over `Int`/`Bool`, of any arity, for every
+    assignment (`nativeModelF`, `nativeModelF_wf`). It also proves `nEvalF`
+    (Logos's `Apply`) sound and adds `transferF`, all with standard axioms.
+  - `Reflect.lean` carries integer functions and predicates of up to three
+    integer arguments. The name tables are checked, not trusted: `lkF (nm f) =
+    f`.
+  - Division by a variable is read as a function, which is sound and enough
+    for congruence.
+- **C3. `Bool` and `if-then-else` — done, in the reader.**
+  - `Bool` facts become propositions by rewriting (`Bool.and_eq_true`,
+    `decide_eq_true_eq`, `beq_iff_eq`, …).
+  - An integer `if c then a else b` is an atom with the proved facts
+    `c → t = a` and `¬c → t = b`.
+  - `max` and `min` unfold to `if`.
+- **C4. `div`/`mod` by a positive constant — done**, as `omega` reads them: an
+  atom, with `k * (a / k) + a % k = a`, `0 ≤ a % k` and `a % k < k` as proved
+  facts. Division by a variable is an uninterpreted function (C2), never given
+  the model's value at zero.
+- **Still missing:**
+  - functions with `Bool`, `Prop` or `Nat` arguments, or `Nat` results (today
+    an atom);
+  - more than three arguments;
+  - `Prop`-valued `if`.
 - **C5. Reals, bit-vectors, strings, arrays, quantifiers.** Each is a fragment
   extension. Order by demand; no plan yet.
+
+**Every addition keeps the trusted core the same.** Each fact the reader adds
+is a proof term the kernel checks. Each rewrite is `simp` with a proof. The one
+fragment change, `Functions.lean`, is proved with standard axioms.
 
 ## 5. Order of work
 
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1, C3:** reader-only changes with large coverage gains.
+3. **C1–C4:** done (§4).
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.
-6. **K3/K4, C2:** if the above go well.
+6. **K3/K4:** if the above go well.

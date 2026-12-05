@@ -28,7 +28,7 @@ subDir = "verification"
 # type-preservation layer only.
 [[lean_lib]]
 name = "HermeneiaCpc"
-roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment", "HermeneiaCpc.Reflect", "HermeneiaCpc.Reify", "HermeneiaCpc.Example"]
+roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment", "HermeneiaCpc.Functions", "HermeneiaCpc.Reflect", "HermeneiaCpc.Reify", "HermeneiaCpc.Example"]
 moreLeanArgs = ["-DwarningAsError=true"]
 
 # Not a default target: imports `Cpc.Proofs.Checker`, i.e. all of Logos's

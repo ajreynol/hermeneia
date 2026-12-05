@@ -36,7 +36,7 @@ subDir = "verification"
 [[lean_lib]]
 name = "HermeneiaCpcShared"
 srcDir = ".."
-roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment", "HermeneiaCpc.Reflect", "HermeneiaCpc.Reify"]
+roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Coverage", "HermeneiaCpc.Fragment", "HermeneiaCpc.Functions", "HermeneiaCpc.Reflect", "HermeneiaCpc.Reify"]
 moreLeanArgs = ["-DwarningAsError=true"]
 
 [[lean_lib]]
