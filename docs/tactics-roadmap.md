@@ -164,6 +164,24 @@ tested on both tactics (`ProverTest.lean` in each project) and in
 ### The coverage plan (2026-12-05)
 
 **C6. One environment for every sort — prerequisite, no new coverage.**
+**Done 2026-12-05 for the semantic core and the decoder; the goal-side
+syntax is left for C8.**
+- **Built.** [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean)
+  now has sorts as data (`Srt`: `bool`, `int`, with SMT type and Lean
+  carrier), native values `Scalar`, and one `Env` for constants and function
+  symbols of every sort. One model (`nativeModel`), one evaluator (`nEval`,
+  now including `Apply`) and one `transfer` replace the Boolean/integer pair
+  and `Functions.lean`'s copies. `Reflect.lean`'s decoded terms use
+  `var (s : Srt) i`. Standard axioms throughout, as before.
+- **Checked.** Both instance projects build; all 30 tests pass on each
+  tactic; `compare.py` (misc, coverage, chain, php) gives the same pass/fail
+  as 2026-12-05 on both routes, with timings within noise once the
+  imports-only baseline is accounted for.
+- **Left.** The goal side (`IExpr`, `BForm`, `Val`) still reads only `Int`
+  and `Prop`. Indexing it by sort is cheapest to design alongside the first
+  sort that needs it, so it moves into C8.
+
+The original plan for C6:
 - **The problem.** The bridge assumes two sorts throughout: `NVal` is
   `Bool`/`Int`, `nEval` takes `ρb` and `ρz`, and `Reflect.lean`'s `IExpr` and
   `Val` assume the same pair. As written, every new theory would thread another
@@ -230,8 +248,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4:** done (§4). **C6 and C9** next, together; then **C7**, then
-   **C8**.
+3. **C1–C4, C6:** done (§4). **C9** next; then **C7**, then **C8**.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

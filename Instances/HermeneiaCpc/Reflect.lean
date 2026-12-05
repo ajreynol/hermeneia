@@ -389,6 +389,7 @@ theorem IExpr.toRT_eval (e : IExpr) (hok : e.funsOk nm lkF = true) :
     simp_all [IExpr.toRT, IExpr.funsOk, RT.eval, IExpr.denote, argOf, valOf, funTy, Srt.ofTy,
       Scalar.srt, Scalar.mk, Val.atoms, Val.funs, Scalar.toInt]
 
+open Classical in
 theorem BForm.toRT_eval (f : BForm) (hok : f.funsOk nm lkF = true) :
     ∃ b, (f.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (.bool b)) ∧
       (b = true ↔ f.denote V) := by
@@ -446,18 +447,18 @@ theorem BForm.toRT_eval (f : BForm) (hok : f.funsOk nm lkF = true) :
         IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | papp1 f a =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq f [a.denote V]), ?_, by simp [BForm.denote]⟩
+    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V]), ?_, by simp [BForm.denote, hok]⟩
     simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, Srt.ofTy,
       Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1]
   | papp2 f a b =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq f [a.denote V, b.denote V]), ?_, by simp [BForm.denote]⟩
+    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V, b.denote V]), ?_, by simp [BForm.denote, hok]⟩
     simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.2,
       IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, funTy, Srt.ofTy,
       Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1]
   | papp3 f a b c =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨decide (V.vq f [a.denote V, b.denote V, c.denote V]), ?_, by simp [BForm.denote]⟩
+    refine ⟨decide (V.vq (lkF (nm f)) [a.denote V, b.denote V, c.denote V]), ?_, by simp [BForm.denote, hok]⟩
     simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.1.2,
       IExpr.toRT_eval nm lkF V _ hok.1.2, IExpr.toRT_eval nm lkF V _ hok.2,
       argOf, valOf, funTy, Srt.ofTy, Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1.1]

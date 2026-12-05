@@ -321,6 +321,7 @@ theorem nativeModel_lookup (ρ : Env) (s : native_String) (T : SmtType) :
       valAt (fun σ => ρ.c σ s) (funCode (s, [])) T (default_typed_model.values (model_key s T)) := by
   simp [native_model_lookup, nativeModel, model_key]
 
+set_option linter.unusedSimpArgs false in
 theorem apply_fun_sound (ρ : Env) (s : native_String) (args : List Scalar) (A B : SmtType)
     (v : FVal) (a : Scalar) (ha : argOf A v = some a) (r : FVal)
     (hr : valOf (ρ.f s (args ++ [a])) s (args ++ [a]) B = some r) :
@@ -331,11 +332,13 @@ theorem apply_fun_sound (ρ : Env) (s : native_String) (args : List Scalar) (A B
     simp only [argOf] at ha
     split at ha
     · simp only [Option.some.injEq] at ha; subst ha
-      simp only [FVal.toSmt, __smtx_model_eval_apply, native_eval_fun_apply, funCode_ne_default,
-        ite_false, model_fun_lookup, nativeModel, funApply_code, Scalar.ofSmt_toSmt]
-      exact valOf_sound _ _ _ _ _ _ hr
+      cases w <;>
+        simp only [FVal.toSmt, Scalar.toSmt, __smtx_model_eval_apply, native_eval_fun_apply,
+          funCode_ne_default, ite_false, model_fun_lookup, nativeModel, funApply_code, Scalar.ofSmt] <;>
+        exact valOf_sound _ _ _ _ _ _ hr
     · simp at ha
 
+set_option linter.unusedSimpArgs false in
 /-- **`nEval` is Logos's evaluation**, in the native model. -/
 theorem nEval_sound (ρ : Env) (t : SmtTerm) :
     ∀ v : FVal, nEval ρ t = some v → __smtx_model_eval (nativeModel ρ) t = v.toSmt := by
@@ -351,7 +354,7 @@ theorem nEval_sound (ρ : Env) (t : SmtTerm) :
       native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg])
   -- a constant
   · rename_i s T
-    rw [__smtx_model_eval, nativeModel_lookup]
+    simp only [__smtx_model_eval, nativeModel_lookup]
     exact valOf_sound _ _ _ _ _ _ hv
   -- application of a function symbol
   · rename_i f x s args A B w _ hf a ha ihf ihx
