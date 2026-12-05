@@ -111,7 +111,7 @@ reasoning through reals) and in translation (`%`).
 - **`uf_congr` before the coverage work:** it failed on both Hermeneia routes.
   `f x` and `f y` were separate atoms, so cvc5 answered `sat` and Telos found
   no refutation.
-- **After:** both prove it, through `Functions.lean`.
+- **After:** both prove it, through the function symbols in `Fragment.lean`.
 
 ### The coverage suite (`compare.py --suites coverage`)
 

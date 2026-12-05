@@ -1,163 +1,371 @@
 import HermeneiaCpc.Bridge
 import HermeneiaCpc.Coverage
+import Mathlib.Logic.Equiv.List
 
 /-!
-# The quantifier-free Boolean/integer fragment, once for every refutation
+# The quantifier-free fragment, once for every refutation and every sort
 
-[`docs/replay.md`](../../docs/replay.md) step R4. `Bridge.lean`'s examples
-discharged one evaluation fact per assumption by hand. This file replaces that
-with three general pieces, so a refutation from **either** producer is carried
-into Lean by computation alone:
+[`docs/replay.md`](../../docs/replay.md) step R4, made sort-indexed by
+[`docs/tactics-roadmap.md`](../../docs/tactics-roadmap.md) C6. Three general
+pieces carry a refutation from **any** producer into Lean by computation alone:
 
-1. `nativeModel ρb ρz`: a globally well-formed model for *every* native
-   assignment of the Boolean and integer constants — total functions, not a
-   finite override.
-2. `nEval`: a native evaluator, `SmtTerm → Option NVal`, which computes a Lean
-   `Bool` or `Int` for a term of the fragment and `none` for anything else
+1. `nativeModel ρ`: a globally well-formed model for *every* native assignment
+   `ρ : Env` of constants and function symbols, at every sort the fragment
+   interprets.
+2. `nEval ρ`: a native evaluator, `SmtTerm → Option FVal`, which computes a
+   Lean value for a term of the fragment and `none` for anything else
    (Hermeneia's `incomplete`). `nEval_sound` proves it agrees with Logos's
-   evaluation in `nativeModel`.
+   evaluation in `nativeModel ρ`.
 3. `transfer`: if `eo_satisfiability t false` — what Logos, Kairos and Telos
-   all conclude — and `nEval` computes `b` for `t`'s translation, then
+   all conclude — and `nEval ρ` computes `b` for `t`'s translation, then
    `b = false`.
 
-The fragment is `true`/`false`, integer literals, Boolean and integer
-constants, `not`, `and`, `or`, `=>`, `xor`, `=` on Booleans and on integers,
-`ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`, `>=`. Excluded, with the
-reason recorded in [`Coverage.lean`](Coverage.lean)'s generator: integer `div`
-and `mod`, whose value at a zero divisor is chosen by the model.
+**Sorts are data.** `Srt` lists the sorts the fragment interprets, each with
+its SMT type and its Lean carrier; `Scalar` is a value of one of them. The
+environment, the model and the evaluator are written once over `Srt`, so a
+new sort adds a constructor to `Srt` and `Scalar`, a case to each per-sort
+lemma, and the evaluator arms for its operators — not another environment
+threaded through every theorem.
+
+**Function symbols** are constants of type `A₁ → … → Aₙ → B`, every `Aᵢ` and
+`B` a fragment sort, applied by `Apply`. Logos gives a function constant the
+value `Fun fid A B` and applies it by looking `fid` up in the model's table of
+native functions. Here `fid` encodes the symbol's name and the arguments it has
+received so far (`funCode`), so a curried application of any arity is one
+table.
+
+The fragment today is `Bool` and `Int`: `true`/`false`, integer literals,
+constants and function symbols of those sorts, `not`, `and`, `or`, `=>`, `xor`,
+`=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`, `>=`. Excluded, with
+the reason recorded in [`Coverage.lean`](Coverage.lean)'s generator: integer
+`div` and `mod`, whose value at a zero divisor is chosen by the model.
 -/
 
 open Eo Smtm SmtEval
 
 namespace Hermeneia.Cpc
 
-/-! ## Native values -/
+/-! ## Sorts and scalars -/
 
-/-- The values of the fragment, natively. -/
-inductive NVal where
+/-- The sorts the fragment interprets. -/
+inductive Srt where
+  | bool
+  | int
+deriving DecidableEq, Repr, Inhabited
+
+/-- A sort's SMT type. -/
+def Srt.ty : Srt → SmtType
+  | .bool => .Bool
+  | .int => .Int
+
+/-- The fragment sort of an SMT type, if it has one. -/
+def Srt.ofTy : SmtType → Option Srt
+  | .Bool => some .bool
+  | .Int => some .int
+  | _ => none
+
+theorem Srt.ty_of_ofTy {T : SmtType} {s : Srt} (h : Srt.ofTy T = some s) : s.ty = T := by
+  cases T <;> simp [Srt.ofTy] at h <;> subst h <;> rfl
+
+/-- A sort's Lean carrier. -/
+abbrev Srt.carrier : Srt → Type
+  | .bool => Bool
+  | .int => Int
+
+/-- A carrier's default value. -/
+def Srt.dflt : (s : Srt) → s.carrier
+  | .bool => false
+  | .int => 0
+
+/-- A native value of some fragment sort. -/
+inductive Scalar where
   | bool (b : Bool)
   | int (z : Int)
-deriving DecidableEq, Repr
+deriving DecidableEq, Repr, Inhabited
 
-def NVal.toSmt : NVal → SmtValue
-  | .bool b => SmtValue.Boolean b
-  | .int z => SmtValue.Numeral z
+def Scalar.mk : (s : Srt) → s.carrier → Scalar
+  | .bool, b => .bool b
+  | .int, z => .int z
 
-/-! ## Layer 1, for every assignment at once -/
+def Scalar.srt : Scalar → Srt
+  | .bool _ => .bool
+  | .int _ => .int
 
-/-- The model of a native assignment: a Boolean constant named `s` is `ρb s`,
-an integer one `ρz s`, and everything else is `default_typed_model`'s. -/
-noncomputable def nativeModel (ρb : native_String → Bool) (ρz : native_String → Int) :
-    SmtModel :=
+def Scalar.toSmt : Scalar → SmtValue
+  | .bool b => .Boolean b
+  | .int z => .Numeral z
+
+/-- A function argument, as the model's function table receives it. -/
+def Scalar.ofSmt : SmtValue → Scalar
+  | .Boolean b => .bool b
+  | .Numeral z => .int z
+  | _ => .bool false
+
+@[simp] theorem Scalar.ofSmt_toSmt (v : Scalar) : Scalar.ofSmt v.toSmt = v := by
+  cases v <;> rfl
+
+theorem Scalar.mk_typed (U) (s : Srt) (x : s.carrier) :
+    __smtx_typeof_value (Scalar.mk s x).toSmt = s.ty ∧
+      __smtx_value_canonical U (Scalar.mk s x).toSmt = true := by
+  cases s <;> simp [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical]
+
+def Scalar.equiv : Scalar ≃ Bool ⊕ Int where
+  toFun | .bool b => .inl b | .int z => .inr z
+  invFun | .inl b => .bool b | .inr z => .int z
+  left_inv v := by cases v <;> rfl
+  right_inv v := by cases v <;> rfl
+
+instance : Encodable Scalar := Encodable.ofEquiv _ Scalar.equiv
+
+/-! ## A native assignment -/
+
+/-- An assignment of every constant and function symbol, at every sort. A
+function symbol's value depends on its name, its arguments, and the sort of
+its result. -/
+structure Env where
+  c : (s : Srt) → native_String → s.carrier
+  f : native_String → List Scalar → (s : Srt) → s.carrier
+
+/-- An assignment of Boolean and integer constants only; function symbols
+take default values. -/
+def Env.ofConsts (cb : native_String → Bool) (cz : native_String → Int) : Env where
+  c | .bool, s => cb s
+    | .int, s => cz s
+  f _ _ s := s.dflt
+
+/-! ## Layer 1: the model, for every assignment at once -/
+
+/-- The table entry of `name` applied to `args`: never `0`, which Logos reserves
+for its default function. -/
+noncomputable def funCode (p : native_String × List Scalar) : ModelId :=
+  ((Encodable.encode p : ℕ) : ℝ) + 1
+
+theorem funCode_inj : Function.Injective funCode := by
+  intro a b h
+  simp only [funCode, add_left_inj, Nat.cast_inj] at h
+  exact Encodable.encode_injective h
+
+theorem funCode_ne_default (p) : funCode p ≠ native_default_fun_id := by
+  simp only [funCode, native_default_fun_id]; positivity
+
+/-- The value at type `T` of something whose scalar value at sort `s` is
+`sc s`, and whose function value has table entry `code`. -/
+noncomputable def valAt (sc : (s : Srt) → s.carrier) (code : ModelId) (T : SmtType)
+    (fallback : SmtValue) : SmtValue :=
+  match Srt.ofTy T with
+  | some s => (Scalar.mk s (sc s)).toSmt
+  | none => match T with
+    | .FunType A B => .Fun code A B
+    | _ => fallback
+
+theorem valAt_typed (U) (sc : (s : Srt) → s.carrier) (code : ModelId) (T : SmtType)
+    (fallback : SmtValue) (h : __smtx_typeof_value fallback = T ∧
+      __smtx_value_canonical U fallback = true) :
+    __smtx_typeof_value (valAt sc code T fallback) = T ∧
+      __smtx_value_canonical U (valAt sc code T fallback) = true := by
+  unfold valAt
+  split
+  · rename_i s hs
+    rw [← Srt.ty_of_ofTy hs]; exact Scalar.mk_typed U s (sc s)
+  · split
+    · simp [__smtx_typeof_value, __smtx_value_canonical]
+    · exact h
+
+open Classical in
+noncomputable def funApply (ρ : Env) (fid : ModelId) (A B : SmtType) (i : SmtValue) : SmtValue :=
+  if h : ∃ p, funCode p = fid then
+    let p := Classical.choose h
+    let args := p.2 ++ [Scalar.ofSmt i]
+    valAt (ρ.f p.1 args) (funCode (p.1, args)) B (default_typed_model.nativeFuns fid A B i)
+  else default_typed_model.nativeFuns fid A B i
+
+theorem funApply_code (ρ : Env) (p : native_String × List Scalar) (A B : SmtType) (i : SmtValue) :
+    funApply ρ (funCode p) A B i =
+      valAt (ρ.f p.1 (p.2 ++ [Scalar.ofSmt i])) (funCode (p.1, p.2 ++ [Scalar.ofSmt i])) B
+        (default_typed_model.nativeFuns (funCode p) A B i) := by
+  have h : ∃ q, funCode q = funCode p := ⟨p, rfl⟩
+  have hq : Classical.choose h = p := funCode_inj (Classical.choose_spec h)
+  simp only [funApply, h, dite_true, hq]
+
+/-- The model of a native assignment. -/
+noncomputable def nativeModel (ρ : Env) : SmtModel :=
   { default_typed_model with
-    values := fun k =>
-      if k.ty = SmtType.Bool then SmtValue.Boolean (ρb k.name)
-      else if k.ty = SmtType.Int then SmtValue.Numeral (ρz k.name)
-      else default_typed_model.values k }
+    values := fun k => valAt (fun s => ρ.c s k.name) (funCode (k.name, [])) k.ty
+      (default_typed_model.values k)
+    nativeFuns := funApply ρ }
 
-theorem nativeModel_wf (ρb : native_String → Bool) (ρz : native_String → Int) :
-    model_wf (nativeModel ρb ρz) := by
-  obtain ⟨h1, h2, h3⟩ := default_typed_model_total_typed
-  refine ⟨?_, ?_, h3⟩
+theorem nativeModel_wf (ρ : Env) : model_wf (nativeModel ρ) := by
+  obtain ⟨h1, h2, h3, h4⟩ := default_typed_model_total_typed
+  refine ⟨?_, ?_, ?_, h4⟩
   · intro isVar s T hT
-    by_cases hb : T = SmtType.Bool
-    · subst hb; simp [nativeModel, __smtx_typeof_value]
-    · by_cases hi : T = SmtType.Int
-      · subst hi; simp [nativeModel, __smtx_typeof_value]
-      · simp only [nativeModel, hb, hi, ite_false]; exact h1 isVar s T hT
+    exact (valAt_typed default_typed_model.usortDom _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).1
   · intro isVar s T hT
-    by_cases hb : T = SmtType.Bool
-    · subst hb; simp [nativeModel, __smtx_value_canonical]
-    · by_cases hi : T = SmtType.Int
-      · subst hi; simp [nativeModel, __smtx_value_canonical]
-      · simp only [nativeModel, hb, hi, ite_false]; exact h2 isVar s T hT
+    exact (valAt_typed default_typed_model.usortDom _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).2
+  · intro fid A B i hwf hi
+    have hd := h3 fid A B i hwf hi
+    by_cases h0 : fid = native_default_fun_id
+    · simpa [native_eval_fun_apply, h0, nativeModel] using hd
+    · have hd' : __smtx_typeof_value (default_typed_model.nativeFuns fid A B i) = B ∧
+          __smtx_value_canonical default_typed_model.usortDom
+            (default_typed_model.nativeFuns fid A B i) = true := by
+        simpa [native_eval_fun_apply, h0, model_fun_lookup] using hd
+      simp only [native_eval_fun_apply, h0, ite_false, model_fun_lookup, nativeModel]
+      unfold funApply
+      split
+      · exact valAt_typed _ _ _ _ _ hd'
+      · exact hd'
 
-/-! ## Layer 3, as one evaluator -/
+/-! ## Layer 3: the evaluator -/
 
-/-- The native evaluator of the fragment. `none` is Hermeneia's `incomplete`:
-the term, or a subterm, is outside the fragment, and no conclusion is drawn. -/
-def nEval (ρb : native_String → Bool) (ρz : native_String → Int) : SmtTerm → Option NVal
-  | .Boolean b => some (.bool b)
-  | .Numeral z => some (.int z)
-  | .UConst s .Bool => some (.bool (ρb s))
-  | .UConst s .Int => some (.int (ρz s))
-  | .not x => match nEval ρb ρz x with
-    | some (.bool a) => some (.bool (!a))
+/-- Native values: scalars, and partial applications of function symbols. -/
+inductive FVal where
+  | sc (v : Scalar)
+  | fn (name : native_String) (args : List Scalar) (A B : SmtType)
+deriving DecidableEq
+
+noncomputable def FVal.toSmt : FVal → SmtValue
+  | .sc v => v.toSmt
+  | .fn s args A B => SmtValue.Fun (funCode (s, args)) A B
+
+/-- `valAt`, computed. -/
+def valOf (sc : (s : Srt) → s.carrier) (name : native_String) (args : List Scalar)
+    (T : SmtType) : Option FVal :=
+  match Srt.ofTy T with
+  | some s => some (.sc (Scalar.mk s (sc s)))
+  | none => match T with
+    | .FunType A B => some (.fn name args A B)
     | _ => none
-  | .and x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.bool a), some (.bool b) => some (.bool (a && b))
+
+theorem valOf_sound (sc : (s : Srt) → s.carrier) (name : native_String) (args : List Scalar)
+    (T : SmtType) (fallback : SmtValue) (v : FVal) (h : valOf sc name args T = some v) :
+    valAt sc (funCode (name, args)) T fallback = v.toSmt := by
+  unfold valOf at h; unfold valAt
+  split
+  · rename_i s hs; rw [hs] at h; simp only [Option.some.injEq] at h; subst h; rfl
+  · rename_i hs; rw [hs] at h
+    split
+    · simp only [Option.some.injEq] at h; subst h; rfl
+    · simp at h
+
+/-- An argument of type `A`: a scalar of that sort. -/
+def argOf (A : SmtType) : FVal → Option Scalar
+  | .sc v => if Srt.ofTy A = some v.srt then some v else none
+  | .fn .. => none
+
+/-- The native evaluator. `none` is Hermeneia's `incomplete`: the term, or a
+subterm, is outside the fragment, and no conclusion is drawn. -/
+def nEval (ρ : Env) : SmtTerm → Option FVal
+  | .Boolean b => some (.sc (.bool b))
+  | .Numeral z => some (.sc (.int z))
+  | .UConst s T => valOf (fun σ => ρ.c σ s) s [] T
+  | .Apply f x => match nEval ρ f, nEval ρ x with
+    | some (.fn s args A B), some v => match argOf A v with
+      | some a => valOf (ρ.f s (args ++ [a])) s (args ++ [a]) B
+      | none => none
     | _, _ => none
-  | .or x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.bool a), some (.bool b) => some (.bool (a || b))
-    | _, _ => none
-  | .imp x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.bool a), some (.bool b) => some (.bool (!a || b))
-    | _, _ => none
-  | .xor x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.bool a), some (.bool b) => some (.bool (!(decide (a = b))))
-    | _, _ => none
-  | .eq x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.bool a), some (.bool b) => some (.bool (decide (a = b)))
-    | some (.int a), some (.int b) => some (.bool (decide (a = b)))
-    | _, _ => none
-  | .ite c x y => match nEval ρb ρz c with
-    | some (.bool true) => nEval ρb ρz x
-    | some (.bool false) => nEval ρb ρz y
+  | .not x => match nEval ρ x with
+    | some (.sc (.bool a)) => some (.sc (.bool (!a)))
     | _ => none
-  | .plus x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.int (a + b))
+  | .and x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (a && b)))
     | _, _ => none
-  | .neg x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.int (a - b))
+  | .or x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (a || b)))
     | _, _ => none
-  | .mult x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.int (a * b))
+  | .imp x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (!a || b)))
     | _, _ => none
-  | .uneg x => match nEval ρb ρz x with
-    | some (.int a) => some (.int (-a))
+  | .xor x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (!(decide (a = b)))))
+    | _, _ => none
+  | .eq x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (decide (a = b))))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
+    | _, _ => none
+  | .ite c x y => match nEval ρ c with
+    | some (.sc (.bool true)) => match nEval ρ x with
+      | some (.sc v) => some (.sc v)
+      | _ => none
+    | some (.sc (.bool false)) => match nEval ρ y with
+      | some (.sc v) => some (.sc v)
+      | _ => none
     | _ => none
-  | .lt x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.bool (decide (a < b)))
+  | .plus x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a + b)))
     | _, _ => none
-  | .leq x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.bool (decide (a ≤ b)))
+  | .neg x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a - b)))
     | _, _ => none
-  | .gt x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.bool (decide (b < a)))
+  | .mult x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a * b)))
     | _, _ => none
-  | .geq x y => match nEval ρb ρz x, nEval ρb ρz y with
-    | some (.int a), some (.int b) => some (.bool (decide (b ≤ a)))
+  | .uneg x => match nEval ρ x with
+    | some (.sc (.int a)) => some (.sc (.int (-a)))
+    | _ => none
+  | .lt x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a < b))))
+    | _, _ => none
+  | .leq x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a ≤ b))))
+    | _, _ => none
+  | .gt x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b < a))))
+    | _, _ => none
+  | .geq x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b ≤ a))))
     | _, _ => none
   | _ => none
 
-
-@[simp] theorem nativeModel_lookup_bool (ρb ρz) (s : native_String) :
-    native_model_lookup (nativeModel ρb ρz) s SmtType.Bool = SmtValue.Boolean (ρb s) := by
+theorem nativeModel_lookup (ρ : Env) (s : native_String) (T : SmtType) :
+    native_model_lookup (nativeModel ρ) s T =
+      valAt (fun σ => ρ.c σ s) (funCode (s, [])) T (default_typed_model.values (model_key s T)) := by
   simp [native_model_lookup, nativeModel, model_key]
 
-@[simp] theorem nativeModel_lookup_int (ρb ρz) (s : native_String) :
-    native_model_lookup (nativeModel ρb ρz) s SmtType.Int = SmtValue.Numeral (ρz s) := by
-  simp [native_model_lookup, nativeModel, model_key]
+theorem apply_fun_sound (ρ : Env) (s : native_String) (args : List Scalar) (A B : SmtType)
+    (v : FVal) (a : Scalar) (ha : argOf A v = some a) (r : FVal)
+    (hr : valOf (ρ.f s (args ++ [a])) s (args ++ [a]) B = some r) :
+    __smtx_model_eval_apply (nativeModel ρ) (FVal.fn s args A B).toSmt v.toSmt = r.toSmt := by
+  cases v with
+  | fn => simp [argOf] at ha
+  | sc w =>
+    simp only [argOf] at ha
+    split at ha
+    · simp only [Option.some.injEq] at ha; subst ha
+      simp only [FVal.toSmt, __smtx_model_eval_apply, native_eval_fun_apply, funCode_ne_default,
+        ite_false, model_fun_lookup, nativeModel, funApply_code, Scalar.ofSmt_toSmt]
+      exact valOf_sound _ _ _ _ _ _ hr
+    · simp at ha
 
-/-- **`nEval` is Logos's evaluation**, in the native model of the same
-assignment. -/
-theorem nEval_sound (ρb : native_String → Bool) (ρz : native_String → Int) (t : SmtTerm) :
-    ∀ v : NVal, nEval ρb ρz t = some v →
-      __smtx_model_eval (nativeModel ρb ρz) t = v.toSmt := by
-  fun_induction nEval ρb ρz t <;> intro v hv <;> (try (simp only [Option.some.injEq] at hv; subst hv)) <;>
-    simp_all [__smtx_model_eval, NVal.toSmt,
+/-- **`nEval` is Logos's evaluation**, in the native model. -/
+theorem nEval_sound (ρ : Env) (t : SmtTerm) :
+    ∀ v : FVal, nEval ρ t = some v → __smtx_model_eval (nativeModel ρ) t = v.toSmt := by
+  fun_induction nEval ρ t <;> intro v hv <;>
+    (try (simp only [Option.some.injEq] at hv; subst hv)) <;>
+    (try simp_all [__smtx_model_eval, FVal.toSmt, Scalar.toSmt,
       __smtx_model_eval_not, __smtx_model_eval_and, __smtx_model_eval_or,
       __smtx_model_eval_imp, __smtx_model_eval_xor, __smtx_model_eval_eq,
       __smtx_model_eval_ite, __smtx_model_eval_plus, __smtx_model_eval__,
       __smtx_model_eval_mult, __smtx_model_eval_uneg, __smtx_model_eval_lt,
       __smtx_model_eval_leq, __smtx_model_eval_gt, __smtx_model_eval_geq,
       native_not, native_and, native_or, native_veq, native_zplus, native_zneg,
-      native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg]
+      native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg])
+  -- a constant
+  · rename_i s T
+    rw [__smtx_model_eval, nativeModel_lookup]
+    exact valOf_sound _ _ _ _ _ _ hv
+  -- application of a function symbol
+  · rename_i f x s args A B w _ hf a ha ihf ihx
+    have h := apply_fun_sound ρ s args A B w a ha v hv
+    simp only [FVal.toSmt] at h ihx
+    rw [__smtx_model_eval, ihf, ihx]
+    · exact h
+    · rintro s dd i j rfl; simp [nEval] at hf
+    · rintro s dd i rfl; simp [nEval] at hf
 
 /-- The classifier does not overclaim in the other direction: a constructor it
 marks unsupported is never evaluated. Checked for all constructors at once. -/
-theorem coverage_sound (ρb : native_String → Bool) (ρz : native_String → Int) :
-    ∀ (t : SmtTerm) (why : String), coverage t = .unsupported why → nEval ρb ρz t = none := by
+theorem coverage_sound (ρ : Env) :
+    ∀ (t : SmtTerm) (why : String), coverage t = .unsupported why → nEval ρ t = none := by
   intro t why h
   cases t <;> simp_all [coverage, nEval]
 
@@ -168,14 +376,13 @@ theorem coverage_sound (ρb : native_String → Bool) (ρz : native_String → I
 end at `eo_satisfiability t false`; if the native evaluator computes the Lean
 Boolean `b` for `t`'s translation under an assignment, `b` is `false`. A caller
 obtains `b` by computation (`nEval` reduces on a concrete term), so what is left
-of a refutation is a statement about `ρb` and `ρz` in Lean's own terms.
+of a refutation is a statement about `ρ` in Lean's own terms.
 -/
-theorem transfer {t : Term} (h : eo_satisfiability t false)
-    (ρb : native_String → Bool) (ρz : native_String → Int) {b : Bool}
-    (hb : nEval ρb ρz (__eo_to_smt t) = some (.bool b)) : b = false := by
-  have h1 := no_true_model h (nativeModel ρb ρz) (nativeModel_wf ρb ρz)
-  rw [nEval_sound ρb ρz _ _ hb] at h1
-  simpa [NVal.toSmt] using h1
+theorem transfer {t : Term} (h : eo_satisfiability t false) (ρ : Env) {b : Bool}
+    (hb : nEval ρ (__eo_to_smt t) = some (.sc (.bool b))) : b = false := by
+  have h1 := no_true_model h (nativeModel ρ) (nativeModel_wf ρ)
+  rw [nEval_sound ρ _ _ hb] at h1
+  simpa [FVal.toSmt, Scalar.toSmt] using h1
 
 /-! ## Outside the fragment, the answer is `incomplete`
 
@@ -186,7 +393,7 @@ formula uses it is not carried into Lean, rather than carried wrongly. -/
 example : coverage (SmtTerm.div (.Numeral 1) (.Numeral 0))
     = .unsupported "a zero divisor's value is a model-chosen function" := rfl
 
-example : nEval (fun _ => false) (fun _ => 0)
+example : nEval ⟨fun s _ => s.dflt, fun _ _ s => s.dflt⟩
     (SmtTerm.lt (SmtTerm.div (.Numeral 1) (.Numeral 0)) (.Numeral 0)) = none := rfl
 
 end Hermeneia.Cpc

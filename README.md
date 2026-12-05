@@ -182,8 +182,7 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
 
 - **Machine-checked, standard axioms:** the bridge
   ([`Bridge.lean`](Instances/HermeneiaCpc/Bridge.lean),
-  [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean),
-  [`Functions.lean`](Instances/HermeneiaCpc/Functions.lean)); the reflection
+  [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean)); the reflection
   theorem `refute` ([`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean)); and
   a generated classifier of all 149 `SmtTerm` constructors with no wildcard
   ([`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean)). If Logos adds a

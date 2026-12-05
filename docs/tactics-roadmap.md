@@ -133,10 +133,11 @@ tested on both tactics (`ProverTest.lean` in each project) and in
   - Truncated `a - b` is an atom plus a proved two-case fact
     (`natSub_cases`).
 - **C2. Uninterpreted functions — done, a fragment change.**
-  - [`Functions.lean`](../Instances/HermeneiaCpc/Functions.lean) interprets
-    every function symbol over `Int`/`Bool`, of any arity, for every
-    assignment (`nativeModelF`, `nativeModelF_wf`). It also proves `nEvalF`
-    (Logos's `Apply`) sound and adds `transferF`, all with standard axioms.
+  - [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean) interprets
+    every function symbol over the fragment's sorts, of any arity, for every
+    assignment (`nativeModel`, `nativeModel_wf`). Its evaluator `nEval`
+    handles Logos's `Apply`, and is proved sound with standard axioms. (Until
+    C6 this was a separate `Functions.lean`.)
   - `Reflect.lean` carries integer functions and predicates of up to three
     integer arguments. The name tables are checked, not trusted: `lkF (nm f) =
     f`.
@@ -221,7 +222,8 @@ goals.
 
 **Every addition keeps the trusted core the same.** Each fact the reader adds
 is a proof term the kernel checks. Each rewrite is `simp` with a proof. The one
-fragment change, `Functions.lean`, is proved with standard axioms.
+fragment change, function symbols in `Fragment.lean`, is proved with standard
+axioms.
 
 ## 5. Order of work
 

@@ -21,11 +21,11 @@ DEFAULT_SRC = HERE / "Instances/.lake/packages/LogosVerification/Cpc/SmtSyntax.l
 OUT = HERE / "Instances/HermeneiaCpc/Coverage.lean"
 
 # Constructors `nEval` (Fragment.lean) has a law for. A constructor listed here
-# may still be supported at some sorts only (`UConst`, `eq`, `ite`); the
-# theorem `coverage_sound` in Fragment.lean checks the other direction: nothing
-# marked unsupported is evaluated.
+# may still be supported at some sorts only (`UConst`, `Apply`, `eq`, `ite`);
+# the theorem `coverage_sound` in Fragment.lean checks the other direction:
+# nothing marked unsupported is evaluated.
 SUPPORTED = {
-    "Boolean", "Numeral", "UConst",
+    "Boolean", "Numeral", "UConst", "Apply",
     "not", "and", "or", "imp", "xor", "eq", "ite",
     "plus", "neg", "mult", "uneg", "lt", "leq", "gt", "geq",
 }

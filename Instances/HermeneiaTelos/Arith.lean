@@ -82,9 +82,9 @@ theorem refutation : ∀ i j : Int, ¬ (i < j ∧ j < i + 1) := by
   rw [assertions] at has
   cases has
   -- the assignment: `x ↦ i`, `y ↦ j`
-  have hb := transfer hsat (fun _ => false) (fun s => if s = nx then i else j)
+  have hb := transfer hsat (Env.ofConsts (fun _ => false) (fun s => if s = nx then i else j))
     (b := decide (i < j) && (decide (j < i + (1 + 0)) && (true && (true && true))))
-    (by rw [toSmt]; simp [nEval, ny_ne_nx])
+    (by rw [toSmt]; simp [nEval, valOf, Env.ofConsts, Srt.ofTy, Scalar.mk, ny_ne_nx])
   simp at hb
   omega
 

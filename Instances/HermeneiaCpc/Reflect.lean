@@ -1,4 +1,4 @@
-import HermeneiaCpc.Functions
+import HermeneiaCpc.Fragment
 
 /-!
 # Reflection: a solver's refutation as a decision procedure for Lean goals
@@ -22,8 +22,8 @@ What is trusted per goal is the check's evaluation (`native_decide`, as for the
 producers themselves). The name tables are not trusted: a wrong one fails the
 check, it does not prove anything.
 
-**Function symbols** (`Functions.lean`): an integer function or predicate of up
-to three integer arguments. On the solver side a function keeps the producer's
+**Function symbols** (`Fragment.lean`): on the goal side, an integer function
+or predicate of up to three integer arguments. On the solver side a function keeps the producer's
 name; on the goal side function `f` is written under `nm f`, the name the
 producer gives it, and the check confirms `lkF (nm f) = f` before relying on it.
 -/
@@ -111,13 +111,12 @@ def AllHold (V : Val) : List BForm → Prop
 
 /-! ## The solver side: SMT terms with the constants replaced by atoms -/
 
-/-- `nEvalF`'s fragment, with Boolean and integer constants as atom indices
-and function constants under their own names. -/
+/-- `nEval`'s fragment, with each scalar constant replaced by an atom index at
+its sort, and function constants under their own names. -/
 inductive RT where
   | bool (b : Bool)
   | num (z : Int)
-  | bvar (i : Nat)
-  | ivar (i : Nat)
+  | var (s : Srt) (i : Nat)
   | fn (s : native_String) (A B : SmtType)
   | apply (f x : RT)
   | not (x : RT)
@@ -138,85 +137,84 @@ inductive RT where
 deriving DecidableEq, Repr, Inhabited
 
 section
-variable (vb : Nat → Bool) (vz : Nat → Int)
-  (ρf : native_String → List Int → Int) (ρp : native_String → List Int → Bool)
+variable (v : (s : Srt) → Nat → s.carrier)
+  (vfn : native_String → List Scalar → (s : Srt) → s.carrier)
 
-/-- `nEvalF`, arm for arm. -/
+/-- `nEval`, arm for arm. -/
 def RT.eval : RT → Option FVal
-  | .bool b => some (.bool b)
-  | .num z => some (.int z)
-  | .bvar i => some (.bool (vb i))
-  | .ivar i => some (.int (vz i))
+  | .bool b => some (.sc (.bool b))
+  | .num z => some (.sc (.int z))
+  | .var s i => some (.sc (Scalar.mk s (v s i)))
   | .fn s A B => some (.fn s [] A B)
   | .apply f x => match f.eval, x.eval with
-    | some (.fn s args A B), some v => match argOf A v with
-      | some z => resultOf ρf ρp s (args ++ [z]) B
+    | some (.fn s args A B), some w => match argOf A w with
+      | some a => valOf (vfn s (args ++ [a])) s (args ++ [a]) B
       | none => none
     | _, _ => none
   | .not x => match x.eval with
-    | some (.bool a) => some (.bool (!a))
+    | some (.sc (.bool a)) => some (.sc (.bool (!a)))
     | _ => none
   | .and x y => match x.eval, y.eval with
-    | some (.bool a), some (.bool b) => some (.bool (a && b))
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (a && b)))
     | _, _ => none
   | .or x y => match x.eval, y.eval with
-    | some (.bool a), some (.bool b) => some (.bool (a || b))
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (a || b)))
     | _, _ => none
   | .imp x y => match x.eval, y.eval with
-    | some (.bool a), some (.bool b) => some (.bool (!a || b))
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (!a || b)))
     | _, _ => none
   | .xor x y => match x.eval, y.eval with
-    | some (.bool a), some (.bool b) => some (.bool (!(decide (a = b))))
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (!(decide (a = b)))))
     | _, _ => none
   | .eq x y => match x.eval, y.eval with
-    | some (.bool a), some (.bool b) => some (.bool (decide (a = b)))
-    | some (.int a), some (.int b) => some (.bool (decide (a = b)))
+    | some (.sc (.bool a)), some (.sc (.bool b)) => some (.sc (.bool (decide (a = b))))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
     | _, _ => none
   | .ite c x y => match c.eval with
-    | some (.bool true) => match x.eval with
-      | some (.bool a) => some (.bool a)
-      | some (.int a) => some (.int a)
+    | some (.sc (.bool true)) => match x.eval with
+      | some (.sc w) => some (.sc w)
       | _ => none
-    | some (.bool false) => match y.eval with
-      | some (.bool a) => some (.bool a)
-      | some (.int a) => some (.int a)
+    | some (.sc (.bool false)) => match y.eval with
+      | some (.sc w) => some (.sc w)
       | _ => none
     | _ => none
   | .plus x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.int (a + b))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a + b)))
     | _, _ => none
   | .neg x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.int (a - b))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a - b)))
     | _, _ => none
   | .mult x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.int (a * b))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.int (a * b)))
     | _, _ => none
   | .uneg x => match x.eval with
-    | some (.int a) => some (.int (-a))
+    | some (.sc (.int a)) => some (.sc (.int (-a)))
     | _ => none
   | .lt x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.bool (decide (a < b)))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a < b))))
     | _, _ => none
   | .leq x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.bool (decide (a ≤ b)))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a ≤ b))))
     | _, _ => none
   | .gt x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.bool (decide (b < a)))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b < a))))
     | _, _ => none
   | .geq x y => match x.eval, y.eval with
-    | some (.int a), some (.int b) => some (.bool (decide (b ≤ a)))
+    | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (b ≤ a))))
     | _, _ => none
 
 end
 
-/-- An SMT term of the fragment, with each Boolean and integer constant's name
-replaced by `lk name`. -/
+/-- An SMT term of the fragment, with each scalar constant's name replaced by
+`lk name` at its sort. -/
 def decode (lk : native_String → Nat) : SmtTerm → Option RT
   | .Boolean b => some (.bool b)
   | .Numeral z => some (.num z)
-  | .UConst s .Bool => some (.bvar (lk s))
-  | .UConst s .Int => some (.ivar (lk s))
-  | .UConst s (.FunType A B) => some (.fn s A B)
+  | .UConst s T => match Srt.ofTy T with
+    | some σ => some (.var σ (lk s))
+    | none => match T with
+      | .FunType A B => some (.fn s A B)
+      | _ => none
   | .Apply f x => (decode lk f).bind fun a => (decode lk x).map (.apply a)
   | .not x => (decode lk x).map .not
   | .and x y => (decode lk x).bind fun a => (decode lk y).map (.and a)
@@ -235,18 +233,22 @@ def decode (lk : native_String → Nat) : SmtTerm → Option RT
   | .geq x y => (decode lk x).bind fun a => (decode lk y).map (.geq a)
   | _ => none
 
-theorem decode_sound (lk : native_String → Nat) (vb : Nat → Bool) (vz : Nat → Int)
-    (ρf : native_String → List Int → Int) (ρp : native_String → List Int → Bool) (t : SmtTerm) :
-    ∀ r, decode lk t = some r →
-      nEvalF (fun s => vb (lk s)) (fun s => vz (lk s)) ρf ρp t = r.eval vb vz ρf ρp := by
+/-- The environment an atom assignment gives the producer's constants. -/
+def envOf (lk : native_String → Nat) (v : (s : Srt) → Nat → s.carrier)
+    (vfn : native_String → List Scalar → (s : Srt) → s.carrier) : Env :=
+  ⟨fun σ s => v σ (lk s), vfn⟩
+
+theorem decode_sound (lk : native_String → Nat) (v : (s : Srt) → Nat → s.carrier)
+    (vfn : native_String → List Scalar → (s : Srt) → s.carrier) (t : SmtTerm) :
+    ∀ r, decode lk t = some r → nEval (envOf lk v vfn) t = r.eval v vfn := by
   fun_induction decode lk t <;> intro r h <;>
     simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.some.injEq, reduceCtorEq] at h
   all_goals first
-    | (subst h; simp [nEvalF, RT.eval])
-    | (obtain ⟨a, ha, rfl⟩ := h; rename_i ihx; simp only [nEvalF, RT.eval]; rw [ihx a ha]; rfl)
-    | (obtain ⟨a, ha, b, hb, rfl⟩ := h; rename_i ihx ihy; simp only [nEvalF, RT.eval]
+    | (subst h; simp [nEval, RT.eval, valOf, envOf, *])
+    | (obtain ⟨a, ha, rfl⟩ := h; rename_i ihx; simp only [nEval, RT.eval]; rw [ihx a ha]; rfl)
+    | (obtain ⟨a, ha, b, hb, rfl⟩ := h; rename_i ihx ihy; simp only [nEval, RT.eval]
        rw [ihx a ha, ihy b hb]; rfl)
-    | (obtain ⟨a, ha, b, hb, c, hc, rfl⟩ := h; rename_i ihx ihy ihz; simp only [nEvalF, RT.eval]
+    | (obtain ⟨a, ha, b, hb, c, hc, rfl⟩ := h; rename_i ihx ihy ihz; simp only [nEval, RT.eval]
        rw [ihx a ha, ihy b hb, ihz c hc]; rfl)
 
 /-! ## Conjuncts
@@ -263,12 +265,12 @@ def RT.conjs : RT → List RT
   | r => [r]
 
 section
-variable (vb : Nat → Bool) (vz : Nat → Int)
-  (ρf : native_String → List Int → Int) (ρp : native_String → List Int → Bool)
+variable (v : (s : Srt) → Nat → s.carrier)
+  (vfn : native_String → List Scalar → (s : Srt) → s.carrier)
 
 theorem RT.eval_of_conjs (r : RT)
-    (h : ∀ c ∈ r.conjs, c.eval vb vz ρf ρp = some (.bool true)) :
-    r.eval vb vz ρf ρp = some (.bool true) := by
+    (h : ∀ c ∈ r.conjs, c.eval v vfn = some (.sc (.bool true))) :
+    r.eval v vfn = some (.sc (.bool true)) := by
   induction r with
   | and x y ihx ihy =>
     simp only [RT.conjs, List.mem_append] at h
@@ -276,14 +278,14 @@ theorem RT.eval_of_conjs (r : RT)
   | bool b => cases b <;> simp_all [RT.conjs, RT.eval]
   | _ => exact h _ (by simp [RT.conjs])
 
-theorem RT.conjs_of_eval (r : RT) (h : r.eval vb vz ρf ρp = some (.bool true)) :
-    ∀ c ∈ r.conjs, c.eval vb vz ρf ρp = some (.bool true) := by
+theorem RT.conjs_of_eval (r : RT) (h : r.eval v vfn = some (.sc (.bool true))) :
+    ∀ c ∈ r.conjs, c.eval v vfn = some (.sc (.bool true)) := by
   induction r with
   | and x y ihx ihy =>
     simp only [RT.eval] at h
     split at h
     · rename_i a b ha hb
-      simp only [Option.some.injEq, FVal.bool.injEq, Bool.and_eq_true] at h
+      simp only [Option.some.injEq, FVal.sc.injEq, Scalar.bool.injEq, Bool.and_eq_true] at h
       obtain ⟨rfl, rfl⟩ := h
       intro c hc
       simp only [RT.conjs, List.mem_append] at hc
@@ -305,7 +307,7 @@ def funTy : Nat → SmtType → SmtType
   | n + 1, B => .FunType .Int (funTy n B)
 
 def IExpr.toRT : IExpr → RT
-  | .atom i => .ivar i
+  | .atom i => .var .int i
   | .num k => .num k
   | .add a b => .plus (a.toRT) (.plus (b.toRT) (.num 0))
   | .sub a b => .neg (a.toRT) (b.toRT)
@@ -317,7 +319,7 @@ def IExpr.toRT : IExpr → RT
     .apply (.apply (.apply (.fn (nm f) .Int (funTy 2 .Int)) a.toRT) b.toRT) c.toRT
 
 def BForm.toRT : BForm → RT
-  | .atom i => .bvar i
+  | .atom i => .var .bool i
   | .tt => .bool true
   | .ff => .bool false
   | .not f => .not (f.toRT)
@@ -357,21 +359,42 @@ def BForm.funsOk : BForm → Bool
 
 end
 
+/-! ## The goal's assignment, at every sort -/
+
+/-- A goal-side function argument: an integer, or a Boolean read as `0`/`1`. -/
+def _root_.Hermeneia.Cpc.Scalar.toInt : Scalar → Int
+  | .int z => z
+  | .bool b => if b then 1 else 0
+
+open Classical in
+/-- The goal's atoms, at each sort. -/
+noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
+  | .bool, i => decide (V.vp i)
+  | .int, i => V.vz i
+
+open Classical in
+/-- The goal's function symbols, at each result sort, under the producer's
+names read back by `lkF`. -/
+noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
+    native_String → List Scalar → (s : Srt) → s.carrier
+  | s, l, .bool => decide (V.vq (lkF s) (l.map Scalar.toInt))
+  | s, l, .int => V.vf (lkF s) (l.map Scalar.toInt)
+
 section
-variable (nm : Nat → native_String) (lkF : native_String → Nat) (V : Val) (vb : Nat → Bool)
+variable (nm : Nat → native_String) (lkF : native_String → Nat) (V : Val)
 
-theorem IExpr.toRT_eval (ρp : native_String → List Int → Bool) (e : IExpr)
-    (hok : e.funsOk nm lkF = true) :
-    (e.toRT nm).eval vb V.vz (fun s => V.vf (lkF s)) ρp = some (.int (e.denote V)) := by
-  induction e <;> simp_all [IExpr.toRT, IExpr.funsOk, RT.eval, IExpr.denote, argOf, resultOf, funTy]
+theorem IExpr.toRT_eval (e : IExpr) (hok : e.funsOk nm lkF = true) :
+    (e.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (.int (e.denote V))) := by
+  induction e <;>
+    simp_all [IExpr.toRT, IExpr.funsOk, RT.eval, IExpr.denote, argOf, valOf, funTy, Srt.ofTy,
+      Scalar.srt, Scalar.mk, Val.atoms, Val.funs, Scalar.toInt]
 
-theorem BForm.toRT_eval (hvb : ∀ i, vb i = true ↔ V.vp i)
-    (ρp : native_String → List Int → Bool) (hρp : ∀ f l, ρp (nm f) l = true ↔ V.vq (lkF (nm f)) l)
-    (f : BForm) (hok : f.funsOk nm lkF = true) :
-    ∃ b, (f.toRT nm).eval vb V.vz (fun s => V.vf (lkF s)) ρp = some (.bool b) ∧
+theorem BForm.toRT_eval (f : BForm) (hok : f.funsOk nm lkF = true) :
+    ∃ b, (f.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (.bool b)) ∧
       (b = true ↔ f.denote V) := by
   induction f with
-  | atom i => exact ⟨vb i, rfl, hvb i⟩
+  | atom i => exact ⟨decide (V.vp i), by simp [BForm.toRT, RT.eval, Scalar.mk, Val.atoms],
+      by simp [BForm.denote]⟩
   | tt => exact ⟨true, rfl, by simp [BForm.denote]⟩
   | ff => exact ⟨false, rfl, by simp [BForm.denote]⟩
   | not f ih =>
@@ -399,46 +422,45 @@ theorem BForm.toRT_eval (hvb : ∀ i, vb i = true ↔ V.vp i)
   | eq a b =>
     simp only [BForm.funsOk, Bool.and_eq_true] at hok
     exact ⟨decide (a.denote V = b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2], by simp [BForm.denote]⟩
+      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
+        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | lt a b =>
     simp only [BForm.funsOk, Bool.and_eq_true] at hok
     exact ⟨decide (a.denote V < b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2], by simp [BForm.denote]⟩
+      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
+        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | le a b =>
     simp only [BForm.funsOk, Bool.and_eq_true] at hok
     exact ⟨decide (a.denote V ≤ b.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2], by simp [BForm.denote]⟩
+      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
+        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | gt a b =>
     simp only [BForm.funsOk, Bool.and_eq_true] at hok
     exact ⟨decide (b.denote V < a.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2], by simp [BForm.denote]⟩
+      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
+        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | ge a b =>
     simp only [BForm.funsOk, Bool.and_eq_true] at hok
     exact ⟨decide (b.denote V ≤ a.denote V),
-      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2], by simp [BForm.denote]⟩
+      by simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1,
+        IExpr.toRT_eval nm lkF V _ hok.2], by simp [BForm.denote]⟩
   | papp1 f a =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨ρp (nm f) [a.denote V], ?_, ?_⟩
-    · simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.2, argOf, resultOf]
-    · rw [hρp, hok.1]; rfl
+    refine ⟨decide (V.vq f [a.denote V]), ?_, by simp [BForm.denote]⟩
+    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, Srt.ofTy,
+      Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1]
   | papp2 f a b =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨ρp (nm f) [a.denote V, b.denote V], ?_, ?_⟩
-    · simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1.2,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.2, argOf, resultOf, funTy]
-    · rw [hρp, hok.1.1]; rfl
+    refine ⟨decide (V.vq f [a.denote V, b.denote V]), ?_, by simp [BForm.denote]⟩
+    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.2,
+      IExpr.toRT_eval nm lkF V _ hok.2, argOf, valOf, funTy, Srt.ofTy,
+      Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1]
   | papp3 f a b c =>
     simp only [BForm.funsOk, Bool.and_eq_true, beq_iff_eq] at hok
-    refine ⟨ρp (nm f) [a.denote V, b.denote V, c.denote V], ?_, ?_⟩
-    · simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V vb ρp _ hok.1.1.2,
-        IExpr.toRT_eval nm lkF V vb ρp _ hok.1.2, IExpr.toRT_eval nm lkF V vb ρp _ hok.2,
-        argOf, resultOf, funTy]
-    · rw [hρp, hok.1.1.1]; rfl
+    refine ⟨decide (V.vq f [a.denote V, b.denote V, c.denote V]), ?_, by simp [BForm.denote]⟩
+    simp [BForm.toRT, RT.eval, IExpr.toRT_eval nm lkF V _ hok.1.1.2,
+      IExpr.toRT_eval nm lkF V _ hok.1.2, IExpr.toRT_eval nm lkF V _ hok.2,
+      argOf, valOf, funTy, Srt.ofTy, Scalar.srt, Scalar.mk, Val.funs, Scalar.toInt, hok.1.1.1]
 
 end
 
@@ -469,28 +491,22 @@ theorem refute {t : Term} (hsat : eo_satisfiability t false) (lk lkF : native_St
     (nm : Nat → native_String) (hyps : List BForm)
     (hc : checkCore lk lkF nm (__eo_to_smt t) hyps = true)
     (V : Val) (hh : AllHold V hyps) : False := by
-  classical
-  let vb : Nat → Bool := fun i => decide (V.vp i)
-  have hvb : ∀ i, vb i = true ↔ V.vp i := by simp [vb]
-  let ρf : native_String → List Int → Int := fun s => V.vf (lkF s)
-  let ρp : native_String → List Int → Bool := fun s l => decide (V.vq (lkF s) l)
-  have hρp : ∀ f l, ρp (nm f) l = true ↔ V.vq (lkF (nm f)) l := by simp [ρp]
   unfold checkCore at hc
   simp only [Bool.and_eq_true, List.all_eq_true] at hc
   obtain ⟨hok, hc⟩ := hc
   split at hc
   · rename_i r hr
     simp only [List.all_eq_true, List.contains_iff_mem, List.mem_flatMap] at hc
-    have hrt : r.eval vb V.vz ρf ρp = some (.bool true) := by
+    have hrt : r.eval V.atoms (V.funs lkF) = some (.sc (.bool true)) := by
       apply RT.eval_of_conjs
       intro c hcr
       obtain ⟨f, hf, hcf⟩ := hc c hcr
-      obtain ⟨b, hb, hi⟩ := BForm.toRT_eval nm lkF V vb hvb ρp hρp f (hok f hf)
+      obtain ⟨b, hb, hi⟩ := BForm.toRT_eval nm lkF V f (hok f hf)
       have : b = true := hi.mpr (AllHold.mem hh f hf)
       subst this
-      exact RT.conjs_of_eval vb V.vz ρf ρp _ hb c hcf
-    have := transferF hsat (fun s => vb (lk s)) (fun s => V.vz (lk s)) ρf ρp (b := true)
-      (by rw [decode_sound lk vb V.vz ρf ρp _ r hr, hrt])
+      exact RT.conjs_of_eval V.atoms (V.funs lkF) _ hb c hcf
+    have := transfer hsat (envOf lk V.atoms (V.funs lkF)) (b := true)
+      (by rw [decode_sound lk V.atoms (V.funs lkF) _ r hr, hrt])
     exact Bool.noConfusion this
   · simp at hc
 

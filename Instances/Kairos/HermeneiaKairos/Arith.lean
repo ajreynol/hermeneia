@@ -73,9 +73,9 @@ theorem ny_ne_nx : ny ≠ nx := by decide
 /-- **cvc5's refutation, as a theorem about Lean's integers.** -/
 theorem refutation : ∀ i j : Int, ¬ (i < j ∧ j < i + 1) := by
   rintro i j ⟨h1, h2⟩
-  have hb := transfer unsat (fun _ => false) (fun s => if s = nx then i else j)
+  have hb := transfer unsat (Env.ofConsts (fun _ => false) (fun s => if s = nx then i else j))
     (b := decide (j < i + (1 + 0)) && (decide (i < j) && true))
-    (by rw [toSmt]; simp [nEval, ny_ne_nx])
+    (by rw [toSmt]; simp [nEval, valOf, Env.ofConsts, Srt.ofTy, Scalar.mk, ny_ne_nx])
   simp at hb
   omega
 
