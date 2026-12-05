@@ -346,6 +346,19 @@ From here a person decides whether it is **folded** back, **retired** with a
 note recording what was learned, or continues. A proposal to put its output on
 another project's build path requires revisiting its island status.
 
+## How this repository is maintained
+
+This repository is part of the **Eunoia ecosystem** and follows its shared
+repository policy, kept by [kanon](https://github.com/ajreynol/kanon) in
+[`docs/policy.md`](https://github.com/ajreynol/kanon/blob/main/docs/policy.md).
+Its CI runs the `anoieu / policy` check at policy contract `1`.
+
+The work is written largely by AI coding agents at a human maintainer's
+direction, and the maintainer decides what is committed. That supervision is
+not independent review of every line: what [Status](#status) calls
+machine-checked rests on Lean's kernel, and what it calls measured rests on the
+scripts that produced the numbers, not on a person having re-derived them.
+
 [checker]: https://github.com/ajreynol/eudaimonia/blob/c402a1f/new_checker/templates/pkg/Proofs/Checker.lean.in
 [proposal]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/why-eunoia.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
 [work]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/tools.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic

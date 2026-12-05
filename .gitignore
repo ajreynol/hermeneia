@@ -5,3 +5,7 @@
 Instances/Bench/
 Instances/Kairos/Bench/
 bench/lean-smt/Bench/
+
+# Working space that is never committed.
+scratch/
+*.local.md
