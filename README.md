@@ -1,350 +1,300 @@
 # Hermeneia
 
-Graduated from a child project of the [Eudaimonia](https://github.com/ajreynol/eudaimonia) build framework (its
-history up to eudaimonia `c402a1f` is preserved here): a correspondence between
-the embedded SMT-LIB semantics and Lean's own logic, so that a theorem about an
-embedded formula can become a theorem about the values and propositions a Lean
-development uses.
+Hermeneia proves Lean goals with an SMT solver whose answer is checked against
+a **formally verified semantics of SMT-LIB**, and compares the result with
+[lean-smt][lean-smt].
 
-**Where it is right now.** An assessment with a working demonstration under it,
-not a usable component. [Status](#status) is the honest inventory — what is
-machine-checked, what is only measured, and what does not exist. The two
-questions it is currently being asked are
-[(A) what serving lean-smt would take](#a-what-serving-lean-smt-would-take) and
-[(B) what maintaining it would cost](#b-what-maintaining-it-would-cost).
+It pursues **two reconstruction strategies** that share one bridge into Lean:
 
-**Reassessed 2026-12-05: two producers, one bridge.** Since September two
-neighbouring projects have produced the conclusion this bridge consumes, in the
-same semantics: [Kairos][kairos], a fast CPC checker proven to refine Logos,
-and [Telos][telos], a verified SMT solver in Lean whose `unsat` is itself a
-theorem. That gives two related ways into Lean — **replay a cvc5 proof through
-Kairos**, or **run Telos directly** — sharing every layer of the bridge except
-the seam. Logos also changed under the instance: `Real` is now Mathlib's `ℝ`,
-its proofs no longer use `native_decide`, and the toolchain is `v4.36.0`.
-[`docs/replay.md`](docs/replay.md) is the assessment and its R0–R5 plan.
-**R0–R5 are built** (§0 there): both paths carry a solver's refutation into a
-Lean theorem through one shared bridge — `p ∧ ¬p`, then integer goals through a
-single `transfer` for the Boolean/integer fragment — and [`bench/`](bench/README.md)
-times them against lean-smt: faster at scale, but trusting the compiler where
-lean-smt trusts only the kernel.
+- **`telos`**: run [Telos][telos], a verified SMT solver written in Lean,
+  *inside* Lean. Its `unsat` answer is itself a theorem.
+- **`kairos`**: run cvc5 as an external process, and check its CPC proof inside
+  Lean with [Kairos][kairos], a fast proof checker proven to refine
+  [Logos][logos].
 
-## The charter
+Both are working Lean tactics today. Below is how they work, where they stand
+as of **2026-12-05**, and the documents with the evidence.
 
-**The question.** What must be proved to carry a checked refutation out of the
-embedded semantics and into an ordinary Lean proposition, with the meaning of
-every supported sort and symbol preserved?
+> **Status in one line.** Both tactics prove every one of 38 valid test goals,
+> against 27 for lean-smt, and run 2–20× faster at scale. But each proof
+> trusts the Lean compiler through one `native_decide`, where lean-smt trusts
+> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool` with
+> uninterpreted functions. This is a research prototype, not a usable
+> component.
 
-**The artifact.** A Lean library of correspondence definitions and lemmas,
-together with examples composing them with a checker's soundness theorem. Its
-coverage is explicit: which sorts and operations correspond directly, which
-need hypotheses or a different representation, and which are unsupported.
+## How it works
 
-**The goals, in order.**
+Every route starts from a Lean goal and ends in a kernel-checked theorem. A
+goal that is not `False` is negated first, so each tactic works on
+hypotheses ⊢ `False`.
 
-1. **State the bridge.** Treat correspondence as a contract for configurable
-   semantics, then choose one pinned configuration to instantiate it. Relate
-   embedded values, native Lean values, and their environments. State the
-   typing, translation and model assumptions needed to transfer a result.
-2. **Prove one small fragment.** Start with Boolean variables, literals,
-   conjunction and negation. Prove their correspondence and compose it with a
-   refutation theorem to obtain a native Lean proposition. This is the first
-   milestone; theory coverage comes after the whole connection works.
-3. **Keep the correspondence ledger.** For each supported sort and symbol,
-   record its embedded meaning, its Lean counterpart, the lemma connecting
-   them, and any side conditions. Record mismatches and exclusions alongside
-   successful correspondences.
-4. **Extend by theory.** Integers first, then bit-vectors and strings, one
-   stated fragment at a time. Choose representations and exceptional behavior
-   before attempting the lemmas that depend on them.
-5. **Identify what can be generated.** Once the hand-written examples establish
-   the shape, determine which correspondence statements the Eunoia compiler
-   could emit beside its existing per-symbol artifacts, and which still need
-   mathematical choices from a person.
+```
+                  Lean goal:  h₁ … hₙ ⊢ False
+                               │
+                  Reify: read the hypotheses into a syntax BForm
+                  whose denotation is the hypotheses        (checked by the kernel)
+                               │
+            ┌──────────────────┴───────────────────┐
+     telos: Telos solves it              kairos: cvc5 emits a CPC proof;
+     inside Lean                         Kairos parses and checks it inside Lean
+            │                                      │
+            └──────────────────┬───────────────────┘
+                               │  either way: eo_satisfiability t false
+                               │  (t is unsatisfiable in Logos's SMT-LIB semantics)
+                               │  ── one native_decide per goal ──
+                               │
+                  decode t back to the goal's atoms; check t is
+                  a conjunction of the hypotheses           (decode_sound)
+                               │
+                  refute: one generic theorem turns any producer's
+                  conclusion into ¬(h₁ ∧ … ∧ hₙ) for every assignment
+                               │
+                             False
+```
 
-**The wishue (stretch goal).** A Lean development obtains a solver refutation,
-checks it, and derives a theorem stated entirely in its own terms. The example
-must account for the connection between the intended proposition and the
-actual assumptions checked, as well as for the semantic correspondence.
+**The shared bridge is proved once, with standard axioms only.** It consists of:
 
-**What is out of scope.**
+- a model for every native Boolean/integer assignment, and for uninterpreted
+  functions of any arity;
+- a native evaluator that agrees with Logos's evaluation;
+- `refute`, which turns any producer's `eo_satisfiability t false` into a
+  contradiction with the hypotheses.
 
-- Replacing the SMT-LIB semantics, changing CPC, or deciding what either means.
-- Proving the checker's soundness or completing the framework's proof stubs.
-  Hermeneia composes with that proof and retains any hypotheses it requires.
-- Verifying the compiler, the solver, or a parser; building a new checker.
-- A general SMT tactic, solver orchestration, or a production integration in
-  the initial milestone.
-- Claiming all of SMT-LIB is covered, or hiding semantic differences behind
-  identically spelled operations.
-- Integrating this library into Eudaimonia's build or generated checkers.
+Each producer adds about 30 lines: a check function, plus a short theorem that
+applies the producer's own correctness theorem (`Telos.solve_unsat_correct`, or
+`Kairos.Soundness.correct___kairos_check`). Both producers end in the same
+semantics, so the bridge needs no change for either. Building the second one
+tested that claim.
 
-**Publishing stance.** No `report/` exists and no paper is planned at launch.
-Revisit that after a proved fragment and its correspondence ledger provide a
-result worth writing up.
+**Lean goals the tactics accept.** `∧ ∨ ¬ → ↔`, `= ≠ < ≤ > ≥`, `+ - *` on
+`Int` and `Nat`, `if`, `max`, `min`, `%` and `/` by constants, `Bool`
+operators, and uninterpreted functions and predicates. Any other proposition is
+treated as an opaque atom, as is any other term.
+[`Instances/HermeneiaTelos/ProverTest.lean`](Instances/HermeneiaTelos/ProverTest.lean)
+has 30 examples:
 
-## What the bridge has to establish
+```lean
+example (x y : Int) (h1 : x < y) (h2 : y < x + 1) : False := by telos
+example (a b : Nat) (h : a - b > 0) : b < a := by kairos
+example (f : Int → Int) (a b : Int) (h1 : a ≤ b) (h2 : b ≤ a) (h3 : f a < f b) : False := by telos
+```
 
-The framework's [checker theorem template][checker] concludes
-`eo_satisfiability (argListAssumes F) false`: the conjunction of the embedded
-assumptions is unsatisfiable. Its hypotheses include translatability of the
-assumptions, translation conditions on the commands, and a refutation. That
-conclusion does not itself state a proposition about Lean's native `Int`,
-`BitVec`, or `String`.
+### The three routes side by side
 
-Hermeneia supplies the next connection. Each native assignment in the supported
-fragment must have a corresponding well-formed embedded model, and interpreting
-each translated formula in that model must agree with its native proposition.
-This direction matters: agreement only for some embedded models would not
-justify a conclusion about every native assignment.
+| | `telos` | `kairos` | lean-smt (`smt`) |
+| --- | --- | --- | --- |
+| solver | Telos, **inside Lean** | cvc5, external process | cvc5, linked through FFI |
+| what Lean checks | Telos answers `unsat` on (conjuncts of) the hypotheses | cvc5's CPC proof parses, Kairos accepts it, its assumptions are (conjuncts of) the hypotheses | a Lean proof rebuilt step by step from cvc5's proof |
+| how | one `native_decide` | one `native_decide` | the kernel |
+| axioms of a proved goal | standard + `native_decide` | standard + `native_decide` | **standard only** |
+| untrusted, but checked | reifier, constant-name table | reifier, cvc5, its proof, the parser | cvc5 |
 
-With that connection proved, embedded unsatisfiability rules out the
-corresponding native assumptions. To derive a goal from hypotheses by
-refutation, the checked assumptions must represent those hypotheses together
-with the negation of that goal. The final theorem must expose any remaining
-conditions; it cannot silently discard them.
+Details: [`docs/comparison.md`](docs/comparison.md) §2.
 
-**Acceptance alone is not a proof of this chain.** A fresh generated checker
-contains unfinished soundness proofs, as Eudaimonia's
-[limitations](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/limitations.md#open-proof-obligations) explain. An
-example here counts as complete only when its correspondence proofs and the
-soundness result it uses have been checked, with their axioms and dependencies
-reported. An example parameterized by an unproved soundness hypothesis is a
-conditional result and is labeled as such.
+## Where it stands (2026-12-05)
 
-Nor does correspondence verify that a parsed problem was the one a caller
-intended. The relation to the actual checked assumptions is a separate
-obligation. A solver or checker printing `unsat` or `correct` cannot discharge
-it.
+### Coverage
 
-## Where the difficult choices live
+| suite | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: |
+| 12 small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 9 |
+| 26 coverage goals (`Nat`, `/` `%`, `if`/`max`/`min`, `Bool`, UF) | 26 | 26 | 18 |
+| 4 **false** goals (all three should reject them) | rejected | rejected | rejected |
 
-The [original proposal][proposal] identifies the central difficulty: operations
-with similar names may make different choices at their boundaries. Division
-by zero, out-of-range string operations, and bit-vector widths belong in the
-correspondence statement, not in an unstated convention.
+lean-smt fails on integer reasoning that its reconstruction routes through the
+reals, on `%` and `/`, on `max`/`min`, and on division by a variable. The
+Hermeneia tactics win mostly through **preprocessing**. Before the solver runs,
+they rewrite `Nat` and `Bool`, and they add proved facts about atoms
+(`0 ≤ ↑n`, both branches of an `if`, `omega`'s division identities). The two
+cvc5 builds differ (lean-smt bundles 1.3.2, while `kairos` used 1.4.3.dev), so
+some of lean-smt's failures may come from its cvc5.
+Evidence: [`docs/comparison.md`](docs/comparison.md) §4,
+[`bench/compare-2026-12-05-coverage.txt`](bench/compare-2026-12-05-coverage.txt).
 
-For each such case, the ledger must say whether the bridge uses a direct
-equality, a theorem with explicit side conditions, a representation that carries
-the extra semantic choices, or no correspondence yet. Testing examples can
-expose a wrong choice; the transfer claim requires a proof.
+### Speed
 
-## What it builds on
+Seconds beyond the cost of the imports. Each figure is the minimum of three
+runs. *raised* means `maxRecDepth` and `maxHeartbeats` were lifted for every
+route.
 
-| source | what Hermeneia takes from it |
+| goal family | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: |
+| linear chain, n=128 | 1.20 | 1.01 | 11.19 |
+| linear chain, n=512 (raised) | 10.1 | 8.2 | 156.7 (25 GB) |
+| pigeonhole, n=7 (raised) | **3.8** | 12.1 | 11.5 |
+| diamonds, n=12 (raised) | 388 | **42.3** | 128 |
+
+- **Geometric-mean speedup over lean-smt:** about 3.6× for `telos` and 4.4× for
+  `kairos`, or about 2× each without the linear chains, which favour both
+  tactics.
+- **Each tactic has a family where it is no faster than lean-smt.** `kairos` is
+  level with it on pigeonhole n=7, and `telos` is 3× slower on diamonds n=12.
+  Telos's search is strong on chains and pigeonhole, and cvc5's on case splits.
+- **Small goals are a tie.** The imports load about 1 s slower than lean-smt's.
+- **Memory:** 4–6 GB for both tactics, mostly the imported Logos. lean-smt uses
+  up to 15–25 GB at the largest sizes.
+- **Telos and Kairos run in Lean's interpreter.** A compiled `telos` binary was
+  20–65× faster on diamonds. A rough projection is 10–20× over lean-smt on
+  solve-heavy goals if the producers shipped precompiled modules. This is a
+  projection, not a measurement.
+
+Evidence: [`docs/comparison.md`](docs/comparison.md) §§5–6, raw results in
+[`bench/`](bench/), harness [`bench/compare.py`](bench/compare.py).
+
+### The `native_decide` tradeoff
+
+This is the central issue. Both tactics end with one Boolean fact about a
+computation: *the producer refutes `t`, and `t` decodes to conjuncts of the
+hypotheses.* Lean can discharge that fact in two ways.
+
+- **`native_decide`** (what the tactics use): compile and run the check, then
+  admit the result as an axiom (`<goal>._native.native_decide.ax`). This
+  **adds the Lean compiler and runtime to the trusted base**, in the same trust
+  class as `bv_decide`.
+- **The kernel** (`decide` / `rfl`): currently **stuck**, not merely slow. The
+  translation side conditions now reduce in the kernel. The checker run gets
+  stuck at `__eo_state_is_closed`, a function defined by well-founded
+  recursion. Telos (a SAT core) and Kairos (hash tables, a mutable store) were
+  not written to reduce in the kernel either.
+
+**Why it matters more now.** In September, Logos's own soundness proof used
+`native_decide` 604 times, so trusting the compiler added nothing new. **At
+December's pins Logos, Kairos and Telos all certify standard axioms only.** That
+makes the reflection step in Hermeneia the first link in the chain to trust the
+compiler. The speedups above are bought with exactly that trust, and lean-smt
+does not pay it.
+
+**The ways out**, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3:
+
+| option | trust | expected speed | status |
+| --- | --- | --- | --- |
+| **T1:** make the checker reduce in the kernel, then use `decide +kernel` | standard | slow; probably small proofs only | stuck; needs changes in Logos (proposal only) |
+| **T2:** replay proofs step by step against Logos's per-rule soundness theorems | standard; soundness still comes from Logos | between today's tactics and lean-smt; unknown | **unexplored**; Hermeneia can try it alone (plan K1–K4) |
+| **T3:** rebuild the proof in Lean's own logic | standard | lean-smt's | exists: it is lean-smt |
+| current: `native_decide` | + compiler | fastest | built |
+
+Meanwhile the intended positioning is that `native_decide` is the fast mode.
+A proof that must be kernel-only uses lean-smt today, and T2 if it works out.
+Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
+[`docs/lean-smt.md`](docs/lean-smt.md) §4.
+
+### What is proved, and what is not
+
+- **Machine-checked, standard axioms:** the bridge
+  ([`Bridge.lean`](Instances/HermeneiaCpc/Bridge.lean),
+  [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean),
+  [`Functions.lean`](Instances/HermeneiaCpc/Functions.lean)); the reflection
+  theorem `refute` ([`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean)); and
+  a generated classifier of all 149 `SmtTerm` constructors with no wildcard
+  ([`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean)). If Logos adds a
+  term constructor, the build breaks instead of the classifier silently
+  misreporting coverage.
+- **Plus one `native_decide` per goal:** every tactic proof, and the
+  end-to-end examples for both paths
+  ([`HermeneiaTelos/`](Instances/HermeneiaTelos/),
+  [`Kairos/HermeneiaKairos/`](Instances/Kairos/HermeneiaKairos/)).
+- **Not covered:** real-number operations, bit-vectors, strings, arrays,
+  datatypes and quantifiers, where lean-smt and cvc5 are strong. The
+  fragment reaches 18 of Logos's 149 `SmtTerm` constructors, plus function
+  application.
+- **Not measured:** compiled speeds at the pinned commits, interactive use
+  (error messages, what happens on `sat`), and breadth beyond four goal
+  families plus 42 small goals.
+
+The full inventory, with an axiom report for each claim:
+[`docs/background.md`](docs/background.md#status) and
+[`docs/ledger.md`](docs/ledger.md).
+
+### Other high-level issues
+
+- **Dependency weight.** The tactics import Logos's proof development:
+  820 files, about 690k lines, and a full build of more than two hours. Each
+  pin fetches about 2 GB of prebuilt oleans from Logos CI, so that CI build is
+  trusted. Building Kairos peaks at about 20 GB of memory. This is a
+  distribution problem for anyone adopting the tactics, including lean-smt
+  ([`docs/lean-smt.md`](docs/lean-smt.md) §5.4).
+- **Two Logos pins.** Telos and Kairos pin different Logos commits (`926cb3a`
+  and `0fddfb6`), so there are two instance projects and the bridge is compiled
+  twice. A single tactic offering both routes would need one shared Logos pin
+  ([`docs/replay.md`](docs/replay.md) §5).
+- **Maintenance grows with what is certified, not with CPC.** The bridge
+  depends on 45 declarations of the SMT-LIB semantics, 5 of the calculus, and no
+  proof rules. A new CPC rule costs nothing, and a new `SmtTerm` constructor
+  costs one law ([`docs/generality.md`](docs/generality.md)).
+- **The seam where two translations meet.** The theorem is about the terms the
+  check compares, not about what the parser produced. That takes the parser and
+  the reifier out of the trusted base, but the comparison has to run for every
+  goal ([`docs/replay.md`](docs/replay.md) §0).
+- **There is no CI.** Every check is a script that a person runs.
+
+## Next steps
+
+In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §5:
+
+1. **Fixed costs:** raise `maxRecDepth` locally inside the tactics, and time a
+   compiled Kairos (S1, S4).
+2. **Kernel-only feasibility:** survey Logos's per-rule theorems, then replay
+   the one-step `p ∧ ¬p` proof with standard axioms only (K1, K2).
+3. **Precompiled producers:** try `precompileModules` in the instance
+   projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
+   the measured gains (S3). A person carries any such proposal.
+4. **Coverage:** reals, bit-vectors, strings, arrays and quantifiers, ordered by
+   demand (C5).
+5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
+   reports them.
+
+## Repository layout
+
+| path | what |
 | --- | --- |
-| [Ynoia's Hermeneia proposal][proposal] and [work register][work] | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
-| Eudaimonia's [signature contract](https://github.com/ajreynol/eudaimonia/blob/c402a1f/README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
-| The [checker theorem template][checker] and [generated-checker guide](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
-| [Kairos][kairos] | A fast CPC checker in Lean, proven to refine Logos (`kairos_refines_logos`, all CPC rules, standard axioms). The producer for replaying cvc5 proofs inside Lean — [`docs/replay.md`](docs/replay.md) §3. |
-| [Telos][telos] | A verified SMT solver in Lean; `Telos.solve_unsat_correct` ends at `eo_satisfiability ... false`. A producer with no proof text and no external solver — [`docs/replay.md`](docs/replay.md) §4. |
-| [Noesis](https://github.com/ajreynol/eudaimonia/blob/c402a1f/tools/noesis/README.md) | Related work on defining the semantics and compiler in Lean. It could make correspondence easier to maintain; it is not a prerequisite for starting this project. |
+| [`Hermeneia/`](Hermeneia/) | The generic contract library: no Logos, no external dependencies |
+| [`Instances/HermeneiaCpc/`](Instances/HermeneiaCpc/) | The bridge for Logos's CPC semantics: models, evaluator, reflection, coverage classifier |
+| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `926cb3a`, Telos `11f2d74`) |
+| [`Instances/Kairos/`](Instances/Kairos/) | The `kairos` tactic, in a separate Lake project (Logos `0fddfb6`, Kairos `e98c461`) |
+| [`bench/`](bench/) | The three-way comparison harness and dated results |
+| [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
+| [`scripts/`](scripts/) | Generator for the coverage classifier |
 
-The initial source is the semantics already carried by Logos and used by the
-framework. The first implementation must record the exact revisions and Lean
-toolchain it uses. Noesis and Hermeneia answer different questions: preserving
-meaning through compilation, and relating that meaning to native Lean
-statements. Neither project's completion is assumed here.
-
-## Status
-
-**This is an assessment, not a service.** Nothing here is usable by anyone yet.
-What exists is enough evidence to answer two questions — what serving
-[lean-smt][lean-smt] would take, and what maintaining it would cost — and the
-tables below say exactly which parts of that evidence are machine-checked.
-
-Everything below was rebuilt on 2026-12-05 on `leanprover/lean4:v4.36.0`
-against the revisions in [the ledger](docs/ledger.md#evidence-baseline): Logos
-`926cb3a` with Telos, and Logos `0fddfb6` with Kairos. The instances are Lake
-projects under `Instances/` that fetch their dependencies by commit; no
-neighbouring checkout is read or written. There is no CI; every check is a
-script a person runs.
-
-### What is machine-checked
-
-"Standard axioms" means `propext`, `Classical.choice`, `Quot.sound` and nothing
-else.
-
-| claim | where | status |
-| --- | --- | --- |
-| Generic contract interfaces and their refutation transfer | [`Hermeneia/Contract.lean`](Hermeneia/Contract.lean) | **compiles.** No Logos instance; parameters uninstantiated |
-| Changing a literal's meaning, its translation, or addition breaks a fixed correspondence; a vacuous model class cannot realise an inhabited assignment space | [`Hermeneia/Checks.lean`](Hermeneia/Checks.lean) | **compiles.** Synthetic fixtures, not generated from `.eos` |
-| The refutation seam, for an assumption list and for one term | `Bridge.lean`, `no_realizing_model`, `no_true_model_term` | **compiles against full CPC.** Standard axioms |
-| Every finite native assignment reaches a globally well-formed model | `Bridge.lean`, `exists_model` | **compiles.** Standard axioms — the two `native_decide`s it inherited in September are gone with Logos's |
-| Sort carriers with their obligations | `Bridge.lean`, `boolSort`/`intSort`/`realSort`, `boolCover`/`intCover`/`realCover` | **compiles.** `Bool`, `Int` and **`ℝ`**, each in both directions (realise *and* cover). **3 of 15** sorts |
-| Symbol laws for `and`, `not`, Bool literals, `UConst` | `Bridge.lean` | **compiles.** Superseded by `Fragment.lean`'s 18 |
-| A hand-written CPC refutation carried to a Lean proposition, discharged by the real `correct___eo_is_refutation` | [`Refutation.lean`](Instances/HermeneiaCpc/Refutation.lean) | **compiles** — first time; September's attempt ran out of disk. One `native_decide` (the checker run) |
-| **Path T:** Telos's solver, run inside Lean on `p`, `¬p`, its `unsat` carried to `∀ b, ¬(b = true ∧ (!b) = true)`; Telos's trusted `Node.toEo` checked by unfolding | [`HermeneiaTelos/Example.lean`](Instances/HermeneiaTelos/Example.lean) | **compiles.** Two `native_decide`s (the solver run; the front end's assertion check) |
-| **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`Kairos/HermeneiaKairos/Example.lean`](Instances/Kairos/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
-| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](Instances/HermeneiaTelos/Prover.lean), [`Kairos/HermeneiaKairos/Prover.lean`](Instances/Kairos/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Goals over `Int`, `Nat`, `Bool`, `if`, division by constants and uninterpreted functions. Compared with lean-smt in [`docs/comparison.md`](docs/comparison.md) |
-| **The fragment, once:** a model for every Boolean/integer assignment, a native evaluator `nEval` sound against Logos's evaluation, and `transfer` from any producer's conclusion | [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms. 18 of 149 `SmtTerm` constructors (Booleans, integer arithmetic and order, equality, `ite`) |
-| **Uninterpreted functions**: a model for every assignment of function symbols over `Int`/`Bool`, any arity; `nEvalF` (with `Apply`) sound; `transferF` | [`Functions.lean`](Instances/HermeneiaCpc/Functions.lean) | **compiles.** Standard axioms |
-| A wildcard-free classifier of all 149 constructors, generated; never calls supported what `nEval` refuses | [`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean), `coverage_sound` | **compiles.** `propext` only |
-| `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](Instances/HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](Instances/Kairos/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
-
-### What is measured but not proved
-
-| measurement | result |
-| --- | --- |
-| Reflection cost: `native_decide` vs `#eval!` on a 2244-command, 1.6 MB CPC proof | 20.99 s vs 21.07 s — producing the proof term is free |
-| Kernel reduction of a checker run (`decide`, `rfl`) | **stuck**, not slow — in September at `__eo_is_closed_rec`, in December at `__eo_state_is_closed`. The translation side conditions now reduce in the kernel |
-| Building the instances from scratch (2026-12-05) | Logos semantics ≈4 min; Logos's rule proofs fetched (≈2 GB) rather than built; Telos ≈3 min; Kairos ≈7 min at 19.7 GB peak memory; each example ≈1–2 s — [`docs/replay.md`](docs/replay.md) §0 |
-| `native_decide` inside Logos's own proofs | 604 occurrences under `Cpc/` in September. **0 at December's pins** — so the compiler is no longer in that trusted base, and a reflection step by `native_decide` would be the first thing to add it ([`docs/replay.md`](docs/replay.md) §5) |
-| Integer chains up to 256 variables: Telos, cvc5 + Kairos, and lean-smt inside Lean ([`bench/`](bench/README.md)) | Producer steps under 2 s throughout; the whole Hermeneia theorem 1.5× faster than lean-smt at 64 variables, ≈4× at 256. **lean-smt uses standard axioms only; Hermeneia adds `native_decide`** |
-| cvc5 → CPC → `logos` under lean-smt's own solver options | 12 of 12 `correct` ([`probes/cpc-coverage/`](probes/cpc-coverage/README.md)). A granularity sanity check on small queries, **not** a coverage result |
-
-### What does not exist
-
-- **Nothing beyond quantifier-free goals over `Int`, `Nat`, `Bool` and
-  uninterpreted functions** (up to three integer arguments): no reals'
-  operations, bit-vectors, strings, arrays, datatypes or quantifiers.
-- **No kernel-only mode.** Every tactic proof has one `native_decide`
-  ([`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3).
-- No tactic, no `MetaM` code, no lean-smt integration, and nothing proposed to
-  lean-smt. `docs/lean-smt.md` is an assessment written here.
-- No generated obligations, and no recorded semantics digest.
-
-## (A) What serving lean-smt would take
-
-[`docs/lean-smt.md`](docs/lean-smt.md) is the assessment; its staged plan is
-L0–L5. The shape of the answer:
-
-**The deliverable is a term of a type lean-smt already consumes.** Its
-`reconstructProof` returns `¬ andN as`; Logos concludes the same shape in the
-embedded logic. So the baseline is a second justification for the same
-interface, not a new one — usable whole-proof, or as a gap-filler for the steps
-lean-smt today leaves as goals.
-
-**Four things make the seam short**, all of them already built by someone else:
-Logos states soundness about a *decidable function*; it has a second front end
-that skips the parser; lean-cvc5 already prints `ProofFormat.CPC` in-process;
-and all three projects pinned `leanprover/lean4:v4.33.0` in September (Logos has since moved to `v4.36.0`; Hermeneia has not).
-
-**The hard parts are not the rules.** They are (i) the per-sort narrowings —
-in September `Real` was `Rat`, a coverage *regression* against lean-smt; Logos
-has since made it `ℝ`, which leaves almost-constant arrays as the one narrowing
-still standing; (ii) the seam where two
-unverified translations meet, which must be closed by a *checked* obligation per
-assumption rather than by trust; and (iii) packaging a dependency an order of
-magnitude larger than lean-smt itself.
-
-**Kairos makes the checker half fast and Telos offers a second route
-altogether** — see [`docs/replay.md`](docs/replay.md), which supersedes this
-section's sequencing.
-
-**The cheapest next step is L0**, which needs no Lean: run lean-smt's own test
-suite through cvc5 → CPC → `logos` and publish the pass rate.
-`probes/cpc-coverage/run.sh` already does this for a directory of queries.
-
-## (B) What maintaining it would cost
-
-[`docs/generality.md`](docs/generality.md) draws the boundary. Measured, the
-reusable bridge names **45** declarations of the SMT-LIB semantics, **5** of the
-calculus, and **zero** proof rules, operators or Logos proofs.
-
-| if this changes | Hermeneia's cost |
-| --- | --- |
-| a CPC proof rule is added (591 today) | **none** — not in the interface |
-| a CPC operator is added (189 today) | **none**, unless it makes Logos add an `SmtTerm` constructor |
-| an `SmtTerm` constructor is added (149 today) | one evaluation law, or classify it unsupported |
-| an `SmtType` is added (15 today) | a carrier and a realisation proof; a coverage proof too if quantifiers are in scope — and coverage proofs are **not** independent per sort, so this can reopen existing ones |
-| an existing `smt.eos` symbol changes meaning | the affected law fails to prove — loud and local |
-| the checker theorem's statement changes | `Refutation.lean` stops compiling — three lines |
-
-So the maintenance burden scales with **how much has been certified**, not with
-how fast CPC moves. Today that is about 360 lines of bridge, and a semantics
-regeneration would break its proofs loudly. What is missing is the other half:
-nothing yet *reports* a newly added constructor, so coverage could rot silently
-while every existing proof still passes. `generality.md` §5 lists the five
-mechanisms that fix that — an exhaustive classifier, a Hermeneia-side
-`incomplete`, generated obligations, statements naming actual declarations, and
-a recorded semantics identity. **None is built.** Until they are, this is a
-demonstration that the layering works, not a system that stays honest by itself.
-
-## What is written down
-
-| document | what it is for |
-| --- | --- |
-| [`docs/contract.md`](docs/contract.md) | What is being related, per configuration; the proposed `.eos` annotation fields (not accepted by the compiler today) |
-| [`docs/plan.md`](docs/plan.md) | Ordered deliverables H0–H5 with completion checks, and why H5 now precedes H4 |
-| [`docs/generality.md`](docs/generality.md) | The dependency boundary and what growth costs — question (B) |
-| [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A), as of September |
-| [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | The tactics' design choices, and plans for speed (compiled producers), trust (removing `native_decide`) and coverage (`Nat`, functions) |
-| [`docs/comparison.md`](docs/comparison.md) | **Three provers on the same Lean goals**: the `telos` and `kairos` tactics against lean-smt, for coverage, scaling, memory and trust |
-| [`bench/README.md`](bench/README.md) | R5: integer chains up to 256 variables through Telos, cvc5 + Kairos and lean-smt, with axioms |
-| [`docs/replay.md`](docs/replay.md) | The two replay paths — cvc5 + Kairos, and Telos directly — what changed in Logos since September, and the R0–R5 plan |
-| [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic boundaries, inspected revisions, and every measurement above |
-| [`Instances/README.md`](Instances/README.md) | What an instance is, and why it is outside this package's build |
+All pins use `leanprover/lean4:v4.36.0`. [`Instances/README.md`](Instances/README.md)
+explains why the instances sit outside the package build.
 
 ## Running the checks
 
-The package itself has no external Lake dependencies:
-
 ```bash
-lake build
-```
-
-The instances require Logos, Mathlib, Telos and Kairos by commit, so they are
-separate Lake projects with their own scripts:
-
-```bash
-Instances/check-cpc.sh            # bridge + conditional example
-Instances/check-cpc.sh --full     # also the real discharge
-Instances/check-cpc.sh --telos    # also the Telos path
-Instances/check-kairos.sh         # the Kairos path
-bench/compare.py                  # telos vs kairos vs lean-smt (docs/comparison.md)
-bench/run.py                      # R5's benchmark (needs both instance projects built, and cvc5)
+lake build                        # contract library only; no external dependencies
+Instances/check-cpc.sh --telos    # bridge, real discharge, and the telos path
+Instances/check-kairos.sh         # the kairos path (≈20 GB memory)
+bench/compare.py                  # telos vs kairos vs lean-smt
 scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 ```
 
-`--full`, `--telos` and the Kairos path fetch Logos CI's published build of
-its proofs (≈2 GB each pin) instead of building them for hours, which trusts
-that CI run; the Kairos path wants about 20 GB of memory. See
-[`Instances/README.md`](Instances/README.md).
+## Documents
 
-## The name
-
-*Hermeneia* (Greek **ἑρμηνεία**, "interpretation") names the act of carrying
-meaning from one account into another. Here the two accounts are the embedded
-SMT-LIB semantics and Lean's native logic.
-
-The name and this scope were already paired in [Ynoia's name register][names],
-the page consulted at launch, when the project started in Eudaimonia. The
-register is now [Kanon's glossary][glossary]; read on 2026-12-05, its entry
-still names `hermeneia` a child project of eudaimonia and links the old
-charter path. Updating it is a person's edit in somebody else's tree, and
-nothing here makes one.
+| document | what it holds |
+| --- | --- |
+| [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
+| [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |
+| [`docs/replay.md`](docs/replay.md) | The two replay paths, what changed in Logos since September, the R0–R5 build log |
+| [`docs/lean-smt.md`](docs/lean-smt.md) | What serving lean-smt would take (September assessment, plan L0–L5) |
+| [`docs/generality.md`](docs/generality.md) | The dependency boundary, and what growth costs to maintain |
+| [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic mismatches, pinned revisions, measurements |
+| [`docs/contract.md`](docs/contract.md), [`docs/plan.md`](docs/plan.md) | The original contract design and H0–H5 plan |
+| [`docs/background.md`](docs/background.md) | The charter (question, goals, out of scope), full status inventory, origin and endings |
+| [`bench/README.md`](bench/README.md) | Earlier producer-only timings (superseded by `comparison.md`) |
 
 ## An island
 
-Hermeneia began under the ecosystem's [child-project policy][policy] and keeps
-its island stance as its own repository. It reads Eudaimonia and neighboring
-projects and writes only inside this repository. It imports nothing from
-Eudaimonia, and Eudaimonia imports nothing from it. It is on no other project's
-build path, CI, generated artifacts or documentation index.
+Hermeneia graduated from [Eudaimonia][eudaimonia]'s `tools/hermeneia/` on
+2026-12-05, and its history came with it. It reads Logos, Telos, Kairos and
+Eudaimonia by pinned commit, and writes only inside this repository. Nothing
+imports it, and it is on no other project's build path. The SMT-LIB semantics
+in Logos remains the authority on meaning. Anything addressed to another
+project is a proposal that a person carries. The charter and the record of how
+the project ends are in [`docs/background.md`](docs/background.md).
 
-Its account is additive. The existing semantics remains the authority for the
-embedded side; disagreements are findings to explain, not changes this project
-can impose. Candidate feedback stays here until a person carries it through
-Eudaimonia's reporting process. Hermeneia has no separate correspondence
-channel and speaks on no other project's behalf.
-
-## Endings
-
-**Started 2026-09-16 by explicit maintainer instruction**, and everything above
-dates from that day. [Status](#status) is the current inventory; this section is
-only about how the project can end.
-
-No dependency on this project has been introduced anywhere, and the instance is
-outside this package's build, so retiring it costs nothing.
-
-**Graduated 2026-12-05** into its own repository by maintainer decision: the
-contents of eudaimonia's `tools/hermeneia/` at [`c402a1f`](https://github.com/ajreynol/eudaimonia/tree/c402a1f/tools/hermeneia),
-with their history. Links into Eudaimonia are pinned to that commit. Eudaimonia
-keeps nothing of Hermeneia's: no code, build target or role depended on it.
-
-From here a person decides whether it is **folded** back, **retired** with a
-note recording what was learned, or continues. A proposal to put its output on
-another project's build path requires revisiting its island status.
+*Hermeneia* (Greek ἑρμηνεία, "interpretation") is carrying meaning from one
+account into another: here, from the embedded SMT-LIB semantics into Lean's own
+logic.
 
 ## How this repository is maintained
 
@@ -355,16 +305,12 @@ Its CI runs the `anoieu / policy` check at policy contract `1`.
 
 The work is written largely by AI coding agents at a human maintainer's
 direction, and the maintainer decides what is committed. That supervision is
-not independent review of every line: what [Status](#status) calls
+not independent review of every line: what [Status](docs/background.md#status) calls
 machine-checked rests on Lean's kernel, and what it calls measured rests on the
 scripts that produced the numbers, not on a person having re-derived them.
 
-[checker]: https://github.com/ajreynol/eudaimonia/blob/c402a1f/new_checker/templates/pkg/Proofs/Checker.lean.in
-[proposal]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/why-eunoia.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
-[work]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/tools.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
-[names]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/names.md#reserved-and-free-to-take
-[policy]: https://github.com/ajreynol/kanon/blob/main/docs/policy.md#child-projects
 [lean-smt]: https://github.com/ufmg-smite/lean-smt
-[glossary]: https://github.com/ajreynol/kanon/blob/main/docs/glossary.md#hermeneia
-[kairos]: https://github.com/ajreynol/kairos
 [telos]: https://github.com/ajreynol/telos
+[kairos]: https://github.com/ajreynol/kairos
+[logos]: https://github.com/cvc5/logos
+[eudaimonia]: https://github.com/ajreynol/eudaimonia
