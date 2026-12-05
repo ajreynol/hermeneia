@@ -1,0 +1,51 @@
+name = "HermeneiaInstances"
+version = "0.1.0"
+defaultTargets = ["HermeneiaCpc"]
+# Mathlib's style linters do not apply here (as in Logos's and Telos's
+# verification projects, which this mirrors).
+weakLeanArgs = [
+  "-Dweak.linter.mathlibStandardSet=false",
+  "-Dweak.linter.style.nameCheck=false",
+  "-Dweak.linter.unusedTactic=false",
+  "-Dweak.linter.unreachableTactic=false",
+]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+# Logos's verification package: the SMT-LIB semantics (with `Real` as
+# Mathlib's ℝ) and its proofs. The commit Telos pins, so that the Telos path
+# (docs/replay.md, R2) shares this Logos.
+[[require]]
+name = "LogosVerification"
+git = "https://github.com/cvc5/logos"
+rev = "926cb3a112b288b417981f1ae2f8a4a64ef3d8d0"
+subDir = "verification"
+
+# The bridge and the conditional example: the semantics and its
+# type-preservation layer only.
+[[lean_lib]]
+name = "HermeneiaCpc"
+roots = ["HermeneiaCpc.Bridge", "HermeneiaCpc.Example"]
+moreLeanArgs = ["-DwarningAsError=true"]
+
+# Not a default target: imports `Cpc.Proofs.Checker`, i.e. all of Logos's
+# rule proofs. Use the prebuilt build (see README.md) rather than building it.
+[[lean_lib]]
+name = "HermeneiaCpcFull"
+roots = ["HermeneiaCpc.Refutation"]
+
+# Telos's verification package (the solver, and `Telos.solve_unsat_correct`),
+# for the Telos path (docs/replay.md, R2). It pins the same Logos commit.
+[[require]]
+name = "TelosVerification"
+git = "https://github.com/ajreynol/telos"
+rev = "11f2d74176ab2bf01a9f22a37f743153b8ec5ec3"
+subDir = "verification"
+
+# The Telos path: not a default target, it imports Telos's verification.
+[[lean_lib]]
+name = "HermeneiaTelos"
+roots = ["HermeneiaTelos.Example"]

@@ -17,7 +17,7 @@ even when a proposed concrete proof looks as simple as `rfl`.
 | Integer equality/order | Boolean-valued comparison of integer payloads. | Tie equality to the faithful representation; compare to the Lean proposition via `= true`. | Open. |
 | `div_total`, `mod_total` | Native helpers use Lean integer `/` and `%`. | Fix these particular helpers; prove their value and term laws. | Source inspected; excluded initially. |
 | Public `div`, `mod` | At zero divisor the SMT semantics calls model-chosen functions. | Use a nonzero-divisor condition, constrain model choices with realizability proved, or carry these choices in the native interpretation. Unconditional native `/` and `%` are not justified for arbitrary models. | Boundary identified; excluded initially. |
-| `Real` sort | September: `SmtValue.Rational` carried a Lean `Rat`. **December: `SmtValue.Real` carries Mathlib's `ℝ`** (Logos `Cpc/SmtReal.lean`); the checker still computes on `native_Rat` literals, read through `native_rat_to_real`. | Choose and justify the carrier. | **Reopened 2026-12-05.** The September decision (`Rat`, no `ℝ` bridge) followed from a narrowing Logos has removed. `ratSort` was proved against `be47912` and does not compile against current Logos. An `ℝ` carrier, realise and cover, is step R0 of [`replay.md`](replay.md). |
+| `Real` sort | September: `SmtValue.Rational` carried a Lean `Rat`. **December: `SmtValue.Real` carries Mathlib's `ℝ`** (Logos `Cpc/SmtReal.lean`); the checker still computes on `native_Rat` literals, read through `native_rat_to_real`. | Choose and justify the carrier. | **Both directions proved, 2026-12-05:** `realSort` (carrier `ℝ`) and `realCover`, against Logos `926cb3a` and `0fddfb6`. The September decision (`Rat`, no `ℝ` bridge) followed from a narrowing Logos has since removed; `ratSort` is gone. |
 | Bit-vectors / strings | Indexed or validity-constrained representations. | Width, normalization, character domain and exceptional behavior before operation laws. | Deferred. |
 
 ## Evidence baseline
@@ -67,11 +67,23 @@ are additions to this inspected language, not existing features. Full input
 hashes and generation provenance belong to H1's actual instance manifest;
 these source pointers alone cannot certify a configuration.
 
-### Re-read 2026-12-05
+### Rebuilt 2026-12-05
 
-Read, not built: Kairos, Telos and the Logos revisions they pin. The table and
-what was read are in [`replay.md` §7](replay.md#7-evidence-read-2026-12-05).
-Every *compiled* row of this ledger still refers to the baseline above.
+The instances were ported and rebuilt; every *compiled* claim in the README's
+status now refers to these, not to the September baseline above.
+
+| tree | revision |
+| --- | --- |
+| Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
+| Logos, `Instances/` (with Telos) | `926cb3a112b288b417981f1ae2f8a4a64ef3d8d0` |
+| Telos, `Instances/` | `11f2d74176ab2bf01a9f22a37f743153b8ec5ec3` |
+| Logos, `Instances/Kairos/` | `0fddfb6b9a5a1deb6fd931b68c32ec10b69e30da` |
+| Kairos, `Instances/Kairos/` | `e98c461a77e70c17565c6d4e1727e72ad931522e` |
+| Mathlib | `v4.36.0` |
+| Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
+| cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
+
+What was read to write [`replay.md`](replay.md) is in its §7.
 
 ## What the prototype has checked
 

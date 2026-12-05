@@ -1,0 +1,44 @@
+name = "HermeneiaKairos"
+version = "0.1.0"
+defaultTargets = ["HermeneiaKairos"]
+weakLeanArgs = [
+  "-Dweak.linter.mathlibStandardSet=false",
+  "-Dweak.linter.style.nameCheck=false",
+  "-Dweak.linter.unusedTactic=false",
+  "-Dweak.linter.unreachableTactic=false",
+]
+
+# The Kairos path (docs/replay.md §3, step R3). A separate project because
+# Kairos pins a different Logos commit (0fddfb6) from Telos (926cb3a), and one
+# Lake project resolves one `Cpc`.
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+# Kairos's soundness project: `correct___kairos_check` and friends. It brings
+# Kairos, its verification, and Logos's verification at Kairos's pin.
+[[require]]
+name = "KairosSoundness"
+git = "https://github.com/ajreynol/kairos"
+rev = "e98c461a77e70c17565c6d4e1727e72ad931522e"
+subDir = "soundness"
+
+[[require]]
+name = "LogosVerification"
+git = "https://github.com/cvc5/logos"
+rev = "0fddfb6b9a5a1deb6fd931b68c32ec10b69e30da"
+subDir = "verification"
+
+# The same bridge source as the Telos-pinned project, compiled against this
+# project's Logos: the bridge is shared, not copied.
+[[lean_lib]]
+name = "HermeneiaCpcShared"
+srcDir = ".."
+roots = ["HermeneiaCpc.Bridge"]
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "HermeneiaKairos"
+roots = ["HermeneiaKairos.Example"]

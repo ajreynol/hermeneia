@@ -1,65 +1,46 @@
 #!/usr/bin/env bash
-# Check the CPC instance against a Logos checkout.
+# Check the instances against the Logos (and Telos) commits pinned in
+# Instances/lakefile.toml.
 #
-#   usage: check-cpc.sh [--full] <path-to-logos-checkout>
+#   usage: check-cpc.sh [--full] [--telos]
 #
-# Default: the bridge and the conditional example. These need only the SMT-LIB
-# semantics and its type-preservation layer, which build in about a minute.
+# Default: the bridge and the conditional example (HermeneiaCpc). These need
+# only the SMT-LIB semantics and its type-preservation layer: a few minutes the
+# first time, then seconds.
 #
-# --full: additionally `Refutation.lean`, which discharges the soundness
-# hypothesis with `correct___eo_is_refutation` and therefore needs CPC's whole
-# proof development -- 820 files, a build measured in hours (Logos's own CI does
-# not build it either). Run it once, or after a regeneration.
+# --full:  also Refutation.lean (HermeneiaCpcFull), which discharges the
+#          soundness hypothesis with the real `correct___eo_is_refutation`.
+#          That imports all of Logos's rule proofs, so this first fetches the
+#          build Logos's CI published for the pinned commit (fetch-logos-build.sh,
+#          about 2 GB) rather than building them (hours).
+# --telos: also the Telos path (HermeneiaTelos): Telos's solver run inside
+#          Lean, and its `unsat` carried into Lean. Implies --full's fetch, and
+#          builds Telos and its proofs.
 #
-# The instance imports a neighbouring checkout, so it cannot be built by
-# `lake build` in this package; this script is the whole recipe. It writes to
-# that checkout's `.lake/` build directory and to a temporary directory it
-# removes. Point it at a scratch copy if even that is unwanted.
+# Everything is written under Instances/.lake/; no neighbouring checkout is
+# read or written.
 
 set -euo pipefail
 
-full=0
-case "${1:-}" in
-  --full) full=1; shift ;;
-esac
+full=0; telos=0
+for a in "$@"; do
+  case "$a" in
+    --full) full=1 ;;
+    --telos) full=1; telos=1 ;;
+    *) echo "usage: $(basename "$0") [--full] [--telos]" >&2; exit 2 ;;
+  esac
+done
 
-if [ $# -ne 1 ]; then
-  echo "usage: $(basename "$0") [--full] <path-to-logos-checkout>" >&2
-  exit 2
-fi
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-logos="$1"
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-if [ ! -f "$logos/Cpc.lean" ]; then
-  echo "error: $logos does not look like a Logos checkout (no Cpc.lean)" >&2
-  exit 2
-fi
-
-out="$(mktemp -d)"
-trap 'rm -rf "$out"' EXIT
-mkdir -p "$out/HermeneiaCpc"
-
-targets=(Cpc.Proofs.TypePreservation.Nonvacuity Cpc.Proofs.TypePreservation.Helpers Cpc.Proofs.Assumptions)
-[ "$full" -eq 1 ] && targets+=(Cpc.Proofs.Checker)
-
-cd "$logos"
-echo "== building ${targets[*]}"
-lake build "${targets[@]}"
-
-run() {
-  lake env bash -c "cd '$here' && LEAN_PATH=\"\$LEAN_PATH:$out\" lean --root='$here' $*"
-}
-
-echo "== HermeneiaCpc/Bridge.lean"
-run "-o '$out/HermeneiaCpc/Bridge.olean' HermeneiaCpc/Bridge.lean"
-
-echo "== HermeneiaCpc/Example.lean"
+lake exe cache get
 if [ "$full" -eq 1 ]; then
-  run "-o '$out/HermeneiaCpc/Example.olean' HermeneiaCpc/Example.lean"
-  echo "== HermeneiaCpc/Refutation.lean"
-  run "HermeneiaCpc/Refutation.lean"
-else
-  run "HermeneiaCpc/Example.lean"
-  echo "== skipping Refutation.lean (pass --full; needs CPC's whole proof development)"
+  ./fetch-logos-build.sh
 fi
+
+targets=(HermeneiaCpc)
+[ "$full" -eq 1 ] && targets+=(HermeneiaCpcFull)
+[ "$telos" -eq 1 ] && targets+=(HermeneiaTelos)
+
+echo "== lake build ${targets[*]}"
+lake build "${targets[@]}"

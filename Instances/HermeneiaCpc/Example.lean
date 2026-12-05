@@ -37,17 +37,19 @@ def cmds : CCmdList :=
     CCmdList.nil
 
 /-- The checker accepts: a decidable fact about a concrete run, established by
-executing compiled code. `decide` cannot do this; see
-[`docs/lean-smt.md`](../../docs/lean-smt.md#4-kernel-reduction). -/
+executing compiled code, and the one `native_decide` in this instance. Kernel
+`decide` gets stuck: in September at `__eo_is_closed_rec`, at Logos `926cb3a`
+at `__eo_state_is_closed`; see [`docs/replay.md`](../../docs/replay.md) §5. -/
 theorem checked : __eo_checker_is_refutation F cmds = true := by native_decide
 
-/-- Every assumption has an SMT-LIB translation: the first side condition. -/
+/-- Every assumption has an SMT-LIB translation: the first side condition.
+Decided by the kernel, so it adds no compiler trust. -/
 theorem transOk : TranslatableAssumptionList F := by
-  refine ⟨?_, ?_, trivial⟩ <;> (unfold eoHasSmtTranslation; native_decide)
+  refine ⟨?_, ?_, trivial⟩ <;> (unfold eoHasSmtTranslation; decide +kernel)
 
-/-- The command's arguments satisfy theirs: the second. The list is empty. -/
+/-- The command's arguments satisfy theirs: the second. Kernel-checked by `rfl`. -/
 theorem cmdsOk : CmdListTranslationOk cmds :=
-  CmdListTranslationOk.cons _ _ trivial CmdListTranslationOk.nil
+  CmdListTranslationOk.cons _ _ (by unfold cmdTranslationOk; rfl) CmdListTranslationOk.nil
 
 /-! ## The model realising a native assignment -/
 
@@ -64,7 +66,7 @@ theorem M_wf (b : Bool) : model_wf (M b) := by
   intro kv hkv _
   simp at hkv
   subst hkv
-  exact ⟨boolSort.typed b, boolSort.canonical b⟩
+  exact ⟨boolSort.typed b, boolSort.canonical _ b⟩
 
 theorem M_lookup (b : Bool) :
     (M b).values (model_key (native_string_lit "@u.1") SmtType.Bool) = SmtValue.Boolean b := by

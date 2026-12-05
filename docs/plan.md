@@ -101,6 +101,11 @@ R0–R5 plan reorders the work above:
   Kairos on a cvc5 proof of the same query.
 - **R4 is H4** together with H5's first two mechanisms, as above.
 
+**R0–R3 are done (2026-12-05).** H1 is re-bound to Logos `926cb3a` and
+`0fddfb6`; H3 is complete *unconditionally* — `Refutation.lean` compiles
+against the real soundness theorem — and complete with a solver, on both
+paths. See [`replay.md` §0](replay.md#0-what-was-built-2026-12-05). R4 is next.
+
 ## Acceptance and exclusions
 
 Build the experiment with `cd tools/hermeneia && lake build`. The default target

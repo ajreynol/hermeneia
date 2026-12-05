@@ -54,11 +54,11 @@ inductive AllTrue (M : SmtModel) : CArgList -> Prop
 `and` sent to `SmtTerm.and`, and the Bool literals. Both hold by `rfl`, and a
 signature that broke either would break this proof rather than pass silently. -/
 
-private theorem eval_bool (M : SmtModel) (b : Bool) :
+theorem eval_bool (M : SmtModel) (b : Bool) :
     __smtx_model_eval M (SmtTerm.Boolean b) = SmtValue.Boolean b := by
   simp [__smtx_model_eval]
 
-private theorem eval_and (M : SmtModel) (x y : SmtTerm) :
+theorem eval_and (M : SmtModel) (x y : SmtTerm) :
     __smtx_model_eval M (SmtTerm.and x y)
       = __smtx_model_eval_and (__smtx_model_eval M x) (__smtx_model_eval M y) := by
   simp [__smtx_model_eval]
@@ -94,6 +94,18 @@ theorem no_realizing_model {F : CArgList}
   rw [eval_argListAssumes M F hAll] at h1
   simp at h1
 
+/-- **The seam, for one term.** A producer whose conclusion is about a single
+formula rather than an assumption list (Telos's `solve_unsat_correct`, about
+its conjunction of input nodes) needs only this: no well-formed model makes
+the formula true. The caller then splits the formula with layer 3's laws. -/
+theorem no_true_model_term {t : Term}
+    (h : eo_satisfiability t false)
+    (M : SmtModel) (hM : model_wf M) :
+    __smtx_model_eval M (__eo_to_smt t) ≠ SmtValue.Boolean true := by
+  intro hT
+  rw [no_true_model h M hM] at hT
+  simp at hT
+
 /-! ## Layer 1 — realising a native assignment
 
 `FormulaBridge.realizes` asks for a *globally* well-formed model for every
@@ -109,10 +121,10 @@ def override (M : SmtModel) (k : SmtModelKey) (v : SmtValue) : SmtModel :=
 
 theorem model_wf_override (M : SmtModel) (hM : model_wf M) (k : SmtModelKey) (v : SmtValue)
     (hty : __smtx_type_wf k.ty = true -> __smtx_typeof_value v = k.ty)
-    (hcan : __smtx_type_wf k.ty = true -> __smtx_value_canonical v = true) :
+    (hcan : __smtx_type_wf k.ty = true -> __smtx_value_canonical M.usortDom v = true) :
     model_wf (override M k v) := by
   obtain ⟨h1, h2, h3⟩ := hM
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, h3⟩
   · intro isVar s T hT
     by_cases hk : ({ isVar := isVar, name := s, ty := T } : SmtModelKey) = k
     · subst hk; simpa [override] using hty hT
@@ -121,24 +133,30 @@ theorem model_wf_override (M : SmtModel) (hM : model_wf M) (k : SmtModelKey) (v 
     by_cases hk : ({ isVar := isVar, name := s, ty := T } : SmtModelKey) = k
     · subst hk; simpa [override] using hcan hT
     · simp [override, hk]; exact h2 isVar s T hT
-  · intro fid A B i hFun hi; exact h3 fid A B i hFun hi
 
 /-- Any finite assignment, not just one key: the head of the list wins. -/
 def overrideMany (M : SmtModel) : List (SmtModelKey × SmtValue) -> SmtModel
   | [] => M
   | (k, v) :: rest => override (overrideMany M rest) k v
 
+/-- An override changes values only: the domains of the uninterpreted sorts,
+which canonicality is relative to, stay those of the model overridden. -/
+theorem overrideMany_usortDom (M : SmtModel) :
+    ∀ ks : List (SmtModelKey × SmtValue), (overrideMany M ks).usortDom = M.usortDom
+  | [] => rfl
+  | (_, _) :: rest => overrideMany_usortDom M rest
+
 theorem model_wf_overrideMany (M : SmtModel) (hM : model_wf M) :
     ∀ ks : List (SmtModelKey × SmtValue),
       (∀ kv ∈ ks, __smtx_type_wf kv.1.ty = true ->
-        __smtx_typeof_value kv.2 = kv.1.ty ∧ __smtx_value_canonical kv.2 = true) ->
+        __smtx_typeof_value kv.2 = kv.1.ty ∧ __smtx_value_canonical M.usortDom kv.2 = true) ->
       model_wf (overrideMany M ks)
   | [], _ => hM
   | (k, v) :: rest, h => by
       refine model_wf_override _ (model_wf_overrideMany M hM rest ?_) k v ?_ ?_
       · intro kv hkv; exact h kv (List.mem_cons_of_mem _ hkv)
       · intro hT; exact (h (k, v) (List.mem_cons_self ..) hT).1
-      · intro hT; exact (h (k, v) (List.mem_cons_self ..) hT).2
+      · intro hT; rw [overrideMany_usortDom]; exact (h (k, v) (List.mem_cons_self ..) hT).2
 
 theorem overrideMany_values (M : SmtModel) :
     ∀ (ks : List (SmtModelKey × SmtValue)) (k : SmtModelKey),
@@ -155,7 +173,8 @@ theorem overrideMany_values (M : SmtModel) :
 looks its values up. -/
 theorem exists_model (ks : List (SmtModelKey × SmtValue))
     (h : ∀ kv ∈ ks, __smtx_type_wf kv.1.ty = true ->
-      __smtx_typeof_value kv.2 = kv.1.ty ∧ __smtx_value_canonical kv.2 = true) :
+      __smtx_typeof_value kv.2 = kv.1.ty ∧
+      __smtx_value_canonical default_usort_dom kv.2 = true) :
     ∃ M, model_wf M ∧ ∀ k : SmtModelKey,
       M.values k = ((ks.find? (fun kv => kv.1 = k)).map Prod.snd).getD
         (default_typed_model.values k) :=
@@ -176,9 +195,9 @@ The two are kept apart because a sort can have one and not the other:
   but does not **cover** (negative numerals are no `Nat`), so an embedded `∀`
   over `Int` is not a Lean `∀ n : Nat` without a guard. lean-smt embeds `Nat`
   this way, so this is not a hypothetical.
-* Bridging Lean `ℝ` to `SmtType.Real` fails the *first* direction outright.
-  `SmtValue.Rational` carries a `Rat`, so an assignment to an irrational has no
-  embedded counterpart. `ratSort` below is the only carrier this sort admits.
+* Bridging Lean `ℝ` to `SmtType.Real` used to fail the *first* direction
+  outright, when Logos's `Real` values were rationals. They are now Mathlib's
+  `ℝ` (`realSort` below), and the sort realises and covers.
 
 Note also what covering costs. `boolCover` is not a fact about `Bool`: it needs
 shape lemmas about maps, sets, sequences and datatype-constructor applications,
@@ -218,7 +237,7 @@ theorem apply_value_chain : ∀ v : SmtValue, ∀ T U : SmtType,
   | SmtValue.NotValue, T, U, h => by simp [__smtx_typeof_value] at h
   | SmtValue.Boolean _, T, U, h => by simp [__smtx_typeof_value] at h
   | SmtValue.Numeral _, T, U, h => by simp [__smtx_typeof_value] at h
-  | SmtValue.Rational _, T, U, h => by simp [__smtx_typeof_value] at h
+  | SmtValue.Real _, T, U, h => by simp [__smtx_typeof_value] at h
   | SmtValue.Binary _ _, T, U, h => by
       simp only [__smtx_typeof_value, native_ite] at h; split at h <;> simp at h
   | SmtValue.Map _, T, U, h => by
@@ -260,7 +279,7 @@ theorem bool_cover (v : SmtValue) (h : __smtx_typeof_value v = SmtType.Bool) :
             · subst h; simp [dt_cons_chain_result] at ih
             · simp at h
       | _ => rw [hv1] at h; simp [__smtx_typeof_apply_value] at h
-  | _ => simp only [__smtx_typeof_value, native_ite] at h <;> (try split at h) <;> simp_all
+  | _ => simp only [__smtx_typeof_value, native_ite] at h; (try split at h) <;> simp_all
 
 /-- Nothing but the `Numeral` constructor has type `Int`. -/
 theorem int_cover (v : SmtValue) (h : __smtx_typeof_value v = SmtType.Int) :
@@ -287,7 +306,34 @@ theorem int_cover (v : SmtValue) (h : __smtx_typeof_value v = SmtType.Int) :
             · subst h; simp [dt_cons_chain_result] at ih
             · simp at h
       | _ => rw [hv1] at h; simp [__smtx_typeof_apply_value] at h
-  | _ => simp only [__smtx_typeof_value, native_ite] at h <;> (try split at h) <;> simp_all
+  | _ => simp only [__smtx_typeof_value, native_ite] at h; (try split at h) <;> simp_all
+
+/-- Nothing but the `Real` constructor has type `Real`. -/
+theorem real_cover (v : SmtValue) (h : __smtx_typeof_value v = SmtType.Real) :
+    ∃ r : ℝ, v = SmtValue.Real r := by
+  cases v with
+  | Real r => exact ⟨r, rfl⟩
+  | Map m => rcases typeof_map_value_shape m with ⟨A, B, hm⟩ | hm <;> simp_all [__smtx_typeof_value]
+  | Set m => rcases set_type_shape (__smtx_typeof_map_value m) with ⟨A, hs⟩ | hs <;>
+      simp_all [__smtx_typeof_value]
+  | Seq s => rcases typeof_seq_value_shape s with ⟨A, hs⟩ | hs <;> simp_all [__smtx_typeof_value]
+  | DtCons s d i =>
+      have := dt_cons_chain_result_of_dt_cons_value_type h
+      simp [dt_cons_chain_result] at this
+  | Apply v1 v2 =>
+      simp only [__smtx_typeof_value] at h
+      cases hv1 : __smtx_typeof_value v1 with
+      | DtcAppType T' U' =>
+          have ih := apply_value_chain v1 T' U' hv1
+          rw [hv1] at h
+          simp only [__smtx_typeof_apply_value, __smtx_typeof_guard, native_ite] at h
+          split at h
+          · simp at h
+          · split at h
+            · subst h; simp [dt_cons_chain_result] at ih
+            · simp at h
+      | _ => rw [hv1] at h; simp [__smtx_typeof_apply_value] at h
+  | _ => simp only [__smtx_typeof_value, native_ite] at h; (try split at h) <;> simp_all
 
 /-- What a quantifier-free goal needs of a sort. -/
 structure SortRealize where
@@ -295,7 +341,9 @@ structure SortRealize where
   sort : SmtType
   encode : carrier -> SmtValue
   typed : ∀ a, __smtx_typeof_value (encode a) = sort
-  canonical : ∀ a, __smtx_value_canonical (encode a) = true
+  /-- Canonical whatever the domains of the uninterpreted sorts: true of
+  every sort that is not one, and so of every sort here so far. -/
+  canonical : ∀ uc a, __smtx_value_canonical uc (encode a) = true
   injective : ∀ a b, encode a = encode b -> a = b
 
 /-- What a quantifier additionally needs. Separate on purpose. -/
@@ -307,7 +355,7 @@ def boolSort : SortRealize where
   sort := SmtType.Bool
   encode := SmtValue.Boolean
   typed := fun _ => rfl
-  canonical := fun _ => rfl
+  canonical := fun _ _ => rfl
   injective := fun _ _ h => by cases h; rfl
 
 def intSort : SortRealize where
@@ -315,21 +363,22 @@ def intSort : SortRealize where
   sort := SmtType.Int
   encode := SmtValue.Numeral
   typed := fun _ => rfl
-  canonical := fun _ => rfl
+  canonical := fun _ _ => rfl
   injective := fun _ _ h => by cases h; rfl
 
-/-- The `Real` sort's native carrier is `Rat`. There is no `SortRealize` for it
-with carrier `ℝ`, and that is a property of the semantics, not of this file. -/
-def ratSort : SortRealize where
-  carrier := Rat
+/-- The `Real` sort's carrier is Mathlib's `ℝ`. (Until Logos moved `Real` to
+`ℝ`, this was `Rat`, and no `ℝ` carrier was possible; see docs/ledger.md.) -/
+def realSort : SortRealize where
+  carrier := ℝ
   sort := SmtType.Real
-  encode := SmtValue.Rational
+  encode := SmtValue.Real
   typed := fun _ => rfl
-  canonical := fun _ => rfl
+  canonical := fun _ _ => rfl
   injective := fun _ _ h => by cases h; rfl
 
 theorem boolCover : SortCover boolSort := fun v h => bool_cover v h
 theorem intCover : SortCover intSort := fun v h => int_cover v h
+theorem realCover : SortCover realSort := fun v h => real_cover v h
 
 /-! ## Layer 3 — symbol laws
 
@@ -360,3 +409,5 @@ layer 2's coverage theorems report no compiler dependency either. -/
 #print axioms Hermeneia.Cpc.exists_model
 #print axioms Hermeneia.Cpc.boolCover
 #print axioms Hermeneia.Cpc.intCover
+#print axioms Hermeneia.Cpc.realCover
+#print axioms Hermeneia.Cpc.no_true_model_term
