@@ -5,7 +5,7 @@ tactics against lean-smt. It records the design choices that page relies on,
 and three lines of further work: **speed** (compiled code), **trust** (removing
 `native_decide`) and **coverage** (more of Lean).
 
-Under Hermeneia's [island rule](../README.md#an-island), every item addressed to
+Under Hermeneia's [island rule](background.md#an-island), every item addressed to
 another project is a **proposal**: a person carries it, and Hermeneia changes
 nothing outside this repository.
 

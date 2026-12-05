@@ -341,7 +341,7 @@ READMEs.
 - **No proposal to Kairos or Telos.** A node-level corollary of
   `solve_unsat_correct` (stated about `List Node` rather than a `Script`) and a
   common Logos pin would help; they stay here, as
-  [the island rule](../README.md#an-island) requires, until a person carries
+  [the island rule](background.md#an-island) requires, until a person carries
   them.
 - **Telos's coverage was not measured.** Its own testbed script reports how
   many cvc5 regressions it solves; that number, on lean-smt's test suite, is

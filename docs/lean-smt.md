@@ -370,7 +370,7 @@ decided. L4 is the first thing lean-smt would actually want.
 - **Twelve queries is not a coverage result.** §3's table is a sanity check that
   the proof granularity lines up. L0 is the measurement.
 - **Nothing here is a commitment on anyone else's part.** Hermeneia is
-  [an island](../README.md#an-island); the compiler request in §4, the corollary
+  [an island](background.md#an-island); the compiler request in §4, the corollary
   request in §5.5 and the packaging question in §5.4 stay in this directory
   until a person carries them through the parent's reporting process. The
   lean-smt integration in §6 is a proposal to a project that has not been asked.

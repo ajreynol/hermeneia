@@ -279,18 +279,10 @@ scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary, and what growth costs to maintain |
 | [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic mismatches, pinned revisions, measurements |
 | [`docs/contract.md`](docs/contract.md), [`docs/plan.md`](docs/plan.md) | The original contract design and H0–H5 plan |
-| [`docs/background.md`](docs/background.md) | The charter (question, goals, out of scope), full status inventory, origin and endings |
+| [`docs/background.md`](docs/background.md) | The charter (question, goals, out of scope) and full status inventory |
 | [`bench/README.md`](bench/README.md) | Earlier producer-only timings (superseded by `comparison.md`) |
 
-## An island
-
-Hermeneia graduated from [Eudaimonia][eudaimonia]'s `tools/hermeneia/` on
-2026-12-05, and its history came with it. It reads Logos, Telos, Kairos and
-Eudaimonia by pinned commit, and writes only inside this repository. Nothing
-imports it, and it is on no other project's build path. The SMT-LIB semantics
-in Logos remains the authority on meaning. Anything addressed to another
-project is a proposal that a person carries. The charter and the record of how
-the project ends are in [`docs/background.md`](docs/background.md).
+## The name
 
 *Hermeneia* (Greek ἑρμηνεία, "interpretation") is carrying meaning from one
 account into another: here, from the embedded SMT-LIB semantics into Lean's own
@@ -313,4 +305,3 @@ scripts that produced the numbers, not on a person having re-derived them.
 [telos]: https://github.com/ajreynol/telos
 [kairos]: https://github.com/ajreynol/kairos
 [logos]: https://github.com/cvc5/logos
-[eudaimonia]: https://github.com/ajreynol/eudaimonia

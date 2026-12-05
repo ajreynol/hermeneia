@@ -41,7 +41,7 @@ Logos pin, run `scripts/gen-coverage.py --check` against it.
 ## Why these are outside the package
 
 Hermeneia's default build has no external Lake dependencies, and Hermeneia is
-[an island](../README.md#an-island): it writes only inside this repository
+[an island](../docs/background.md#an-island): it writes only inside this repository
 and appears on no other project's build path. The instances require Logos,
 Mathlib, Telos and Kairos by git commit, so they are separate Lake projects;
 everything they fetch and build is under their own `.lake/`. `lake build` in
