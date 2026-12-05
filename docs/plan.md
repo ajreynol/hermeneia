@@ -112,6 +112,10 @@ mechanisms exist: a generated exhaustive classifier (M1) and `nEval`'s `none`
 as Hermeneia's own `incomplete` (M2). R5's benchmark is in
 [`bench/`](../bench/README.md).
 
+**After R5 (2026-12-05):** the `telos` and `kairos` tactics, compared with
+lean-smt in [`comparison.md`](comparison.md). Their choices and the plans for
+speed, trust and coverage are in [`tactics-roadmap.md`](tactics-roadmap.md).
+
 ## Acceptance and exclusions
 
 Build the experiment with `cd tools/hermeneia && lake build`. The default target

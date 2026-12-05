@@ -267,6 +267,7 @@ demonstration that the layering works, not a system that stays honest by itself.
 | [`docs/plan.md`](docs/plan.md) | Ordered deliverables H0–H5 with completion checks, and why H5 now precedes H4 |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary and what growth costs — question (B) |
 | [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A), as of September |
+| [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | The tactics' design choices, and plans for speed (compiled producers), trust (removing `native_decide`) and coverage (`Nat`, functions) |
 | [`docs/comparison.md`](docs/comparison.md) | **Three provers on the same Lean goals**: the `telos` and `kairos` tactics against lean-smt, for coverage, scaling, memory and trust |
 | [`bench/README.md`](bench/README.md) | R5: integer chains up to 256 variables through Telos, cvc5 + Kairos and lean-smt, with axioms |
 | [`docs/replay.md`](docs/replay.md) | The two replay paths — cvc5 + Kairos, and Telos directly — what changed in Logos since September, and the R0–R5 plan |

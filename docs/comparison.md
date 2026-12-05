@@ -249,6 +249,10 @@ Treat this as an order of magnitude until a precompiled build is measured.
 
 ## 8. Next steps
 
+The design choices behind these tactics, and the plans below in more detail
+(with the options for removing `native_decide`), are in
+[`tactics-roadmap.md`](tactics-roadmap.md).
+
 1. **Precompile the producers (proposal to Telos, Kairos and Logos).**
    - `precompileModules` (or a shipped shared library) would let
      `native_decide` call compiled code.
