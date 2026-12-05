@@ -144,6 +144,51 @@ Memory: `telos` and `kairos` stay at 4.2–5.6 GB, most of it the imported
 Logos. lean-smt ranges from 1.8 GB at small sizes to 7.8 GB (chain256), 14.9 GB
 (diamonds12) and 25 GB (chain512).
 
+### Ratios against lean-smt
+
+lean-smt's time divided by the route's: above 1× means faster than lean-smt.
+Only goals every route proved are included.
+
+| goal | `telos` | `kairos` |
+| --- | ---: | ---: |
+| chain 64 | 4.0× | 4.8× |
+| chain 128 | 9.3× | 11× |
+| chain 256 (raised) | 12× | 16× |
+| chain 512 (raised) | 15× | 19× |
+| pigeonhole 5 | 4.0× | 2.8× |
+| pigeonhole 6 | 7.6× | 3.1× |
+| pigeonhole 7 (raised) | 3.1× | 0.95× |
+| diamonds 8 | 1.5× | 2.2× |
+| diamonds 10 (`telos` raised) | 1.0× | 2.8× |
+| diamonds 12 (raised) | **0.33×** | 3.0× |
+| **geometric mean** | **≈3.6×** | **≈4.4×** |
+| geometric mean without chains | ≈2× | ≈2× |
+
+**In short:**
+- **Small goals (under about 0.3 s):** about 1×, inside the noise. The Hermeneia
+  imports load about 1 s slower per file (2.0 s against 1.06 s), so on a few
+  tiny goals lean-smt is quicker end to end.
+- **Linear integer arithmetic at scale:** 10–20× for both routes.
+- **Propositional and case-split problems:** 2–4×. Each route has a family
+  where it is about 1× or below.
+- **The skew:** linear chains suit the Hermeneia routes and supply all the
+  double-digit ratios.
+- **Coverage is not in the means.** lean-smt failed 3 of the 12 valid small
+  goals, the Hermeneia routes 1 (§4).
+- **Trust is not in the means either.** The speed is bought with
+  `native_decide`, which puts the compiler in the trust base.
+
+**Projection, not measured.** If Telos, Kairos and Logos precompiled their
+modules (§8.1):
+- The interpreted part would run 20–65× faster (§6).
+- The fixed costs would stay: reading the goal, the tactic and the kernel, about
+  1.5 s at chain256.
+- That suggests roughly 10–20× over lean-smt on solve-heavy goals, including the
+  diamonds cases near 1× today, and less gain on chains, where the fixed costs
+  dominate.
+
+Treat this as an order of magnitude until a precompiled build is measured.
+
 ## 6. Where the time goes
 
 - **Telos and Kairos run in Lean's interpreter.**
