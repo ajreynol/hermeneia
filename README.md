@@ -89,7 +89,9 @@ example (f : Int → Int) (a b : Int) (h1 : a ≤ b) (h2 : b ≤ a) (h3 : f a < 
 | axioms of a proved goal | standard + `native_decide` | standard + `native_decide` | **standard only** |
 | untrusted, but checked | reifier, constant-name table | reifier, cvc5, its proof, the parser | cvc5 |
 
-Details: [`docs/comparison.md`](docs/comparison.md) §2.
+How each tactic calls its producer, what crosses as data and what as text,
+and what is not borrowed from lean-smt: [`docs/architecture.md`](docs/architecture.md).
+Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
 ## Where it stands (2026-12-05)
 
@@ -271,6 +273,7 @@ scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 
 | document | what it holds |
 | --- | --- |
+| [`docs/architecture.md`](docs/architecture.md) | **How the two tactics are built:** producers as Lean libraries, cvc5 as a subprocess, CPC as text, and the differences from lean-smt |
 | [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
 | [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |
 | [`docs/replay.md`](docs/replay.md) | The two replay paths, what changed in Logos since September, the R0–R5 build log |

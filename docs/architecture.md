@@ -1,0 +1,103 @@
+# How the two tactics are built
+
+2026-12-05. How `telos` and `kairos` turn a Lean goal into a proof: what runs
+where, what crosses as data and what as text, and how this differs from
+lean-smt. The design choices behind it, and what each costs, are in
+[`tactics-roadmap.md`](tactics-roadmap.md) §1; the measurements are in
+[`comparison.md`](comparison.md).
+
+## The shared front and back
+
+Both tactics share everything except the producer.
+
+1. **Read the goal.** [`Reify.lean`](../Instances/HermeneiaCpc/Reify.lean),
+   Hermeneia's own reifier (`MetaM`), negates a goal that is not `False`,
+   preprocesses it (`Nat`, `Bool`, `if`, division facts:
+   [`tactics-roadmap.md`](tactics-roadmap.md) §4), and reads each hypothesis
+   into a `BForm`. A `BForm`'s denotation is by definition the hypothesis, and
+   the kernel checks that `AllHold V hyps` unfolds to the hypotheses.
+2. **Produce and check.** The producer refutes some term, and one Boolean
+   check, evaluated by `native_decide`, confirms the refutation and that the
+   refuted term consists of conjuncts of the hypotheses (`checkCore` in
+   [`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean)).
+3. **Close the goal.** The producer's soundness theorem gives
+   `eo_satisfiability t false`; the generic theorem `refute` turns that and a
+   passing `checkCore` into `False` from the hypotheses.
+
+Neither tactic runs the `telos` or `kairos` executables. Both use the projects
+as **Lean libraries**, pinned by commit in the instance lakefiles, whose
+functions are evaluated by `native_decide`.
+
+## `telos`: Telos as a library, no text
+
+[`HermeneiaTelos/Prover.lean`](../Instances/HermeneiaTelos/Prover.lean).
+
+- `nodeB` and `nodeI` build each `BForm` directly as a Telos `Node`, Telos's
+  term data structure, and `script` packages the nodes as a
+  `Frontend.Script`. No SMT-LIB is printed or parsed.
+- `checkT` evaluates `Frontend.solve` on that script, which is Telos's solver
+  as a Lean function, and requires `.ok .unsat`. It then takes the term
+  Telos's theorem is about (`Preprocess.inputNode … |>.toEo`) and runs
+  `checkCore` on its SMT translation.
+- `refuteT` applies `Telos.solve_unsat_correct`, then `refute`.
+
+No external process runs, and nothing beyond the Lean dependencies needs to be
+installed.
+
+## `kairos`: cvc5 as a subprocess, CPC as text
+
+[`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean).
+
+- **The query.** `smtB` and `smtI` print the `BForm`s as an SMT-LIB query with
+  declarations (`x{i}`, `p{i}`, `f{j}`), written to a temporary file.
+- **cvc5, at elaboration time.** The tactic runs the `cvc5` binary found on
+  `PATH` with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
+  --dag-thresh=0 --proof-granularity=dsl-rewrite` among its options, and reads
+  `unsat` and the CPC proof from stdout. `--dag-thresh=0` is required by
+  Logos's parser.
+- **Into the proof term.** The proof text is embedded in the proof term as a
+  string literal, with two name tables read off the proof's `declare-const`
+  lines: Logos's constant numbers back to atoms, and functions to Logos
+  numbers.
+- **The check.** `checkK`, evaluated by `native_decide`:
+  1. parses the text with Logos's parser, in Lean (`parseProof`);
+  2. runs Kairos's checker as a Lean function
+     (`kairos_checker_is_refutation`) and its translation check;
+  3. runs `checkCore` on the SMT translation of the parsed assumptions.
+- **The theorem.** `refuteK` applies `Kairos.Soundness.correct___kairos_check`,
+  then `refute`.
+
+**What is not trusted.** cvc5, the proof text, the parser and the name tables.
+The check compares the parsed assumptions with the hypotheses, so a wrong
+proof, a wrong parse or a wrong table fails the tactic; it cannot prove a wrong
+theorem.
+
+## What is not borrowed from lean-smt
+
+lean-smt links cvc5 through **lean-cvc5's FFI**, receives the proof as an
+in-process object, and **reconstructs** a Lean proof step by step, which the
+kernel checks. Hermeneia uses none of this: no lean-cvc5 dependency, no
+reconstruction, and not lean-smt's goal translation. It checks the whole
+proof by running a verified checker under `native_decide`.
+
+| | `telos` | `kairos` | lean-smt |
+| --- | --- | --- | --- |
+| goal reading | Hermeneia's reifier | Hermeneia's reifier | lean-smt's translation |
+| solver | Telos, a Lean function | `cvc5` binary on `PATH`, subprocess | cvc5 via lean-cvc5 FFI, in-process |
+| solver input | Telos `Node`s | SMT-LIB text in a temp file | lean-cvc5 terms |
+| proof | none (the solver's theorem) | CPC text, a string literal in the proof term | proof object, reconstructed |
+| checked by | `native_decide` on the solve | `native_decide` on parse + Kairos check | the kernel |
+
+## Costs of the `kairos` choices, and an alternative
+
+- **cvc5 version drift.** The tactic uses whatever `cvc5` is on `PATH`: the
+  2026-12-05 comparison ran 1.4.3.dev, while lean-smt bundles 1.3.2.
+- **A process and a temporary file per goal.**
+- **Proof size in the proof term.** The proof text is a literal; diamonds n=16
+  printed 549 MB ([`comparison.md`](comparison.md) §6).
+
+**An alternative, not planned.** lean-cvc5 already prints CPC in-process
+(`Solver.proofToString` with `ProofFormat.CPC`;
+[`lean-smt.md`](lean-smt.md) §2). Using it would pin cvc5's version with the
+Lean dependencies and remove the subprocess. The proof would still cross as
+CPC text, because Logos's parser and Kairos consume text.
