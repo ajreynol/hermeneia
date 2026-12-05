@@ -50,7 +50,7 @@ inductive AllTrue (M : SmtModel) : CArgList -> Prop
       AllTrue M as -> AllTrue M (CArgList.cons A as)
 
 /-! The two calculus-level facts the fold needs are exactly Eudaimonia's
-[signature contract](../../../../README.md#the-signature-contract): a binary
+[signature contract](https://github.com/ajreynol/eudaimonia/blob/c402a1f/README.md#the-signature-contract): a binary
 `and` sent to `SmtTerm.and`, and the Bool literals. Both hold by `rfl`, and a
 signature that broke either would break this proof rather than pass silently. -/
 

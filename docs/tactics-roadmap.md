@@ -7,7 +7,7 @@ and three lines of further work: **speed** (compiled code), **trust** (removing
 
 Under Hermeneia's [island rule](../README.md#an-island), every item addressed to
 another project is a **proposal**: a person carries it, and Hermeneia changes
-nothing outside `tools/hermeneia/`.
+nothing outside this repository.
 
 ## 1. Choices made
 

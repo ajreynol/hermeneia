@@ -1,6 +1,7 @@
 # Hermeneia
 
-A **child project** of the Eudaimonia build framework: a correspondence between
+Graduated from a child project of the [Eudaimonia](https://github.com/ajreynol/eudaimonia) build framework (its
+history up to eudaimonia `c402a1f` is preserved here): a correspondence between
 the embedded SMT-LIB semantics and Lean's own logic, so that a theorem about an
 embedded formula can become a theorem about the values and propositions a Lean
 development uses.
@@ -75,8 +76,7 @@ actual assumptions checked, as well as for the semantic correspondence.
   the initial milestone.
 - Claiming all of SMT-LIB is covered, or hiding semantic differences behind
   identically spelled operations.
-- Integrating this library into the parent's build or generated checkers while
-  it remains an isolated child project.
+- Integrating this library into Eudaimonia's build or generated checkers.
 
 **Publishing stance.** No `report/` exists and no paper is planned at launch.
 Revisit that after a proved fragment and its correspondence ledger provide a
@@ -104,8 +104,8 @@ with the negation of that goal. The final theorem must expose any remaining
 conditions; it cannot silently discard them.
 
 **Acceptance alone is not a proof of this chain.** A fresh generated checker
-contains unfinished soundness proofs, as the parent's
-[limitations](../../docs/limitations.md#open-proof-obligations) explain. An
+contains unfinished soundness proofs, as Eudaimonia's
+[limitations](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/limitations.md#open-proof-obligations) explain. An
 example here counts as complete only when its correspondence proofs and the
 soundness result it uses have been checked, with their axioms and dependencies
 reported. An example parameterized by an unproved soundness hypothesis is a
@@ -133,11 +133,11 @@ expose a wrong choice; the transfer claim requires a proof.
 | source | what Hermeneia takes from it |
 | --- | --- |
 | [Ynoia's Hermeneia proposal][proposal] and [work register][work] | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
-| Eudaimonia's [signature contract](../../README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
-| The [checker theorem template][checker] and [generated-checker guide](../../docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
+| Eudaimonia's [signature contract](https://github.com/ajreynol/eudaimonia/blob/c402a1f/README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
+| The [checker theorem template][checker] and [generated-checker guide](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
 | [Kairos][kairos] | A fast CPC checker in Lean, proven to refine Logos (`kairos_refines_logos`, all CPC rules, standard axioms). The producer for replaying cvc5 proofs inside Lean — [`docs/replay.md`](docs/replay.md) §3. |
 | [Telos][telos] | A verified SMT solver in Lean; `Telos.solve_unsat_correct` ends at `eo_satisfiability ... false`. A producer with no proof text and no external solver — [`docs/replay.md`](docs/replay.md) §4. |
-| [Noesis](../noesis/README.md) | Related work on defining the semantics and compiler in Lean. It could make correspondence easier to maintain; it is not a prerequisite for starting this project. |
+| [Noesis](https://github.com/ajreynol/eudaimonia/blob/c402a1f/tools/noesis/README.md) | Related work on defining the semantics and compiler in Lean. It could make correspondence easier to maintain; it is not a prerequisite for starting this project. |
 
 The initial source is the semantics already carried by Logos and used by the
 framework. The first implementation must record the exact revisions and Lean
@@ -280,7 +280,6 @@ demonstration that the layering works, not a system that stays honest by itself.
 The package itself has no external Lake dependencies:
 
 ```bash
-cd tools/hermeneia
 lake build
 ```
 
@@ -309,25 +308,24 @@ meaning from one account into another. Here the two accounts are the embedded
 SMT-LIB semantics and Lean's native logic.
 
 The name and this scope were already paired in [Ynoia's name register][names],
-the page consulted at launch. This directory starts that project in Eudaimonia,
-and the update that was owed then has been made: the register is now
-[Kanon's glossary][glossary], `hermeneia` is in it as a child project of
-eudaimonia, and this charter is what the entry points at. Read on 2026-09-20.
-That line is a person's edit in somebody else's tree, and nothing here makes
-one.
+the page consulted at launch, when the project started in Eudaimonia. The
+register is now [Kanon's glossary][glossary]; read on 2026-12-05, its entry
+still names `hermeneia` a child project of eudaimonia and links the old
+charter path. Updating it is a person's edit in somebody else's tree, and
+nothing here makes one.
 
 ## An island
 
-Hermeneia follows the ecosystem's [child-project policy][policy]. It reads the
-parent and neighboring projects and writes only inside `tools/hermeneia/`.
-It imports nothing from Eudaimonia, and Eudaimonia imports nothing from it.
-It is outside the parent's build, CI, generated artifacts and documentation
-index. Deleting this directory changes none of them.
+Hermeneia began under the ecosystem's [child-project policy][policy] and keeps
+its island stance as its own repository. It reads Eudaimonia and neighboring
+projects and writes only inside this repository. It imports nothing from
+Eudaimonia, and Eudaimonia imports nothing from it. It is on no other project's
+build path, CI, generated artifacts or documentation index.
 
 Its account is additive. The existing semantics remains the authority for the
 embedded side; disagreements are findings to explain, not changes this project
 can impose. Candidate feedback stays here until a person carries it through
-the parent's reporting process. Hermeneia has no separate correspondence
+Eudaimonia's reporting process. Hermeneia has no separate correspondence
 channel and speaks on no other project's behalf.
 
 ## Endings
@@ -339,13 +337,16 @@ only about how the project can end.
 No dependency on this project has been introduced anywhere, and the instance is
 outside this package's build, so retiring it costs nothing.
 
-A person decides whether the project **graduates** into its own repository,
-is **folded** into its parent, or is **retired in place** with a note recording
-what was learned. A proposal to put its output on another project's build path
-requires revisiting its island status. Any delivery that changes these
-boundaries is recorded here with the promotion decision and who holds it.
+**Graduated 2026-12-05** into its own repository by maintainer decision: the
+contents of eudaimonia's `tools/hermeneia/` at [`c402a1f`](https://github.com/ajreynol/eudaimonia/tree/c402a1f/tools/hermeneia),
+with their history. Links into Eudaimonia are pinned to that commit. Eudaimonia
+keeps nothing of Hermeneia's: no code, build target or role depended on it.
 
-[checker]: ../../new_checker/templates/pkg/Proofs/Checker.lean.in
+From here a person decides whether it is **folded** back, **retired** with a
+note recording what was learned, or continues. A proposal to put its output on
+another project's build path requires revisiting its island status.
+
+[checker]: https://github.com/ajreynol/eudaimonia/blob/c402a1f/new_checker/templates/pkg/Proofs/Checker.lean.in
 [proposal]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/why-eunoia.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
 [work]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/tools.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
 [names]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/names.md#reserved-and-free-to-take

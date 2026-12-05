@@ -30,7 +30,7 @@ operator, and the bridge never case-splits on `Eo.Term`. Two definitional facts
 about the fold are needed and are discharged by `rfl` — that `argListAssumes`
 builds an `and`-chain which `__eo_to_smt` sends to `SmtTerm.and`, and that the
 Bool literals translate. Those are exactly Eudaimonia's
-[signature contract](../../../README.md#the-signature-contract), which the
+[signature contract](https://github.com/ajreynol/eudaimonia/blob/c402a1f/README.md#the-signature-contract), which the
 framework already requires of any signature it will generate a checker for.
 They are not *named* anywhere; they are enforced by two `rfl`s that would fail.
 
@@ -89,7 +89,7 @@ to CPC cannot invalidate a proof that never quantified over them.
 
 It also means the bridge is not CPC-specific at all. Eudaimonia already
 identifies `smt.eos` by digest in a checker's
-[profile](../../../docs/generated-checker.md); any two checkers agreeing on that
+[profile](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/generated-checker.md); any two checkers agreeing on that
 digest can share this bridge unchanged. Retargeting it is an import change.
 
 This was a choice, not an accident, and it is the choice everything else in this

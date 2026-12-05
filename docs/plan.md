@@ -1,7 +1,7 @@
 # Initial implementation plan
 
 The target is a checked instance for selected `.eos` semantics, with a small
-reusable contract library. All work stays inside `tools/hermeneia/`; compiler
+reusable contract library. All work stays inside this repository; compiler
 extension proposals stay here until separately adopted by their owner.
 
 | step | concrete deliverable | completion check | status |
@@ -118,7 +118,7 @@ speed, trust and coverage are in [`tactics-roadmap.md`](tactics-roadmap.md).
 
 ## Acceptance and exclusions
 
-Build the experiment with `cd tools/hermeneia && lake build`. The default target
+Build the experiment with `lake build` at the repository root. The default target
 includes the contract checks and their axiom reports. There are no external
 Lake dependencies, admitted proofs, custom axioms, or parent CI changes.
 
