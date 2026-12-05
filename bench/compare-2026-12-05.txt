@@ -1,0 +1,49 @@
+baseline (imports only): telos 2.07s, kairos 2.33s, smt 1.23s
+misc      lin_solve       telos 0.18s  kairos -0.20s  smt fail
+    smt: Failed to reconstruct term (<= (+ (to_real (* (- 1) x)) (* (/ 1 5) (to_real (+ (* 3 y) (* 2 x)))) (* (/ (- 3) 5) (to_real (+ y (* (- 1) x))))) (+ (to_real (* (- 1) 3)) (* (/ 1 5) 7.0) (* (/ (- 3) 5) (
+misc      parity          telos 0.13s  kairos -0.36s  smt fail
+    smt: Failed to reconstruct sort Real with kind REAL_SORT
+misc      neg_lits        telos 0.18s  kairos -0.48s  smt -0.09s
+misc      ne_cases        telos 0.12s  kairos -0.34s  smt -0.07s
+misc      iff_chain       telos 0.01s  kairos -0.33s  smt -0.09s
+misc      not_iff         telos 0.04s  kairos -0.27s  smt -0.08s
+misc      imp_arith       telos 0.14s  kairos -0.33s  smt -0.06s
+misc      mod_atoms       telos 0.13s  kairos -0.26s  smt fail
+    smt: unsolved goals
+misc      nonlin_sq       telos 0.24s  kairos -0.19s  smt -0.02s
+misc      nonlin_pos      telos 0.22s  kairos -0.28s  smt -0.06s
+misc      distrib         telos 0.15s  kairos -0.24s  smt -0.10s
+misc      uf_congr        telos fail  kairos fail  smt -0.09s
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+misc      not_a_theorem   telos fail  kairos fail  smt fail
+    telos: telos: Telos did not refute the hypotheses (or they are outside its fragment)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+chain     chain2          telos 0.01s  kairos -0.32s  smt -0.07s
+chain     chain8          telos 0.09s  kairos -0.26s  smt -0.02s
+chain     chain32         telos 0.37s  kairos -0.09s  smt 0.68s
+chain     chain64         telos 0.67s  kairos 0.09s  smt 2.45s
+chain     chain128        telos 1.21s  kairos 0.55s  smt 11.03s
+chain     chain256        telos fail  kairos fail  smt fail
+    telos: maximum recursion depth has been reached
+    kairos: maximum recursion depth has been reached
+    smt: Tactic `simp` failed with a nested error:
+chain     chain512        telos fail  kairos fail  smt fail
+    telos: maximum recursion depth has been reached
+    kairos: maximum recursion depth has been reached
+    smt: Tactic `simp` failed with a nested error:
+php       php2            telos 0.17s  kairos -0.30s  smt -0.06s
+php       php3            telos 0.09s  kairos -0.19s  smt 0.00s
+php       php4            telos 0.26s  kairos -0.23s  smt 0.27s
+php       php5            telos 0.33s  kairos -0.01s  smt 1.12s
+php       php6            telos 0.70s  kairos 1.25s  smt 5.07s
+diamonds  diamonds2       telos 0.06s  kairos -0.24s  smt -0.09s
+diamonds  diamonds4       telos 0.32s  kairos -0.19s  smt 0.15s
+diamonds  diamonds6       telos 0.61s  kairos 0.14s  smt 0.88s
+diamonds  diamonds8       telos 2.96s  kairos 1.64s  smt 4.41s
+diamonds  diamonds10      telos fail  kairos 8.19s  smt 23.68s
+    telos: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+diamonds  diamonds12      telos TIMEOUT  kairos fail  smt fail
+    kairos: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+    smt: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached

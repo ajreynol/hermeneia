@@ -175,6 +175,7 @@ else.
 | A hand-written CPC refutation carried to a Lean proposition, discharged by the real `correct___eo_is_refutation` | [`Refutation.lean`](Instances/HermeneiaCpc/Refutation.lean) | **compiles** — first time; September's attempt ran out of disk. One `native_decide` (the checker run) |
 | **Path T:** Telos's solver, run inside Lean on `p`, `¬p`, its `unsat` carried to `∀ b, ¬(b = true ∧ (!b) = true)`; Telos's trusted `Node.toEo` checked by unfolding | [`HermeneiaTelos/Example.lean`](Instances/HermeneiaTelos/Example.lean) | **compiles.** Two `native_decide`s (the solver run; the front end's assertion check) |
 | **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`Kairos/HermeneiaKairos/Example.lean`](Instances/Kairos/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
+| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](Instances/HermeneiaTelos/Prover.lean), [`Kairos/HermeneiaKairos/Prover.lean`](Instances/Kairos/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Compared with lean-smt in [`docs/comparison.md`](docs/comparison.md) |
 | **The fragment, once:** a model for every Boolean/integer assignment, a native evaluator `nEval` sound against Logos's evaluation, and `transfer` from any producer's conclusion | [`Fragment.lean`](Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms. 18 of 149 `SmtTerm` constructors (Booleans, integer arithmetic and order, equality, `ite`) |
 | A wildcard-free classifier of all 149 constructors, generated; never calls supported what `nEval` refuses | [`Coverage.lean`](Instances/HermeneiaCpc/Coverage.lean), `coverage_sound` | **compiles.** `propext` only |
 | `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](Instances/HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](Instances/Kairos/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
@@ -266,6 +267,7 @@ demonstration that the layering works, not a system that stays honest by itself.
 | [`docs/plan.md`](docs/plan.md) | Ordered deliverables H0–H5 with completion checks, and why H5 now precedes H4 |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary and what growth costs — question (B) |
 | [`docs/lean-smt.md`](docs/lean-smt.md) | The baseline-reconstruction assessment and its L0–L5 plan — question (A), as of September |
+| [`docs/comparison.md`](docs/comparison.md) | **Three provers on the same Lean goals**: the `telos` and `kairos` tactics against lean-smt, for coverage, scaling, memory and trust |
 | [`bench/README.md`](bench/README.md) | R5: integer chains up to 256 variables through Telos, cvc5 + Kairos and lean-smt, with axioms |
 | [`docs/replay.md`](docs/replay.md) | The two replay paths — cvc5 + Kairos, and Telos directly — what changed in Logos since September, and the R0–R5 plan |
 | [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic boundaries, inspected revisions, and every measurement above |
@@ -288,6 +290,7 @@ Instances/check-cpc.sh            # bridge + conditional example
 Instances/check-cpc.sh --full     # also the real discharge
 Instances/check-cpc.sh --telos    # also the Telos path
 Instances/check-kairos.sh         # the Kairos path
+bench/compare.py                  # telos vs kairos vs lean-smt (docs/comparison.md)
 bench/run.py                      # R5's benchmark (needs both instance projects built, and cvc5)
 scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 ```

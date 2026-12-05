@@ -94,6 +94,10 @@ the reach.
   for trust, not a win. The transfer, not the producer, was the bottleneck
   until `nEval`'s result was checked by kernel `rfl` rather than `simp`.
 
+**After R5: tactics.** `telos` and `kairos` are proof-by-reflection tactics
+over one generic theorem (`Reflect.refute`, standard axioms), compared with
+lean-smt in [`comparison.md`](comparison.md).
+
 **What it cost to build** (this machine, from scratch except Mathlib's cache):
 
 | | time | note |

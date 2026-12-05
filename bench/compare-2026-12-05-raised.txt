@@ -1,0 +1,6 @@
+baseline (imports only): telos 2.08s, kairos 1.91s, smt 1.04s
+large     chain256        telos 3.17s  kairos 2.39s  smt 37.72s
+large     chain512        telos 10.11s  kairos 8.21s  smt 156.66s
+large     php7            telos 3.78s  kairos 12.13s  smt 11.53s
+large     diamonds10      telos 23.73s  kairos 9.36s  smt 24.22s
+large     diamonds12      telos 388.33s  kairos 42.31s  smt 128.30s

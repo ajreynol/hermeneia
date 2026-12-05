@@ -1,0 +1,225 @@
+# Three provers for Lean goals: `telos`, `kairos`, lean-smt
+
+2026-12-05. One machine, one set of goals, three tactics that start from the
+same Lean goal and end in a kernel-checked theorem. Raw results:
+[`bench/compare-2026-12-05.txt`](../bench/compare-2026-12-05.txt) and
+[`…-raised.txt`](../bench/compare-2026-12-05-raised.txt) (with JSON beside them);
+the harness is [`bench/compare.py`](../bench/compare.py).
+
+## 1. Short answer
+
+**Yes, Telos is usable as a theorem prover in its own right.** `telos` is a
+tactic ([`HermeneiaTelos/Prover.lean`](../Instances/HermeneiaTelos/Prover.lean)).
+It reads the goal, runs Telos's solver *inside Lean* and closes the goal. It
+needs no external process and no proof certificate. Its soundness rests on
+Telos's own `solve_unsat_correct` (standard axioms) and Hermeneia's `refute`
+(standard axioms), plus one `native_decide`. `kairos` is the same tactic with
+cvc5 + Kairos as the producer
+([`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean)).
+
+On these tests the two Hermeneia tactics prove the same goals as each other.
+As goals grow they are faster than lean-smt:
+- **linear chains:** 4–19×.
+- **case-split problems:** the better of the two is 3–8× faster. But each loses
+  somewhere: `kairos` is slower than lean-smt on pigeonhole n=7, and `telos` is
+  3× slower on diamonds n=12. lean-smt is the one that needs only the
+kernel, and it covers more: uninterpreted functions, for instance. Each prover
+fails on goals the others prove (§4).
+
+## 2. How each route works
+
+All three tactics take hypotheses ⊢ `False`. A goal that is not `False` is
+negated first.
+
+| | `telos` | `kairos` | `smt` (lean-smt `253c923`) |
+| --- | --- | --- | --- |
+| reads the goal | Hermeneia's reifier ([`Reify.lean`](../Instances/HermeneiaCpc/Reify.lean)) | the same | lean-smt's translation |
+| solver | **Telos, run inside Lean** | **cvc5 1.4.3.dev**, an external process at elaboration | cvc5 1.3.2, linked through FFI |
+| what Lean checks | `checkT`: Telos answers `unsat`, and the term its theorem is about consists of conjuncts of the hypotheses | `checkK`: cvc5's CPC proof parses, Kairos accepts it, its translation checks, and its assumptions consist of conjuncts of the hypotheses | a Lean proof reconstructed step by step from cvc5's proof |
+| how it is checked | `native_decide` (one Boolean) | `native_decide` (one Boolean) | the kernel |
+| theorems relied on | `Telos.solve_unsat_correct`, `Reflect.refute` | `Kairos.Soundness.correct___kairos_check`, `Reflect.refute` | lean-smt's reconstruction lemmas |
+| axioms of a proved goal | standard + `<goal>._native.native_decide.ax` | standard + `<goal>._native.native_decide.ax` | **standard only** |
+| untrusted | the reifier; the constant-name table | the reifier; cvc5; the name table | cvc5 |
+
+**The shared part, proved once.**
+[`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean) is proof by
+reflection, in the style of `bv_decide`:
+- Hypotheses are read into a syntax `BForm`, whose denotation *is* the
+  hypothesis: the kernel checks that `AllHold vp vz hyps` unfolds to the
+  hypotheses.
+- `decode` maps the SMT term a producer refuted back to the goal's atoms.
+  `decode_sound` proves it agrees with `nEval` (axioms `propext` and
+  `Quot.sound`).
+- `refute` proves the rest: a passing `checkCore`, together with *any*
+  producer's `eo_satisfiability t false`, contradicts the hypotheses **for
+  every assignment** of their atoms. Standard axioms.
+
+Each producer adds about 30 lines: its check function and a 5-line soundness
+theorem that applies its own correctness theorem.
+
+**The fragment** is `∧ ∨ ¬ → ↔ True False` and `= ≠ < ≤ > ≥` on `Int`, `+ - *`
+and negation, and literals. Any other proposition is a Boolean atom and any
+other integer term an integer atom, so `x % 2 = 1 ∧ x % 2 = 0` is still proved
+(§4).
+
+## 3. Method
+
+- **What is timed.** Each goal is one theorem in its own file, and the three
+  files differ only in the tactic. The time is `lake lean` on that file (read,
+  solve, check, kernel), minimum of three runs. From it is subtracted the
+  minimum of five runs of a file with the imports alone: `telos` 2.08 s,
+  `kairos` 1.87 s, `smt` 1.06 s. Differences below about 0.2 s are noise.
+- **Limits.** Default limits (`maxRecDepth`, `maxHeartbeats 200000`) unless
+  marked *raised*: `maxRecDepth 100000` and `maxHeartbeats 0` for every route
+  alike. Timeouts: 300 s by default, 900 s raised.
+- **Pins.**
+  - Telos `11f2d74`, Kairos `e98c461`, Logos `926cb3a` / `0fddfb6`, Lean
+    v4.36.0.
+  - lean-smt fetches its own cvc5 (1.3.2); `kairos` uses the local cvc5
+    1.4.3.dev (`a307c0f79e`). These are **not the same cvc5**.
+- **lean-smt** is given every hypothesis by name: `smt [h0, h1, …]`.
+
+## 4. Coverage: thirteen small goals
+
+Every passing time here is below 0.3 s on every route, so only pass/fail is
+reported.
+
+| goal | what it tests | `telos` | `kairos` | `smt` |
+| --- | --- | :-: | :-: | :-: |
+| `lin_solve`: `2x+3y=7`, `x−y=1` ⊢ `x=2` | linear equations, goal not `False` | ✓ | ✓ | ✗ reconstruction failed (`to_real` term) |
+| `parity`: `2x = 2y+1` | integer reasoning | ✓ | ✓ | ✗ "Failed to reconstruct sort Real" |
+| `neg_lits` | negative literals | ✓ | ✓ | ✓ |
+| `ne_cases`: `0≤x≤2`, `x≠0,1,2` | disequalities | ✓ | ✓ | ✓ |
+| `iff_chain` | `↔`, propositional | ✓ | ✓ | ✓ |
+| `not_iff` | propositional | ✓ | ✓ | ✓ |
+| `imp_arith`: `p → x≥5`, `¬p → x≥7` ⊢ `x≥5` | Boolean structure over arithmetic | ✓ | ✓ | ✓ |
+| `mod_atoms`: `x%2=1`, `x%2=0` | a term outside the fragment, as an atom | ✓ | ✓ | ✗ unsolved goals |
+| `nonlin_sq`: `x*x < 0` | nonlinear | ✓ | ✓ | ✓ |
+| `nonlin_pos`: `x>0`, `y>0`, `x*y≤0` | nonlinear | ✓ | ✓ | ✓ |
+| `distrib`: `x*(y+z) ≠ x*y+x*z` | polynomial identity | ✓ | ✓ | ✓ |
+| `uf_congr`: `x=y`, `f x ≠ f y` | uninterpreted function | ✗ outside the fragment | ✗ cvc5 says `sat` (`f x`, `f y` are separate atoms) | ✓ |
+| `not_a_theorem`: `x<y` ⊢ `y<x+1` | **false**: everything must fail | ✗ | ✗ | ✗ |
+
+Score: `telos` 11/12, `kairos` 11/12, lean-smt 9/12, with no false theorem
+proved by any route. lean-smt's three failures are in reconstruction (integer
+reasoning through reals) and in translation (`%`). Hermeneia's one failure is
+the fragment: there is no congruence for uninterpreted functions.
+
+## 5. Scaling
+
+Seconds above the imports, default limits. ✗ = error, T/O = timeout.
+
+**Linear chains** (`x₁<x₂<…<xₙ<x₁+(n−1)`, integer-infeasible):
+
+| n | `telos` | `kairos` | `smt` |
+| ---: | ---: | ---: | ---: |
+| 8 | 0.08 | 0.19 | 0.14 |
+| 32 | 0.36 | 0.37 | 0.85 |
+| 64 | 0.66 | 0.55 | 2.62 |
+| 128 | 1.20 | 1.01 | 11.19 |
+| 256 | ✗ recursion depth; **3.17** raised | ✗; **2.39** raised | ✗; **37.72** raised |
+| 512 | ✗; **10.11** raised | ✗; **8.21** raised | ✗; **156.66** raised, 25 GB |
+
+**Pigeonhole** (`n+1` pigeons, `n` holes, propositional):
+
+| n | `telos` | `kairos` | `smt` |
+| ---: | ---: | ---: | ---: |
+| 4 | 0.25 | 0.23 | 0.43 |
+| 5 | 0.32 | 0.45 | 1.28 |
+| 6 | 0.69 | 1.70 | 5.24 |
+| 7 (raised) | **3.78** | 12.13 | 11.53 |
+
+**Diamonds** (`x₀=0`, each step `+1` or `+2`, `xₙ > 2n`: case splits over
+arithmetic):
+
+| n | `telos` | `kairos` | `smt` |
+| ---: | ---: | ---: | ---: |
+| 4 | 0.31 | 0.27 | 0.32 |
+| 6 | 0.60 | 0.60 | 1.05 |
+| 8 | 2.95 | 2.10 | 4.58 |
+| 10 | ✗ heartbeats; **23.73** raised | **8.65** | 23.85 |
+| 12 (raised) | 388 | **42.3** | 128 |
+
+Memory: `telos` and `kairos` stay at 4.2–5.6 GB, most of it the imported
+Logos. lean-smt ranges from 1.8 GB at small sizes to 7.8 GB (chain256), 14.9 GB
+(diamonds12) and 25 GB (chain512).
+
+## 6. Where the time goes
+
+- **Telos and Kairos run in Lean's interpreter.**
+  - `native_decide` evaluates the check with the interpreter, and none of
+    Telos, Kairos or Logos precompiles its modules.
+  - The profile of `diamonds10` under `telos` shows 23.7 s of 26 s in
+    "interpretation".
+  - A compiled `telos` binary (a local build from 2026-12-02, not the pinned
+    commit) solves the same problems in 0.13 s (n=8), 0.68 s (n=10) and 6.1 s
+    (n=12): roughly **20–65× faster** (2.95 s → 0.13 s, 23.7 s → 0.68 s, 388 s → 6.1 s).
+  - This is the largest single lever, and it is in the producers' build
+    configuration, not in their algorithms (§8).
+- **cvc5 is cheap, and its proofs are large.**
+  - cvc5 alone takes 0.14 s on chain512 (6,171 steps), 0.33 s on php7 (21,691
+    steps), 0.51 s on diamonds10 (76,054 steps) and 3.35 s on diamonds12
+    (344,392 steps, 26 MB).
+  - The rest of `kairos`'s time is Kairos checking those steps, also
+    interpreted.
+  - At diamonds16 the printed proof is 549 MB (`--dag-thresh=0`, needed for
+    Logos's parser) and takes 80 s just to print. **The diamonds family is
+    exponential in proof size for this route.** Telos, which keeps no proof,
+    is exponential there too, as the 388 s at n=12 shows.
+- **`telos` against `kairos`.** On problems Telos's search handles well
+  (chains, pigeonhole), it is level with or faster than cvc5 + Kairos. Where
+  cvc5's search is much better (diamonds), checking cvc5's proof beats running
+  Telos's search, even though Kairos checks every step.
+- **lean-smt** spends its time in reconstruction: kernel-checkable terms the
+  size of the proof. That costs time and memory, growing faster than linearly
+  on chains (0.85 s → 11.2 s → 37.7 s → 157 s as n doubles), and it is what
+  buys the standard-axioms-only result.
+- **The default limits** stop every route at chain256. For `telos` and `kairos`
+  the recursion depth is used up elaborating terms the size of the goal, not
+  by the producer: with the limit raised, chain256 takes 3.2 s (1.4 s solving,
+  0.8 s tactic, 0.7 s kernel).
+
+## 7. What this does and does not show
+
+**Shows:**
+- Telos is a working, sound-by-construction decision procedure for
+  quantifier-free Boolean + integer goals in Lean, with no external tools.
+- Reflection gives both Hermeneia routes a fixed, small trusted core: one
+  generic theorem plus each producer's own theorem.
+- On these families, the Hermeneia routes are faster at scale and use a third
+  to a fifth of lean-smt's memory at the largest sizes. The price is the
+  compiler (`native_decide`) in the trust base.
+
+**Does not show:**
+- **Breadth.** Four families plus thirteen small goals, all in a small
+  fragment. Nothing on reals, bit-vectors, quantifiers or uninterpreted
+  functions, where lean-smt and cvc5 are strong and the Hermeneia fragment
+  has nothing.
+- **Same solver.** The two cvc5s differ (1.3.2 against 1.4.3.dev), so lean-smt's
+  failures on `lin_solve`/`parity` may be partly its cvc5's proofs.
+- **Compiled speeds.** Every Telos/Kairos number here is interpreted. §6
+  estimates the gap; it was not measured under the pinned commits.
+- **Interactive use.** No measurement of error messages, of partial goals, or
+  of what happens on `sat` beyond failing.
+
+## 8. Next steps
+
+1. **Precompile the producers (proposal to Telos, Kairos and Logos).**
+   - `precompileModules` (or a shipped shared library) would let
+     `native_decide` call compiled code.
+   - On §6's evidence this is a 20–65× gain on the solving and checking, with
+     no change to what is trusted.
+   - A person would carry this. Hermeneia can measure it only once a producer
+     offers it.
+2. **Raise `maxRecDepth` inside the tactics.** The depth is spent on goal-sized
+   terms, and a tactic can raise it locally; this would make chain256/512 pass
+   at default settings.
+3. **Uninterpreted functions** in the fragment (`uf_congr`). Telos and cvc5 both
+   support them; the reifier and `nEval` do not.
+4. **Kernel-only checking.** The trust contrast with lean-smt goes away only if
+   the check reduces in the kernel. That is the open item from
+   [`replay.md`](replay.md) (`__eo_state_is_closed` is stuck in the kernel),
+   and it would trade the speed shown here for the trust lean-smt has.
+5. **The lean-smt failures** on `lin_solve`, `parity` and `mod_atoms` are worth
+   a report upstream, after rechecking with a matched cvc5. Hermeneia does not
+   file it.

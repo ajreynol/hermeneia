@@ -1,5 +1,9 @@
 # R5: the same goals through Telos, cvc5 + Kairos, and lean-smt
 
+> **Superseded by [`docs/comparison.md`](../docs/comparison.md)**, where all
+> three routes are tactics that start from the same Lean goal (`compare.py`).
+> This page is kept for its producer-only timings.
+
 [`docs/replay.md`](../docs/replay.md) step R5. One family of goals, three
 routes into Lean, timed on one machine on 2026-12-05.
 
