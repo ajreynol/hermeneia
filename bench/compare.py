@@ -3,7 +3,7 @@
 
 Every goal is one Lean theorem; the three files for it differ only in the
 tactic. `telos` and `kairos` are Hermeneia's reflective tactics
-(Instances/HermeneiaTelos/Prover.lean, Instances/Kairos/HermeneiaKairos/Prover.lean);
+(Instances/HermeneiaTelos/Prover.lean, Instances/HermeneiaKairos/Prover.lean);
 `smt` is lean-smt's, given every hypothesis by name.
 
 What is timed is the whole `lake lean` of the file (reading the goal, solving,
@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROJ = {
     "telos": (ROOT / "Instances", "import HermeneiaTelos.Prover", "telos"),
-    "kairos": (ROOT / "Instances/Kairos", "import HermeneiaKairos.Prover", "kairos"),
+    "kairos": (ROOT / "Instances", "import HermeneiaKairos.Prover", "kairos"),
     # `Smt.Real` brings Mathlib's reals (and `|x|`); without it real goals do
     # not elaborate. Added 2026-12-05 for C8; earlier smt runs imported `Smt` only.
     "smt": (HERE / "lean-smt", "import Smt\nimport Smt.Real", None),
@@ -241,10 +241,11 @@ def main() -> None:
     base = {}
     for r in routes:
         proj, imp, _ = PROJ[r]
-        (proj / "Bench").mkdir(exist_ok=True)
-        (proj / "Bench/CmpBase.lean").write_text(imp + "\n")
-        run(proj, "Bench/CmpBase.lean", a.timeout)
-        base[r] = min(run(proj, "Bench/CmpBase.lean", a.timeout)["time"] for _ in range(a.repeat))
+        # one directory per route: `telos` and `kairos` share a project
+        (proj / "Bench" / r).mkdir(parents=True, exist_ok=True)
+        (proj / f"Bench/{r}/CmpBase.lean").write_text(imp + "\n")
+        run(proj, f"Bench/{r}/CmpBase.lean", a.timeout)
+        base[r] = min(run(proj, f"Bench/{r}/CmpBase.lean", a.timeout)["time"] for _ in range(a.repeat))
     print("baseline (imports only): " + ", ".join(f"{r} {base[r]:.2f}s" for r in routes), flush=True)
 
     results = []
@@ -254,7 +255,7 @@ def main() -> None:
                    "note": g.note}
             for r in routes:
                 proj = PROJ[r][0]
-                rel = f"Bench/Cmp_{g.name}.lean"
+                rel = f"Bench/{r}/Cmp_{g.name}.lean"
                 (proj / rel).write_text(g.file(r, a.raise_limits))
                 best = run(proj, rel, a.timeout)
                 if best["ok"]:

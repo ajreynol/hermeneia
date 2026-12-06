@@ -15,7 +15,7 @@ needs no external process and no proof certificate. Its soundness rests on
 Telos's own `solve_unsat_correct` (standard axioms) and Hermeneia's `refute`
 (standard axioms), plus one `native_decide`. `kairos` is the same tactic with
 cvc5 + Kairos as the producer
-([`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean)).
+([`HermeneiaKairos/Prover.lean`](../Instances/HermeneiaKairos/Prover.lean)).
 
 On these tests the two Hermeneia tactics prove the same goals as each other.
 As goals grow they are faster than lean-smt:

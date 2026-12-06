@@ -27,8 +27,7 @@ json="bench/pin-$date-$commit.json"
   echo "commit: $commit$([ "$dirty" -gt 0 ] && echo " (with $dirty uncommitted changes)")"
   echo "toolchain: $(cat Instances/lean-toolchain)"
   echo "cvc5: $(cvc5 --version | head -n 1)"
-  for m in Instances/lake-manifest.json Instances/Kairos/lake-manifest.json \
-           bench/lean-smt/lake-manifest.json; do
+  for m in Instances/lake-manifest.json bench/lean-smt/lake-manifest.json; do
     python3 - "$m" <<'EOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -41,7 +40,7 @@ EOF
   echo
   echo "## Builds and test suites"
   echo
-  for t in "Instances HermeneiaTelos.ProverTest" "Instances/Kairos HermeneiaKairos.ProverTest"; do
+  for t in "Instances HermeneiaTelos.ProverTest" "Instances HermeneiaKairos.ProverTest"; do
     set -- $t
     start=$(date +%s)
     if (cd "$1" && lake build "$2" > "$log" 2>&1); then

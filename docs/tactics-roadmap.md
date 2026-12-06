@@ -103,7 +103,7 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
   `correct___eo_is_refutation` composes them. Write down what a chained proof
   term would need.
 - **K2. Smallest replay.** The 1-step `p ∧ ¬p` proof
-  (`Kairos/HermeneiaKairos/p-not-p.cpc`), as a hand-built term with
+  (`HermeneiaKairos/p-not-p.cpc`), as a hand-built term with
   `#print axioms` showing standard axioms only.
 - **K3. A real proof.** The 21-step `between.cpc` (arithmetic rules), timed
   against `kairos` and lean-smt on the same goal.
@@ -498,6 +498,29 @@ decoder and Logos are unchanged.
   limit. A higher limit does not prove `Int/DvdTimeout`: at 1000 and 5000 the
   heartbeat limit stops it after about 95 s.
 
+**C16. One instance project. Done 2026-12-06.**
+- **The merge.** Once Telos and Kairos shared a Logos (C15), the separate
+  Kairos project (`Instances/Kairos/`) had no reason left. `Instances/` now
+  requires `KairosVerification` too, and `HermeneiaKairos/` sits beside
+  `HermeneiaTelos/`. The bridge is compiled once.
+- **One ordering constraint.** Telos's requirement must come after Kairos's in
+  `lakefile.toml`. Lake resolves `Cpc` through the requirement listed last.
+  Telos's manifest names `Cpc` as a clone of Logos, which resolves; Kairos's
+  names it by a path inside Kairos's own checkout, which does not exist here.
+- **Scripts.**
+  - `check-kairos.sh` is now `check-cpc.sh --kairos`.
+  - `pin-check.sh` reads one manifest.
+  - `compare.py` writes each route's files to `Bench/<route>/`, and
+    `run.py` writes Kairos's to `Bench/Kairos/`, since the two tactics now
+    share a project.
+  - `run.py`'s `kairos-full` route called `transfer` with its signature from
+    before `Env` (C6), and failed. It is fixed.
+- **Checked.** Every target builds. Both test suites pass, and every theorem
+  reports standard axioms only. On lean-smt's suite `telos` proves 185 and
+  `kairos` 186, unchanged. In `compare.py` (misc, coverage) the only `telos`
+  and `kairos` failures are the four deliberate non-theorems. `run.py` passes
+  at n = 2 and 4 on every route.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -524,8 +547,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C15:** done (§4). Next: bit-vectors; merging the two instance
-   projects now that they share one Logos.
+3. **C1–C4, C6–C16:** done (§4). Next: bit-vectors.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

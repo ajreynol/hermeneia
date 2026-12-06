@@ -38,7 +38,7 @@ the reach.
 | R0: the real `correct___eo_is_refutation` discharge, first time compiled | `Instances/HermeneiaCpc/Refutation.lean` | one `native_decide`: the checker run (`checked`) |
 | R1: `realCover`; `no_true_model_term`, the seam for one term | `Bridge.lean` | none |
 | R2: **Path T** | `Instances/HermeneiaTelos/Example.lean` | two `native_decide`s: the solver run (`solved`), and Telos's front-end assertion check (`assertions`) |
-| R3: **Path K** | `Instances/Kairos/HermeneiaKairos/Example.lean` | one `native_decide`: parse, compare assumptions, Kairos check, translation check, as one computation (`accepted`) |
+| R3: **Path K** | `Instances/HermeneiaKairos/Example.lean` | one `native_decide`: parse, compare assumptions, Kairos check, translation check, as one computation (`accepted`) |
 
 **Corrections to §§3–5 from building.**
 
@@ -83,7 +83,7 @@ the reach.
   `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` — false over the rationals — is proved
   from Telos and from cvc5 + Kairos with no per-assumption work
   ([`HermeneiaTelos/Arith.lean`](../Instances/HermeneiaTelos/Arith.lean),
-  [`Kairos/HermeneiaKairos/Arith.lean`](../Instances/Kairos/HermeneiaKairos/Arith.lean)).
+  [`HermeneiaKairos/Arith.lean`](../Instances/HermeneiaKairos/Arith.lean)).
 - **R5: measured against lean-smt** ([`bench/`](../bench/README.md)), on a
   family of integer chains up to 256 variables and 3099 cvc5 proof steps.
   Telos solving and Kairos checking inside Lean stay under 2 s throughout. The

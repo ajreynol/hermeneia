@@ -9,7 +9,7 @@ For each n this writes one Lean file per route, elaborates it with
 file with the same imports and nothing else (loading the imports dominates).
 
   Telos   Instances/Bench/TelosChain<n>.lean      `Frontend.solve sc = .ok .unsat` by native_decide
-  Kairos  Instances/Kairos/Bench/KairosChain<n>.lean  cvc5's proof, parsed and checked by Kairos, by native_decide
+  Kairos  Instances/Bench/Kairos/KairosChain<n>.lean  cvc5's proof, parsed and checked by Kairos, by native_decide
   lean-smt bench/lean-smt/Bench/SmtChain<n>.lean  `by smt [...]`
 
 What is timed for Telos and Kairos is the producer step: the one computation
@@ -28,7 +28,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TELOS_PROJ = ROOT / "Instances"
-KAIROS_PROJ = ROOT / "Instances/Kairos"
+KAIROS_PROJ = ROOT / "Instances"
+KB = "Bench/Kairos"  # Kairos's files, beside Telos's in the same project
 SMT_PROJ = HERE / "lean-smt"
 
 CVC5_OPTS = ["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes",
@@ -150,7 +151,7 @@ theorem refutation ({' '.join(xs)} : Int) : ¬ ({goal}) := by
     | _ => 0
   -- nEval's value, stated outright and checked by the kernel (`rfl` reduces the
   -- name lookup `v (idx s)` on each literal name): no simp over the term
-  have hb := transfer unsat (fun _ => false) (fun s => v (idx s)) (b := {B})
+  have hb := transfer unsat (Env.ofConsts (fun _ => false) (fun s => v (idx s))) (b := {B})
     (by rw [toSmt]; rfl)
   simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not, Bool.true_eq_false, or_false] at hb
   omega
@@ -197,24 +198,25 @@ def main() -> None:
     routes = a.routes.split(",")
 
     (TELOS_PROJ / "Bench").mkdir(exist_ok=True)
-    (KAIROS_PROJ / "Bench").mkdir(exist_ok=True)
+    (KAIROS_PROJ / KB).mkdir(parents=True, exist_ok=True)
     (SMT_PROJ / "Bench").mkdir(exist_ok=True)
     (TELOS_PROJ / "Bench/Base.lean").write_text("import TelosFull.Main\n")
-    (KAIROS_PROJ / "Bench/Base.lean").write_text("import KairosVerification.Soundness\n")
-    (KAIROS_PROJ / "Bench/BaseFull.lean").write_text("import HermeneiaCpc.Fragment\nimport KairosVerification.Soundness\n")
+    (KAIROS_PROJ / KB / "Base.lean").write_text("import KairosVerification.Soundness\n")
+    (KAIROS_PROJ / KB / "BaseFull.lean").write_text("import HermeneiaCpc.Fragment\nimport KairosVerification.Soundness\n")
     (SMT_PROJ / "Bench/Base.lean").write_text("import Smt\n")
 
     proj = {"telos": TELOS_PROJ, "kairos": KAIROS_PROJ, "kairos-full": KAIROS_PROJ, "smt": SMT_PROJ}
     base = {}
     for r in routes:
-        b = "Bench/BaseFull.lean" if r == "kairos-full" else "Bench/Base.lean"
+        b = (f"{KB}/BaseFull.lean" if r == "kairos-full" else
+             f"{KB}/Base.lean" if r == "kairos" else "Bench/Base.lean")
         elaborate(proj[r], b, a.timeout)  # warm
         base[r] = min(elaborate(proj[r], b, a.timeout)[0] for _ in range(a.repeat))
 
     print(f"baseline (imports only): " + ", ".join(f"{r} {base[r]:.2f}s" for r in routes))
     print(f"{'n':>3}  {'steps':>5}  " + "  ".join(f"{r:>14}" for r in routes))
     for n in sizes:
-        q = KAIROS_PROJ / "Bench" / f"chain{n}.smt2"
+        q = KAIROS_PROJ / KB / f"chain{n}.smt2"
         q.write_text(smt2(n))
         out = subprocess.run([a.cvc5, *CVC5_OPTS, "--dump-proofs", "--proof-format=cpc", str(q)],
                              capture_output=True, text=True).stdout.splitlines()
@@ -224,12 +226,12 @@ def main() -> None:
             body = body[1:]
         if body and body[-1] == ")":
             body = body[:-1]
-        (KAIROS_PROJ / "Bench" / f"chain{n}.cpc").write_text("\n".join(body) + "\n")
+        (KAIROS_PROJ / KB / f"chain{n}.cpc").write_text("\n".join(body) + "\n")
         steps = sum(1 for l in body if l.startswith("(step"))
 
         files = {"telos": ("Bench/TelosChain%d.lean" % n, telos_file(n)),
-                 "kairos": ("Bench/KairosChain%d.lean" % n, kairos_file(n)),
-                 "kairos-full": ("Bench/KairosFull%d.lean" % n, kairos_full_file(n, "\n".join(body))),
+                 "kairos": (f"{KB}/KairosChain{n}.lean", kairos_file(n)),
+                 "kairos-full": (f"{KB}/KairosFull{n}.lean", kairos_full_file(n, "\n".join(body))),
                  "smt": ("Bench/SmtChain%d.lean" % n, smt_file(n))}
         cells = []
         for r in routes:

@@ -179,12 +179,12 @@ else.
 | Symbol laws for `and`, `not`, Bool literals, `UConst` | `Bridge.lean` | **compiles.** Superseded by `Fragment.lean`'s 18 |
 | A hand-written CPC refutation carried to a Lean proposition, discharged by the real `correct___eo_is_refutation` | [`Refutation.lean`](../Instances/HermeneiaCpc/Refutation.lean) | **compiles** — first time; September's attempt ran out of disk. One `native_decide` (the checker run) |
 | **Path T:** Telos's solver, run inside Lean on `p`, `¬p`, its `unsat` carried to `∀ b, ¬(b = true ∧ (!b) = true)`; Telos's trusted `Node.toEo` checked by unfolding | [`HermeneiaTelos/Example.lean`](../Instances/HermeneiaTelos/Example.lean) | **compiles.** Two `native_decide`s (the solver run; the front end's assertion check) |
-| **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`Kairos/HermeneiaKairos/Example.lean`](../Instances/Kairos/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
-| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](../Instances/HermeneiaTelos/Prover.lean), [`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Goals over `Int`, `Nat`, `Bool`, `if`, division by constants and uninterpreted functions. Compared with lean-smt in [`docs/comparison.md`](comparison.md) |
+| **Path K:** cvc5's proof of the same query, parsed and checked by Kairos inside Lean, carried to the same theorem; the parser checked against explicit assumptions | [`HermeneiaKairos/Example.lean`](../Instances/HermeneiaKairos/Example.lean) | **compiles.** One `native_decide` (parse + Kairos + translation check) |
+| **The `telos` and `kairos` tactics**: read a Lean goal, refute it with Telos inside Lean or with cvc5 checked by Kairos, close it by reflection through one generic theorem | [`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean), [`HermeneiaTelos/Prover.lean`](../Instances/HermeneiaTelos/Prover.lean), [`HermeneiaKairos/Prover.lean`](../Instances/HermeneiaKairos/Prover.lean) | **compiles.** `refute`, `refuteT`, `refuteK`: standard axioms; each proved goal adds one `native_decide`. Goals over `Int`, `Nat`, `Bool`, `if`, division by constants and uninterpreted functions. Compared with lean-smt in [`docs/comparison.md`](comparison.md) |
 | **The fragment, once:** a model for every Boolean/integer assignment, a native evaluator `nEval` sound against Logos's evaluation, and `transfer` from any producer's conclusion | [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms. 23 of 149 `SmtTerm` constructors today (18 at first: Booleans, integer arithmetic and order, equality, `ite`) |
 | **Uninterpreted functions**: a model for every assignment of function symbols, any arity; first in a separate `Functions.lean` (`nEvalF`, `transferF`), merged into `nEval` and `transfer` in C6 | [`Fragment.lean`](../Instances/HermeneiaCpc/Fragment.lean) | **compiles.** Standard axioms |
 | A wildcard-free classifier of all 149 constructors, generated; never calls supported what `nEval` refuses | [`Coverage.lean`](../Instances/HermeneiaCpc/Coverage.lean), `coverage_sound` | **compiles.** `propext` only |
-| `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](../Instances/HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](../Instances/Kairos/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
+| `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` from Telos and from cvc5 + Kairos, by `transfer` alone | [`HermeneiaTelos/Arith.lean`](../Instances/HermeneiaTelos/Arith.lean), [`HermeneiaKairos/Arith.lean`](../Instances/HermeneiaKairos/Arith.lean) | **compiles.** That path's `native_decide`s only |
 
 ### What is measured but not proved
 
@@ -289,7 +289,7 @@ lake build
 ```
 
 The instances require Logos, Mathlib, Telos and Kairos by commit, so they are
-separate Lake projects with their own scripts:
+a separate Lake project, `Instances/`, with its own scripts:
 
 ```bash
 Instances/check-cpc.sh            # bridge + conditional example
@@ -297,7 +297,7 @@ Instances/check-cpc.sh --full     # also the real discharge
 Instances/check-cpc.sh --telos    # also the Telos path
 Instances/check-kairos.sh         # the Kairos path
 bench/compare.py                  # telos vs kairos vs lean-smt (docs/comparison.md)
-bench/run.py                      # R5's benchmark (needs both instance projects built, and cvc5)
+bench/run.py                      # R5's benchmark (needs HermeneiaTelos and HermeneiaKairos built, and cvc5)
 scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 ```
 

@@ -22,7 +22,7 @@
 #
 #   ./fetch-logos-build.sh          fetch and unpack it
 #   ./fetch-logos-build.sh --check  only say whether it is published
-#   ./fetch-logos-build.sh --dir Kairos   for the Kairos-pinned project
+#   ./fetch-logos-build.sh --dir PROJECT  for another Lake project
 #
 # Run `lake update` (or `lake exe cache get`) here first.
 

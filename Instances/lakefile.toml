@@ -16,8 +16,9 @@ git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
 # Logos's verification package: the SMT-LIB semantics (with `Real` as
-# Mathlib's ℝ) and its proofs. The commit Telos pins, so that the Telos path
-# (docs/replay.md, R2) shares this Logos.
+# Mathlib's ℝ) and its proofs. Telos and Kairos are pinned only at revisions
+# whose Logos is this commit, so both routes rest on one semantics and one
+# project holds them both.
 [[require]]
 name = "LogosVerification"
 git = "https://github.com/cvc5/logos"
@@ -37,6 +38,18 @@ moreLeanArgs = ["-DwarningAsError=true"]
 name = "HermeneiaCpcFull"
 roots = ["HermeneiaCpc.Refutation"]
 
+# Kairos's verification package (`correct___kairos_check` and friends, in
+# KairosVerification.Soundness), for the Kairos path (docs/replay.md, R3). It
+# pins the same Logos commit. Building it peaks at about 20 GB of memory.
+[[require]]
+name = "KairosVerification"
+git = "https://github.com/ajreynol/kairos"
+rev = "f129cb1f941928ee9a73122de262ddc2e7eda607"
+subDir = "verification"
+
+# Lake resolves a package first through the requirement listed last: Telos's
+# brings `Cpc` as a clone of Logos, and must stay below Kairos's, whose manifest
+# names `Cpc` by a path inside its own checkout.
 # Telos's verification package (the solver, and `Telos.solve_unsat_correct`),
 # for the Telos path (docs/replay.md, R2). It pins the same Logos commit.
 [[require]]
@@ -49,3 +62,8 @@ subDir = "verification"
 [[lean_lib]]
 name = "HermeneiaTelos"
 roots = ["HermeneiaTelos.Example", "HermeneiaTelos.Arith", "HermeneiaTelos.Prover", "HermeneiaTelos.ProverTest"]
+
+# The Kairos path: not a default target, it imports Kairos's verification.
+[[lean_lib]]
+name = "HermeneiaKairos"
+roots = ["HermeneiaKairos.Example", "HermeneiaKairos.Arith", "HermeneiaKairos.Prover", "HermeneiaKairos.ProverTest"]

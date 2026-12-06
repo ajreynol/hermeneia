@@ -50,7 +50,7 @@ installed.
 
 ## `kairos`: cvc5 as a subprocess, CPC as text
 
-[`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean).
+[`HermeneiaKairos/Prover.lean`](../Instances/HermeneiaKairos/Prover.lean).
 
 - **The query.** `smtT` prints the `BForm`s as an SMT-LIB query with
   declarations (`p{i}`, `x{i}`, `r{i}`, `u{i}`, and `f{j}` with

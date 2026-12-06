@@ -24,7 +24,7 @@ Mathlib, which they import, defines the same notation, and the two clash
 ("Ambiguous term"). With `file-regex`, only the matching test files are run.
 
 Run from the repository root. Copies are written to
-`Instances/HermeneiaTelos/LS/` or `Instances/Kairos/HermeneiaKairos/LS/` and
+`Instances/HermeneiaTelos/LS/` or `Instances/HermeneiaKairos/LS/` and
 removed afterwards.
 """
 
@@ -43,7 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = {
     "telos": (ROOT / "Instances", "HermeneiaTelos/LS", "import HermeneiaTelos.Prover"),
-    "kairos": (ROOT / "Instances/Kairos", "HermeneiaKairos/LS", "import HermeneiaKairos.Prover"),
+    "kairos": (ROOT / "Instances", "HermeneiaKairos/LS", "import HermeneiaKairos.Prover"),
     # lean-smt itself, on the same call sites: the calls are left as they are
     "smt": (ROOT / "bench/lean-smt", "Bench/LS", None),
 }

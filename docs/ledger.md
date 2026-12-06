@@ -83,17 +83,16 @@ status now refers to these, not to the September baseline above.
 | tree | revision |
 | --- | --- |
 | Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
-| Logos, `Instances/` and `Instances/Kairos/` (one commit) | `c88e4c2d16e9e5da9c5a234552a259092a669219` (from 2026-12-06; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
+| Logos, `Instances/` | `c88e4c2d16e9e5da9c5a234552a259092a669219` (from 2026-12-06; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
 | Telos, `Instances/` | `24ef7bf7fe9fb9afa47da348655de2734d2a2062` (from 2026-12-06; before, `11f2d74`) |
-| Kairos, `Instances/Kairos/` (package `KairosVerification`, `verification/`) | `f129cb1f941928ee9a73122de262ddc2e7eda607` (from 2026-12-06; before, `e98c461`, package `KairosSoundness`, `soundness/`) |
+| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `f129cb1f941928ee9a73122de262ddc2e7eda607` (from 2026-12-06; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
 | cvc5 that produced `p-not-p.cpc`, and that `kairos` runs | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
 
 Rebuilt 2026-12-06 at the new pins; these are the revisions in
-`Instances/lake-manifest.json`, `Instances/Kairos/lake-manifest.json` and
-`bench/lean-smt/lake-manifest.json`.
+`Instances/lake-manifest.json` and `bench/lean-smt/lake-manifest.json`.
 
 What was read to write [`replay.md`](replay.md) is in its §7.
 

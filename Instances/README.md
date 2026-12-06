@@ -9,17 +9,19 @@ Logos matches Lean, only a family of contracts and a proof per configuration.
 
 ## What is here
 
-Two Lake projects, because the two producers of
-[`docs/replay.md`](../docs/replay.md) pin different Logos commits and one Lake
-project resolves one Logos. They compile **the same bridge source**:
-`HermeneiaCpc/Bridge.lean`, `Fragment.lean`, `Reflect.lean`
-and `Reify.lean`. After moving a
-Logos pin, run `scripts/gen-coverage.py --check` against it.
+One Lake project, pinned to Logos `c88e4c2`, Telos `24ef7bf` and Kairos
+`f129cb1`. One Lake project resolves one Logos, so Telos and Kairos are
+pinned only at revisions whose Logos is the same commit; both producers of
+[`docs/replay.md`](../docs/replay.md) then rest on one semantics and one
+bridge. (Until 2026-12-06 their Logos pins differed, and Kairos had a
+project of its own under `Kairos/`.) After moving a Logos pin, run
+`scripts/gen-coverage.py --check` against it.
 
-| project | pins | targets |
-| --- | --- | --- |
-| `Instances/` (this directory) | Logos `c88e4c2`, Telos `24ef7bf` | `HermeneiaCpc` (default), `HermeneiaCpcFull`, `HermeneiaTelos` |
-| [`Instances/Kairos/`](Kairos) | Logos `c88e4c2`, Kairos `f129cb1` | `HermeneiaKairos`; it compiles `Bridge`, `Coverage`, `Fragment`, `Reflect` and `Reify` from `../HermeneiaCpc/` |
+Targets: `HermeneiaCpc` (the default), `HermeneiaCpcFull`, `HermeneiaTelos`
+and `HermeneiaKairos`. `HermeneiaKairos` builds Kairos's verification, which
+peaks at about 20 GB of memory. In `lakefile.toml`, Telos's requirement must
+stay below Kairos's: Lake resolves `Cpc` through the requirement listed last,
+and Kairos's manifest names `Cpc` by a path inside its own checkout.
 
 | file | target | what it is |
 | --- | --- | --- |
@@ -31,19 +33,19 @@ Logos pin, run `scripts/gen-coverage.py --check` against it.
 | [`HermeneiaCpc/Example.lean`](HermeneiaCpc/Example.lean) | `HermeneiaCpc` | a hand-written CPC refutation carried to a Lean proposition, *conditional on* Logos's conclusion |
 | [`HermeneiaCpc/Refutation.lean`](HermeneiaCpc/Refutation.lean) | `HermeneiaCpcFull` | discharges that condition with the real `correct___eo_is_refutation` |
 | [`HermeneiaTelos/Example.lean`](HermeneiaTelos/Example.lean) | `HermeneiaTelos` | **Path T**: Telos's solver run inside Lean on `p`, `¬p` built as nodes; its `unsat` carried into Lean, with Telos's trusted translation checked |
-| [`Kairos/HermeneiaKairos/Example.lean`](Kairos/HermeneiaKairos/Example.lean) | `HermeneiaKairos` | **Path K**: a cvc5 proof of the same query, checked by Kairos inside Lean, carried into Lean by the same bridge |
-| [`HermeneiaTelos/Arith.lean`](HermeneiaTelos/Arith.lean), [`Kairos/HermeneiaKairos/Arith.lean`](Kairos/HermeneiaKairos/Arith.lean) | `HermeneiaTelos`, `HermeneiaKairos` | `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` on each path, by `Fragment.transfer` |
+| [`HermeneiaKairos/Example.lean`](HermeneiaKairos/Example.lean) | `HermeneiaKairos` | **Path K**: a cvc5 proof of the same query, checked by Kairos inside Lean, carried into Lean by the same bridge |
+| [`HermeneiaTelos/Arith.lean`](HermeneiaTelos/Arith.lean), [`HermeneiaKairos/Arith.lean`](HermeneiaKairos/Arith.lean) | `HermeneiaTelos`, `HermeneiaKairos` | `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` on each path, by `Fragment.transfer` |
 | [`HermeneiaTelos/Prover.lean`](HermeneiaTelos/Prover.lean) | `HermeneiaTelos` | **the `telos` tactic**: Telos's solver run inside Lean on the goal; `refuteT` |
-| [`Kairos/HermeneiaKairos/Prover.lean`](Kairos/HermeneiaKairos/Prover.lean) | `HermeneiaKairos` | **the `kairos` tactic**: cvc5 run at elaboration, its proof checked by Kairos inside Lean; `refuteK` |
-| `HermeneiaTelos/ProverTest.lean`, `Kairos/HermeneiaKairos/ProverTest.lean` | both | the same 30 goals through each tactic: the first four, then `Nat`, division, `if`, `Bool`, uninterpreted functions |
+| [`HermeneiaKairos/Prover.lean`](HermeneiaKairos/Prover.lean) | `HermeneiaKairos` | **the `kairos` tactic**: cvc5 run at elaboration, its proof checked by Kairos inside Lean; `refuteK` |
+| `HermeneiaTelos/ProverTest.lean`, `HermeneiaKairos/ProverTest.lean` | both | the same 30 goals through each tactic: the first four, then `Nat`, division, `if`, `Bool`, uninterpreted functions |
 
 ## Why these are outside the package
 
 Hermeneia's default build has no external Lake dependencies, and Hermeneia is
 [an island](../docs/background.md#an-island): it writes only inside this repository
 and appears on no other project's build path. The instances require Logos,
-Mathlib, Telos and Kairos by git commit, so they are separate Lake projects;
-everything they fetch and build is under their own `.lake/`. `lake build` in
+Mathlib, Telos and Kairos by git commit, so they are a separate Lake project;
+everything it fetches and builds is under its own `.lake/`. `lake build` in
 the package still builds only the contract library and its synthetic checks.
 
 Nothing here is imported by the package, and deleting this directory changes
