@@ -521,6 +521,40 @@ decoder and Logos are unchanged.
   and `kairos` failures are the four deliberate non-theorems. `run.py` passes
   at n = 2 and 4 on every route.
 
+**C17. Bit-vectors. Done 2026-12-06.**
+- **The fragment.** `Srt.bv w` (carrier `BitVec w`) and 23 more `SmtTerm`
+  constructors (46 of 149 in all): literals, `bvnot`, `bvneg`, `bvand`,
+  `bvor`, `bvxor`, `bvadd`, `bvsub`, `bvmul`, `bvudiv`, `bvurem`, `bvshl`,
+  `bvlshr`, the unsigned comparisons, `bvuaddo`, `bvnego`, `concat`, `extract`,
+  `zero_extend` and `sign_extend`. Each evaluator arm returns Logos's own
+  integer expression, reduced mod `2^w` (`bvOf`), so one lemma proves them
+  all sound.
+- **The goal side.** The reader reads `BitVec w` at a numeral width, with Lean's
+  operations: numerals (`k#w`, `(k : BitVec w)`, a cast `Nat` numeral), `+`,
+  `-`, `*`, `%`, `&&&`, `|||`, `^^^`, `~~~`, unary `-`, `<<<` and `>>>` (by a
+  bit-vector or a numeral amount), `++`, `extractLsb`, `setWidth`/`zeroExtend`,
+  `=`, `<`, `≤`, `>`, `≥`; atoms, function symbols and binders of bit-vector
+  sort. Lemmas in `Reflect.lean` prove that Logos's integer expression for each
+  operator is the Lean operation. Lean's `x / 0 = 0` differs from SMT's
+  all-ones, so `/` is left an atom. `concat` and `extract` carry their result
+  width as a field with its equation: computed indices (`.bv (w + v)`) defeat
+  the derived `Countable` instance.
+- **The producers.** Telos and cvc5 both take the queries as they are.
+- **Checked.** 18 new tests for `telos` and 19 for `kairos` (134 each, both
+  pass); `refute`, `refuteT` and `refuteK` report standard axioms only. Telos
+  answers `unknown` on the quantified test (`∀ x : BitVec 4, x &&& 1#4 = 0#4`),
+  which `kairos` proves.
+- **Measured** on lean-smt's suite
+  ([`sites-2026-12-06-c17.json`](../probes/lean-smt-demand/sites-2026-12-06-c17.json)):
+  `kairos` **209**, `telos` **208** (from 186/185), lean-smt 217. No site was
+  lost. All 23 gains are in `BitVec/`: of its 37 recorded sites the tactics
+  prove 29 and lean-smt 24, and 7 that the tactics prove lean-smt does not.
+  Left in `BitVec/`: `signExtend` on the goal side, rotations, the overflow
+  predicates (`uaddOverflow`, `negOverflow`) and lean-smt's own `smtUDiv`;
+  lean-smt proves two of them (`negOverflow`, and `smtRedor`, which does not
+  exist outside lean-smt). Left elsewhere, unchanged: `Auto.lean` 5,
+  `Int/Binders` 3, `Nat/Max` 2, `Rat/linarith` 2, `EUF/Issue126` 1.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -533,7 +567,7 @@ The plan, as written before measuring:
 | --- | --- | --- | --- |
 | datatypes | yes | yes | parametric datatypes: Logos refuses them |
 | arrays | yes | yes | almost-constant maps: only such Lean functions realise |
-| bit-vectors | no solver | yes | Lean's `bv_decide` already gives a kernel-checked route |
+| bit-vectors | yes | yes | done (C17); signed operations, rotations and overflow predicates left |
 | strings | partial | yes | out-of-range operations need explicit side conditions |
 | quantifiers | yes | yes | done (C12); a universal over a user sort only at positive polarity |
 
@@ -547,7 +581,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C16:** done (§4). Next: bit-vectors.
+3. **C1–C4, C6–C17:** done (§4).
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

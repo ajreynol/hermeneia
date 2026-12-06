@@ -113,6 +113,13 @@ goal's types, cvc5's time limit;
 `telos` **185**, none lost. Gained on both: `Examples/Demo` 3, `EUF/Example` 2,
 `Auto.lean` 4.
 
+**After C17** (bit-vectors;
+[`sites-2026-12-06-c17.json`](sites-2026-12-06-c17.json)): `kairos` **209**,
+`telos` **208**, none lost. All 23 gains are in `BitVec/` (37 recorded sites:
+the tactics prove 29, lean-smt 24; 7 only the tactics). Of the 15 sites lean-smt
+proves and `kairos` does not, 2 are bit-vectors: `negOverflow`, and
+`smtRedor`, lean-smt's own definition.
+
 The transplant now runs files in parallel (`--jobs`, default 2), with a
 180 s timeout per file run (`--timeout`), and caches each file's reachability
 probe. A full run of both tactics went from 70–90 minutes to 9.5 minutes.

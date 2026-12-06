@@ -22,6 +22,19 @@ def tyOf : GS → TypeNode
   | .num .int => .integer
   | .num .real => .real
   | .usort j => .sort j
+  | .bv w => .bitVector w
+
+/-- A bit-vector operator, as a Telos kind. -/
+def bvKind : BvOp → Kind
+  | .and => .BITVECTOR_AND
+  | .or => .BITVECTOR_OR
+  | .xor => .BITVECTOR_XOR
+  | .add => .BITVECTOR_ADD
+  | .sub => .BITVECTOR_SUB
+  | .mul => .BITVECTOR_MULT
+  | .urem => .BITVECTOR_UREM
+  | .shl => .BITVECTOR_SHL
+  | .lshr => .BITVECTOR_LSHR
 
 /-- The Telos type of a function with these arguments and range `r`. -/
 def fnType : Args → TypeNode → TypeNode
@@ -59,6 +72,17 @@ def nodeT (d : Nat) : {s : GS} → Tm s → Node
   | _, .toReal a => Node.mkNode .TO_REAL #[nodeT d a]
   | _, .app f s args =>
     Node.applyUF (Node.mkVar s!"f{f}" (fnType args (tyOf s))) (nodeArgs d args).toArray
+  | _, .atom (.bv w) i => Node.mkVar s!"v{i}" (.bitVector w)
+  | _, .bvlit w k => .const (.bitVector w k)
+  | _, .bveq _ a b => Node.mkNode .EQUAL #[nodeT d a, nodeT d b]
+  | _, .bvult _ a b => Node.mkNode .BITVECTOR_ULT #[nodeT d a, nodeT d b]
+  | _, .bvule _ a b => Node.mkNode .BITVECTOR_ULE #[nodeT d a, nodeT d b]
+  | _, .bvnot _ a => Node.mkNode .BITVECTOR_NOT #[nodeT d a]
+  | _, .bvneg _ a => Node.mkNode .BITVECTOR_NEG #[nodeT d a]
+  | _, .bvop op _ a b => Node.mkNode (bvKind op) #[nodeT d a, nodeT d b]
+  | _, .concat _ _ _ _ a b => Node.mkNode .BITVECTOR_CONCAT #[nodeT d a, nodeT d b]
+  | _, .extract _ hi lo _ _ a => Node.mkIndexedNode .BITVECTOR_EXTRACT #[hi, lo] #[nodeT d a]
+  | _, .zext w v a => Node.mkIndexedNode .BITVECTOR_ZERO_EXTEND #[(v - w : Nat)] #[nodeT d a]
 
 def nodeArgs (d : Nat) : Args → List Node
   | .nil => []

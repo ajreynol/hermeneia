@@ -7,7 +7,7 @@ import Cpc.SmtSyntax
 
 One arm per constructor and **no wildcard**: if Logos adds a constructor, this
 match is no longer exhaustive and the instance stops compiling, rather than the
-new constructor passing unnoticed. 149 constructors, 23
+new constructor passing unnoticed. 149 constructors, 46
 supported.
 -/
 
@@ -26,7 +26,7 @@ def coverage : SmtTerm → Coverage
   | .Numeral .. => .supported
   | .Rational .. => .supported
   | .String .. => .unsupported "no law yet"
-  | .Binary .. => .unsupported "no law yet"
+  | .Binary .. => .supported
   | .Apply .. => .supported
   | .Var .. => .supported
   | .DtCons .. => .unsupported "no law yet"
@@ -64,43 +64,43 @@ def coverage : SmtTerm → Coverage
   | .select .. => .unsupported "no law yet"
   | .store .. => .unsupported "no law yet"
   | .map_diff .. => .unsupported "no law yet"
-  | .concat .. => .unsupported "no law yet"
-  | .extract .. => .unsupported "no law yet"
+  | .concat .. => .supported
+  | .extract .. => .supported
   | .repeat .. => .unsupported "no law yet"
-  | .bvnot .. => .unsupported "no law yet"
-  | .bvand .. => .unsupported "no law yet"
-  | .bvor .. => .unsupported "no law yet"
+  | .bvnot .. => .supported
+  | .bvand .. => .supported
+  | .bvor .. => .supported
   | .bvnand .. => .unsupported "no law yet"
   | .bvnor .. => .unsupported "no law yet"
-  | .bvxor .. => .unsupported "no law yet"
+  | .bvxor .. => .supported
   | .bvxnor .. => .unsupported "no law yet"
   | .bvcomp .. => .unsupported "no law yet"
-  | .bvneg .. => .unsupported "no law yet"
-  | .bvadd .. => .unsupported "no law yet"
-  | .bvmul .. => .unsupported "no law yet"
-  | .bvudiv .. => .unsupported "no law yet"
-  | .bvurem .. => .unsupported "no law yet"
-  | .bvsub .. => .unsupported "no law yet"
+  | .bvneg .. => .supported
+  | .bvadd .. => .supported
+  | .bvmul .. => .supported
+  | .bvudiv .. => .supported
+  | .bvurem .. => .supported
+  | .bvsub .. => .supported
   | .bvsdiv .. => .unsupported "no law yet"
   | .bvsrem .. => .unsupported "no law yet"
   | .bvsmod .. => .unsupported "no law yet"
-  | .bvult .. => .unsupported "no law yet"
-  | .bvule .. => .unsupported "no law yet"
-  | .bvugt .. => .unsupported "no law yet"
-  | .bvuge .. => .unsupported "no law yet"
+  | .bvult .. => .supported
+  | .bvule .. => .supported
+  | .bvugt .. => .supported
+  | .bvuge .. => .supported
   | .bvslt .. => .unsupported "no law yet"
   | .bvsle .. => .unsupported "no law yet"
   | .bvsgt .. => .unsupported "no law yet"
   | .bvsge .. => .unsupported "no law yet"
-  | .bvshl .. => .unsupported "no law yet"
-  | .bvlshr .. => .unsupported "no law yet"
+  | .bvshl .. => .supported
+  | .bvlshr .. => .supported
   | .bvashr .. => .unsupported "no law yet"
-  | .zero_extend .. => .unsupported "no law yet"
-  | .sign_extend .. => .unsupported "no law yet"
+  | .zero_extend .. => .supported
+  | .sign_extend .. => .supported
   | .rotate_left .. => .unsupported "no law yet"
   | .rotate_right .. => .unsupported "no law yet"
-  | .bvuaddo .. => .unsupported "no law yet"
-  | .bvnego .. => .unsupported "no law yet"
+  | .bvuaddo .. => .supported
+  | .bvnego .. => .supported
   | .bvsaddo .. => .unsupported "no law yet"
   | .bvumulo .. => .unsupported "no law yet"
   | .bvsmulo .. => .unsupported "no law yet"

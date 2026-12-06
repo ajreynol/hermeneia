@@ -31,6 +31,11 @@ SUPPORTED = {
     "Rational", "to_real",
     # quantifiers: Logos writes `∀` as `¬∃¬`, so `exists` and bound variables
     "Var", "exists",
+    # bit-vectors (C17): literals, the bitwise and arithmetic operators, unsigned
+    # comparison, shifts, concatenation, extraction and extension
+    "Binary", "bvnot", "bvneg", "bvand", "bvor", "bvxor", "bvadd", "bvsub", "bvmul",
+    "bvudiv", "bvurem", "bvshl", "bvlshr", "bvult", "bvugt", "bvule", "bvuge",
+    "bvuaddo", "bvnego", "concat", "extract", "zero_extend", "sign_extend",
 }
 
 # Why a constructor a reader might expect is excluded.

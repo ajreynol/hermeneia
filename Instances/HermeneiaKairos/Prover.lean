@@ -56,6 +56,11 @@ def sortOf : GS → String
   | .num .int => "Int"
   | .num .real => "Real"
   | .usort j => s!"U{j}"
+  | .bv w => s!"(_ BitVec {w})"
+
+def bvName : BvOp → String
+  | .and => "bvand" | .or => "bvor" | .xor => "bvxor" | .add => "bvadd" | .sub => "bvsub"
+  | .mul => "bvmul" | .urem => "bvurem" | .shl => "bvshl" | .lshr => "bvlshr"
 
 mutual
 /-- A goal term in SMT-LIB, under `d` binders: binder `k` (outermost `0`)
@@ -86,6 +91,17 @@ def smtT (d : Nat) : {s : GS} → Tm s → String
   | _, .neg _ a => s!"(- {smtT d a})"
   | _, .toReal a => s!"(to_real {smtT d a})"
   | _, .app f _ args => s!"(f{f}{smtArgs d args})"
+  | _, .atom (.bv _) i => s!"v{i}"
+  | _, .bvlit w k => s!"(_ bv{k} {w})"
+  | _, .bveq _ a b => s!"(= {smtT d a} {smtT d b})"
+  | _, .bvult _ a b => s!"(bvult {smtT d a} {smtT d b})"
+  | _, .bvule _ a b => s!"(bvule {smtT d a} {smtT d b})"
+  | _, .bvnot _ a => s!"(bvnot {smtT d a})"
+  | _, .bvneg _ a => s!"(bvneg {smtT d a})"
+  | _, .bvop op _ a b => s!"({bvName op} {smtT d a} {smtT d b})"
+  | _, .concat _ _ _ _ a b => s!"(concat {smtT d a} {smtT d b})"
+  | _, .extract _ hi lo _ _ a => s!"((_ extract {hi} {lo}) {smtT d a})"
+  | _, .zext w v a => s!"((_ zero_extend {v - w}) {smtT d a})"
 
 def smtArgs (d : Nat) : Args → String
   | .nil => ""
@@ -114,7 +130,7 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
   let sdecls := (List.range nsorts).map fun j => s!"(declare-sort U{j} 0)"
   let decls := (List.range sorts.size).map fun i =>
     let pre := match sorts[i]! with
-      | .prop => "p" | .num .int => "x" | .num .real => "r" | .usort _ => "u"
+      | .prop => "p" | .num .int => "x" | .num .real => "r" | .usort _ => "u" | .bv _ => "v"
     s!"(declare-const {pre}{i} {sortOf sorts[i]!})"
   let fdecls := (List.range funArgs.size).map fun j =>
     let dom := funArgs[j]!.toList.map fun k => sortOf k.gs

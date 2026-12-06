@@ -196,3 +196,26 @@ error: telos: Telos ran out of resources (limit 200: options `telos.rlimit`, or 
 -/
 #guard_msgs in
 example {U : Type} (f g : U → U) (h : ∀ x, f (g x) = g (f x)) (a : U) : f a = g a := by telos
+
+/-! ## C17: bit-vectors (`BitVec w`, numeral width) -/
+
+example (x y : BitVec 8) (h : x = y) : x + 1 = y + 1 := by telos
+example (x : BitVec 8) : x &&& x = x := by telos
+example (x : BitVec 8) : x ||| 0 = x := by telos
+example (x : BitVec 8) : x ^^^ x = 0 := by telos
+example (x : BitVec 8) : ~~~(~~~x) = x := by telos
+example (x : BitVec 8) : -x + x = 0 := by telos
+example (x : BitVec 8) : x * 2 = x <<< 1 := by telos
+example (x : BitVec 8) : x >>> 8 = 0 := by telos
+-- a shift by a bit-vector numeral of another width
+example (x y : BitVec 2) : x ++ y = (x.zeroExtend 4 <<< 2#2) ||| y.zeroExtend 4 := by telos
+example (x : BitVec 8) : x % 0 = x := by telos
+-- numerals past `2 ^ w`, and a `Nat` numeral cast, as `BitVec.ofNat` reads them
+example (x : BitVec 8) : x + 300#8 = x + 44 := by telos
+example (x : BitVec 8) : x + ((300 : Nat) : BitVec 8) = x + 44 := by telos
+example (x : BitVec 8) (h : x < 3#8) : x ≤ 2#8 := by telos
+example (x y : BitVec 8) (h : x > y) : y ≠ x := by telos
+example (x y : BitVec 4) : (x ++ y).extractLsb 3 0 = y := by telos
+example (x : BitVec 4) : (x.setWidth 8).extractLsb 7 4 = 0#4 := by telos
+example (f : BitVec 8 → BitVec 8) (x y : BitVec 8) (h : x - y = 0) : f x = f y := by telos
+example (f : BitVec 8 → Int) (x : BitVec 8) (h : f x > 0) (h2 : f (x + 0) < 1) : False := by telos

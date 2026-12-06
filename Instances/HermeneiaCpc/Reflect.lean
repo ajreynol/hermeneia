@@ -29,6 +29,14 @@ constructor and one case per operation. Uninterpreted sorts are any types of
 one universe `Sort u`; every carrier is lifted into `Type u` (`ULift`, `Box`),
 and the lifts reduce away in a hypothesis's reading.
 
+**Bit-vectors.** `GS.bv w` is `BitVec w`, for a numeral width. The goal side
+reads Lean's own operations (`+`, `&&&`, `<<<`, `++`, `extractLsb`,
+`setWidth`, `<`, …); the lemmas of the section "Bit-vectors" prove that
+Logos's integer expression for each SMT operator is that operation. `concat`
+and `extract` carry their result width as a field with its equation, so that
+every index of `Tm` is a variable or a constructor (deriving `Countable` needs
+it); the reader passes `rfl`.
+
 **Function symbols** of any arity, with arguments and result of any goal sort.
 On the solver side a function keeps the producer's name; on the goal side
 function `f` is written under `nm f`, the name the producer gives it, and the
@@ -87,7 +95,28 @@ inductive GS where
   | prop
   | num (n : NS)
   | usort (j : Nat)
+  /-- Bit-vectors of width `w`: Lean's `BitVec w`. -/
+  | bv (w : Nat)
 deriving DecidableEq, Repr, Inhabited, Countable
+
+/-- Bit-vector operators with two operands of one width, written as Lean
+writes them. -/
+inductive BvOp where
+  | and | or | xor | add | sub | mul | urem | shl | lshr
+deriving DecidableEq, Repr, Inhabited, Countable
+
+/-- An operator's meaning: Lean's own operation, so that a hypothesis's reading
+is the hypothesis. -/
+def BvOp.denote {w : Nat} : BvOp → BitVec w → BitVec w → BitVec w
+  | .and, a, b => a &&& b
+  | .or, a, b => a ||| b
+  | .xor, a, b => a ^^^ b
+  | .add, a, b => a + b
+  | .sub, a, b => a - b
+  | .mul, a, b => a * b
+  | .urem, a, b => a % b
+  | .shl, a, b => a <<< b
+  | .lshr, a, b => a >>> b
 
 /-- A value of an uninterpreted sort's type `α`, in `Type u` whatever the
 universe of `α` (`Sort u`): so that every sort's carrier lives in one universe. -/
@@ -105,11 +134,13 @@ abbrev GS.carrier (U : Nat → Sort u) : GS → Type u
   | .prop => ULift Prop
   | .num n => ULift n.carrier
   | .usort j => Box (U j)
+  | .bv w => ULift (BitVec w)
 
 def GS.srt : GS → Srt
   | .prop => .bool
   | .num n => n.srt
   | .usort j => .usort j
+  | .bv w => .bv w
 
 /-- A function argument on the goal side. -/
 inductive GVal (U : Nat → Sort u) : Type u where
@@ -117,6 +148,7 @@ inductive GVal (U : Nat → Sort u) : Type u where
   | int (z : Int)
   | real (r : ℝ)
   | u (j : Nat) (x : Box (U j))
+  | bv (w : Nat) (x : BitVec w)
 
 instance {U : Nat → Sort u} : Inhabited (GVal U) := ⟨.int 0⟩
 
@@ -139,11 +171,17 @@ def GVal.toU (j : Nat) (d : Box (U j)) : GVal U → Box (U j)
   | .u k x => if h : k = j then h ▸ x else d
   | _ => d
 
+/-- A bit-vector of width `w`, or `0`. -/
+def GVal.toBv (w : Nat) : GVal U → BitVec w
+  | .bv k x => if h : k = w then h ▸ x else 0
+  | _ => 0
+
 def GVal.of : (s : GS) → s.carrier U → GVal U
   | .prop, p => .prop p.down
   | .num .int, z => .int z.down
   | .num .real, r => .real r.down
   | .usort j, x => .u j x
+  | .bv w, x => .bv w x.down
 
 /-- A value at sort `s`, or that sort's default (`d j` at sort `usort j`). -/
 def GVal.as (d : (j : Nat) → Box (U j)) : (s : GS) → GVal U → s.carrier U
@@ -151,6 +189,7 @@ def GVal.as (d : (j : Nat) → Box (U j)) : (s : GS) → GVal U → s.carrier U
   | .num .int, g => ⟨g.toInt⟩
   | .num .real, g => ⟨g.toReal⟩
   | .usort j, g => g.toU j (d j)
+  | .bv w, g => ⟨g.toBv w⟩
 
 @[simp] theorem GVal.as_of (d : (j : Nat) → Box (U j)) (s : GS) (x : s.carrier U) :
     GVal.as d s (GVal.of s x) = x := by
@@ -158,6 +197,7 @@ def GVal.as (d : (j : Nat) → Box (U j)) : (s : GS) → GVal U → s.carrier U
   | prop => rfl
   | num n => cases n <;> rfl
   | usort j => simp [GVal.as, GVal.of, GVal.toU]
+  | bv w => simp [GVal.as, GVal.of, GVal.toBv]
 
 def GS.isU : GS → Bool
   | .usort _ => true
@@ -193,6 +233,22 @@ inductive Tm : GS → Type where
   | toReal (a : Tm (.num .int)) : Tm (.num .real)
   /-- Function symbol `f`, with result sort `s`. -/
   | app (f : Nat) (s : GS) (args : Args) : Tm s
+  /-- `BitVec.ofNat w k`, `k < 2 ^ w`: Lean's `k#w`. -/
+  | bvlit (w k : Nat) : Tm (.bv w)
+  | bveq (w : Nat) (a b : Tm (.bv w)) : Tm .prop
+  /-- Unsigned `<` and `≤`, as Lean's `<` and `≤` on `BitVec w` are. -/
+  | bvult (w : Nat) (a b : Tm (.bv w)) : Tm .prop
+  | bvule (w : Nat) (a b : Tm (.bv w)) : Tm .prop
+  | bvnot (w : Nat) (a : Tm (.bv w)) : Tm (.bv w)
+  | bvneg (w : Nat) (a : Tm (.bv w)) : Tm (.bv w)
+  | bvop (op : BvOp) (w : Nat) (a b : Tm (.bv w)) : Tm (.bv w)
+  /-- `a ++ b`: `a` the high bits. The width is a field, with its equation,
+  so that every index is a variable or a constructor. -/
+  | concat (w v u : Nat) (h : w + v = u) (a : Tm (.bv w)) (b : Tm (.bv v)) : Tm (.bv u)
+  /-- `a.extractLsb hi lo`. -/
+  | extract (w hi lo u : Nat) (h : hi - lo + 1 = u) (a : Tm (.bv w)) : Tm (.bv u)
+  /-- `a.setWidth v`, `w ≤ v` (Lean's `zeroExtend`). -/
+  | zext (w v : Nat) (a : Tm (.bv w)) : Tm (.bv v)
 
 /-- A function symbol's arguments, of any sorts. -/
 inductive Args where
@@ -248,7 +304,9 @@ def UTab.fn {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat)
 /-- A `Val` from one table per sort: what the reader builds. -/
 def Val.ofTables (L : List (Sort u)) (tab : UTab L L) (vp : Nat → Prop) (vz : Nat → Int)
     (vr : Nat → ℝ) (fp : Nat → List (GVal (tyAt L)) → Prop)
-    (fz : Nat → List (GVal (tyAt L)) → Int) (fr : Nat → List (GVal (tyAt L)) → ℝ) :
+    (fz : Nat → List (GVal (tyAt L)) → Int) (fr : Nat → List (GVal (tyAt L)) → ℝ)
+    (vb : Nat → GVal (tyAt L) := fun _ => .int 0)
+    (fb : Nat → List (GVal (tyAt L)) → GVal (tyAt L) := fun _ _ => .int 0) :
     Val.{u} where
   U := tyAt L
   ud := tab.dflt
@@ -257,11 +315,13 @@ def Val.ofTables (L : List (Sort u)) (tab : UTab L L) (vp : Nat → Prop) (vz : 
     | .num .int, i => ⟨vz i⟩
     | .num .real, i => ⟨vr i⟩
     | .usort j, i => tab.atom j i
+    | .bv w, i => ⟨(vb i).toBv w⟩
   fn f
     | .prop, l => ⟨fp f l⟩
     | .num .int, l => ⟨fz f l⟩
     | .num .real, l => ⟨fr f l⟩
     | .usort j, l => tab.fn j f l
+    | .bv w, l => ⟨(fb f l).toBv w⟩
 
 mutual
 /-- A term's meaning, with `E` the values of the bound variables, innermost
@@ -275,6 +335,7 @@ def Tm.denote (V : Val.{u}) (E : List (GVal V.U)) : {s : GS} → Tm s → s.carr
   | _, .all (.num .int) body => ⟨∀ x : Int, (body.denote V (.int x :: E)).down⟩
   | _, .all (.num .real) body => ⟨∀ x : ℝ, (body.denote V (.real x :: E)).down⟩
   | _, .all (.usort j) body => ⟨∀ x : V.U j, (body.denote V (.u j ⟨x⟩ :: E)).down⟩
+  | _, .all (.bv w) body => ⟨∀ x : BitVec w, (body.denote V (.bv w x :: E)).down⟩
   | _, .tt => ⟨True⟩
   | _, .ff => ⟨False⟩
   | _, .not f => ⟨¬ (f.denote V E).down⟩
@@ -293,6 +354,16 @@ def Tm.denote (V : Val.{u}) (E : List (GVal V.U)) : {s : GS} → Tm s → s.carr
   | _, .neg n a => ⟨NS.neg n (a.denote V E).down⟩
   | _, .toReal a => ⟨(((a.denote V E).down : Int) : ℝ)⟩
   | _, .app f s args => V.fn f s (args.denote V E)
+  | _, .bvlit w k => ⟨BitVec.ofNat w k⟩
+  | _, .bveq _ a b => ⟨(a.denote V E).down = (b.denote V E).down⟩
+  | _, .bvult _ a b => ⟨(a.denote V E).down < (b.denote V E).down⟩
+  | _, .bvule _ a b => ⟨(a.denote V E).down ≤ (b.denote V E).down⟩
+  | _, .bvnot _ a => ⟨~~~(a.denote V E).down⟩
+  | _, .bvneg _ a => ⟨-(a.denote V E).down⟩
+  | _, .bvop op _ a b => ⟨op.denote (a.denote V E).down (b.denote V E).down⟩
+  | _, .concat _ _ _ h a b => ⟨h ▸ ((a.denote V E).down ++ (b.denote V E).down)⟩
+  | _, .extract _ hi lo _ h a => ⟨h ▸ (a.denote V E).down.extractLsb hi lo⟩
+  | _, .zext _ v a => ⟨(a.denote V E).down.setWidth v⟩
 
 def Args.denote (V : Val.{u}) (E : List (GVal V.U)) : Args → List (GVal V.U)
   | .nil => []
@@ -303,7 +374,7 @@ end
 theorem Tm.denote_all (V : Val.{u}) (E : List (GVal V.U)) (s : GS) (body : Tm .prop) :
     ((Tm.all s body).denote V E).down ↔
       ∀ y : s.carrier V.U, (body.denote V (GVal.of s y :: E)).down := by
-  rcases s with _ | ⟨_ | _⟩ | j <;>
+  rcases s with _ | ⟨_ | _⟩ | j | w <;>
     exact ⟨fun h y => h y.down, fun h x => h ⟨x⟩⟩
 
 /-- The hypotheses, as one proposition: what a tactic proves by `⟨h₁, …, trivial⟩`. -/
@@ -342,6 +413,24 @@ inductive RT where
   | gt (x y : RT)
   | geq (x y : RT)
   | toReal (x : RT)
+  /-- Bit-vectors (C17): Logos's constructors, one for one. -/
+  | bin (w n : Int)
+  | bvnot (x : RT)
+  | bvneg (x : RT)
+  | bvand (x y : RT)
+  | bvor (x y : RT)
+  | bvxor (x y : RT)
+  | bvadd (x y : RT)
+  | bvsub (x y : RT)
+  | bvmul (x y : RT)
+  | bvurem (x y : RT)
+  | bvshl (x y : RT)
+  | bvlshr (x y : RT)
+  | bvult (x y : RT)
+  | bvule (x y : RT)
+  | concat (x y : RT)
+  | extract (i j x : RT)
+  | zext (k x : RT)
 deriving DecidableEq, Repr, Inhabited
 
 section
@@ -390,6 +479,8 @@ noncomputable def RT.eval (bv : List Scalar) : RT → Option FVal
       some (.sc (.bool (native_veq (.Real a) (.Real b))))
     | some (.sc (.usort i a)), some (.sc (.usort j b)) =>
       some (.sc (.bool (native_veq (.UValue i a) (.UValue j b))))
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (.bool (native_veq (.Binary n a.toNat) (.Binary m b.toNat))))
     | _, _ => none
   | .ite c x y => match c.eval bv with
     | some (.sc (.bool true)) => match x.eval bv with
@@ -434,6 +525,76 @@ noncomputable def RT.eval (bv : List Scalar) : RT → Option FVal
   | .toReal x => match x.eval bv with
     | some (.sc (.int a)) => some (.sc (.real (native_int_to_real a)))
     | _ => none
+  | .bin w n =>
+    if 0 ≤ w ∧ native_mod_total n (native_int_pow2 w) = n then
+      some (.sc (bvOf w.toNat n))
+    else none
+  | .bvnot x => match x.eval bv with
+    | some (.sc (.bv n a)) => some (.sc (bvOf n (native_binary_not n a.toNat)))
+    | _ => none
+  | .bvneg x => match x.eval bv with
+    | some (.sc (.bv n a)) => some (.sc (bvOf n (native_zneg a.toNat)))
+    | _ => none
+  | .bvand x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_binary_and n a.toNat b.toNat)))
+    | _, _ => none
+  | .bvor x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_binary_or n a.toNat b.toNat)))
+    | _, _ => none
+  | .bvxor x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_binary_xor n a.toNat b.toNat)))
+    | _, _ => none
+  | .bvadd x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_zplus a.toNat b.toNat)))
+    | _, _ => none
+  | .bvsub x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (bvOf n
+        (native_zplus a.toNat (native_mod_total (native_zneg b.toNat) (native_int_pow2 m)))))
+    | _, _ => none
+  | .bvmul x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_zmult a.toNat b.toNat)))
+    | _, _ => none
+  | .bvurem x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_ite (native_zeq b.toNat 0) a.toNat
+        (native_mod_total a.toNat b.toNat))))
+    | _, _ => none
+  | .bvshl x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_zmult a.toNat (native_int_pow2 b.toNat))))
+    | _, _ => none
+  | .bvlshr x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n (native_div_total a.toNat (native_int_pow2 b.toNat))))
+    | _, _ => none
+  | .bvult x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv _ a)), some (.sc (.bv _ b)) => some (.sc (.bool (native_zlt a.toNat b.toNat)))
+    | _, _ => none
+  | .bvule x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) => some (.sc (.bool (native_zlt a.toNat b.toNat ||
+        native_veq (.Binary m b.toNat) (.Binary n a.toNat))))
+    | _, _ => none
+  | .concat x y => match x.eval bv, y.eval bv with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (bvOf (n + m) (native_binary_concat n a.toNat m b.toNat)))
+    | _, _ => none
+  | .extract i j x => match i.eval bv, j.eval bv, x.eval bv with
+    | some (.sc (.int i)), some (.sc (.int j)), some (.sc (.bv n a)) =>
+      if 0 ≤ native_zplus (native_zplus i 1) (native_zneg j) then
+        some (.sc (bvOf (native_zplus (native_zplus i 1) (native_zneg j)).toNat
+          (native_binary_extract n a.toNat i j)))
+      else none
+    | _, _, _ => none
+  | .zext k x => match k.eval bv, x.eval bv with
+    | some (.sc (.int k)), some (.sc (.bv n a)) =>
+      if 0 ≤ k then some (.sc (bvOf (k.toNat + n) a.toNat)) else none
+    | _, _ => none
 
 end
 
@@ -471,6 +632,24 @@ def decode (lk : native_String → Nat) (ns : List (native_String × SmtType)) :
   | .gt x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.gt a)
   | .geq x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.geq a)
   | .to_real x => (decode lk ns x).map .toReal
+  | .Binary w n => some (.bin w n)
+  | .bvnot x => (decode lk ns x).map .bvnot
+  | .bvneg x => (decode lk ns x).map .bvneg
+  | .bvand x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvand a)
+  | .bvor x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvor a)
+  | .bvxor x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvxor a)
+  | .bvadd x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvadd a)
+  | .bvsub x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvsub a)
+  | .bvmul x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvmul a)
+  | .bvurem x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvurem a)
+  | .bvshl x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvshl a)
+  | .bvlshr x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvlshr a)
+  | .bvult x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvult a)
+  | .bvule x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.bvule a)
+  | .concat x y => (decode lk ns x).bind fun a => (decode lk ns y).map (.concat a)
+  | .extract i j x => (decode lk ns i).bind fun a => (decode lk ns j).bind fun b =>
+    (decode lk ns x).map (.extract a b)
+  | .zero_extend k x => (decode lk ns k).bind fun a => (decode lk ns x).map (.zext a)
   | _ => none
 
 /-- The bound variables of an environment are those of the binders `ns`,
@@ -597,6 +776,19 @@ def fnRT (name : native_String) : SmtType → RT
   | .FunType A B => .fn name A B
   | _ => .bool false
 
+/-- An operator, as the producers write it: `and`, `or`, `xor`, `+` and `*` as
+nil-terminated lists, like the arithmetic ones. -/
+def BvOp.toRT (w : Nat) (x y : RT) : BvOp → RT
+  | .and => .bvand x (.bvand y (.bin w ((2 ^ w - 1 : Nat) : Int)))
+  | .or => .bvor x (.bvor y (.bin w ((0 : Nat) : Int)))
+  | .xor => .bvxor x (.bvxor y (.bin w ((0 : Nat) : Int)))
+  | .add => .bvadd x (.bvadd y (.bin w ((0 : Nat) : Int)))
+  | .sub => .bvsub x y
+  | .mul => .bvmul x (.bvmul y (.bin w ((1 : Nat) : Int)))
+  | .urem => .bvurem x y
+  | .shl => .bvshl x y
+  | .lshr => .bvlshr x y
+
 section
 variable (nm : Nat → native_String)
 
@@ -623,6 +815,16 @@ def Tm.toRT : {s : GS} → Tm s → RT
   | _, .neg _ a => .uneg a.toRT
   | _, .toReal a => .toReal a.toRT
   | _, .app f s args => args.toRT (fnRT (nm f) (args.ty s.srt.ty))
+  | _, .bvlit w k => .bin w k
+  | _, .bveq _ a b => .eq a.toRT b.toRT
+  | _, .bvult _ a b => .bvult a.toRT b.toRT
+  | _, .bvule _ a b => .bvule a.toRT b.toRT
+  | _, .bvnot _ a => .bvnot a.toRT
+  | _, .bvneg _ a => .bvneg a.toRT
+  | _, .bvop op w a b => op.toRT w a.toRT b.toRT
+  | _, .concat _ _ _ _ a b => .concat a.toRT (.concat b.toRT (.bin ((0 : Nat) : Int) ((0 : Nat) : Int)))
+  | _, .extract _ hi lo _ _ a => .extract (.num hi) (.num lo) a.toRT
+  | _, .zext w v a => .zext (.num (v - w : Nat)) a.toRT
 
 /-- Apply `f` to the arguments, one at a time. -/
 def Args.toRT (f : RT) : Args → RT
@@ -642,6 +844,16 @@ def Tm.noReal : {s : GS} → Tm s → Bool
   | _, .ueq _ a b => a.noReal && b.noReal
   | _, .add _ a b | _, .sub _ a b | _, .mul _ a b => a.noReal && b.noReal
   | _, .app _ _ args => args.noReal
+  | _, .bvlit _ _ => true
+  | _, .bvnot _ a => a.noReal
+  | _, .bvneg _ a => a.noReal
+  | _, .extract _ _ _ _ _ a => a.noReal
+  | _, .zext _ _ a => a.noReal
+  | _, .bveq _ a b => a.noReal && b.noReal
+  | _, .bvult _ a b => a.noReal && b.noReal
+  | _, .bvule _ a b => a.noReal && b.noReal
+  | _, .bvop _ _ a b => a.noReal && b.noReal
+  | _, .concat _ _ _ _ a b => a.noReal && b.noReal
 
 def Args.noReal : Args → Bool
   | .nil => true
@@ -665,6 +877,16 @@ def Tm.okQ (Γ : List GS) : {s : GS} → Tm s → Bool
   | _, .ueq _ a b => a.okQ Γ && b.okQ Γ
   | _, .add _ a b | _, .sub _ a b | _, .mul _ a b => a.okQ Γ && b.okQ Γ
   | _, .app f s args => lkF (nm f) == f && !args.isNil && args.okQ Γ && (!s.isU || args.noReal)
+  | _, .bvlit w k => decide (0 < w) && decide (k < 2 ^ w)
+  | _, .bvnot _ a => a.okQ Γ
+  | _, .bvneg _ a => a.okQ Γ
+  | _, .extract _ hi lo _ _ a => decide (lo ≤ hi) && a.okQ Γ
+  | _, .zext w v a => decide (w ≤ v) && a.okQ Γ
+  | _, .bveq _ a b => a.okQ Γ && b.okQ Γ
+  | _, .bvult _ a b => a.okQ Γ && b.okQ Γ
+  | _, .bvule _ a b => a.okQ Γ && b.okQ Γ
+  | _, .bvop _ w a b => decide (0 < w) && a.okQ Γ && b.okQ Γ
+  | _, .concat _ _ _ _ a b => a.okQ Γ && b.okQ Γ
 
 def Args.okQ (Γ : List GS) : Args → Bool
   | .nil => true
@@ -761,6 +983,14 @@ theorem Tm.denote_agree (V : Val) : ∀ {s : GS} (t : Tm s) (E E' : List (GVal V
   | _, .app f s args, E, E', h, hE => by
     simp only [Tm.noReal] at h
     simp only [Tm.denote, Args.denote_agree V args E E' h hE]
+  | _, .bvlit _ _, _, _, _, _ => rfl
+  | _, .bvnot _ f, E, E', h, hE | _, .bvneg _ f, E, E', h, hE
+  | _, .extract _ _ _ _ _ f, E, E', h, hE | _, .zext _ _ f, E, E', h, hE => by
+    simp only [Tm.noReal] at h; simp only [Tm.denote, Tm.denote_agree V f E E' h hE]
+  | _, .bveq _ f g, E, E', h, hE | _, .bvult _ f g, E, E', h, hE | _, .bvule _ f g, E, E', h, hE
+  | _, .bvop _ _ f g, E, E', h, hE | _, .concat _ _ _ _ f g, E, E', h, hE => by
+    simp only [Tm.noReal, Bool.and_eq_true] at h
+    simp only [Tm.denote, Tm.denote_agree V f E E' h.1 hE, Tm.denote_agree V g E E' h.2 hE]
 termination_by _ t _ _ _ _ => sizeOf t
 
 theorem Args.denote_agree (V : Val) : ∀ (args : Args) (E E' : List (GVal V.U)),
@@ -772,35 +1002,37 @@ theorem Args.denote_agree (V : Val) : ∀ (args : Args) (E E' : List (GVal V.U))
 termination_by args _ _ _ _ => sizeOf args
 end
 
-/-- A bound value from a countable stock: a Boolean, an integer, or a value of
-`domN n`. -/
-def Val.ofStock (V : Val) (n : Nat) : Bool ⊕ Int ⊕ (Σ k, V.domN n k) → GVal V.U
+/-- A bound value from a countable stock: a Boolean, an integer, a bit-vector,
+or a value of `domN n`. -/
+def Val.ofStock (V : Val) (n : Nat) : Bool ⊕ Int ⊕ (Σ w, BitVec w) ⊕ (Σ k, V.domN n k) → GVal V.U
   | .inl b => .prop (b = true)
   | .inr (.inl z) => .int z
-  | .inr (.inr ⟨k, y⟩) => .u k y.1
+  | .inr (.inr (.inl ⟨w, x⟩)) => .bv w x
+  | .inr (.inr (.inr ⟨k, y⟩)) => .u k y.1
 
 open Classical in
 /-- A bound value as stock, agreeing with it but at the reals. -/
 noncomputable def Val.toStock (V : Val) (n : Nat) (g : GVal V.U)
-    (hg : ∀ k y, g = GVal.u k y → y ∈ V.domN n k) : Bool ⊕ Int ⊕ (Σ k, V.domN n k) :=
+    (hg : ∀ k y, g = GVal.u k y → y ∈ V.domN n k) : Bool ⊕ Int ⊕ (Σ w, BitVec w) ⊕ (Σ k, V.domN n k) :=
   match g, hg with
   | .prop p, _ => .inl (decide p)
   | .int z, _ => .inr (.inl z)
   | .real _, _ => .inl false
-  | .u k y, hg => .inr (.inr ⟨k, y, hg k y rfl⟩)
+  | .bv w x, _ => .inr (.inr (.inl ⟨w, x⟩))
+  | .u k y, hg => .inr (.inr (.inr ⟨k, y, hg k y rfl⟩))
 
 theorem Val.toStock_agree (V : Val) (n : Nat) (g : GVal V.U) hg :
     GVal.agree V.ud g (V.ofStock n (V.toStock n g hg)) := by
   intro s hs
   cases g <;> cases s <;> (try rename_i n; cases n) <;>
-    simp_all [Val.toStock, Val.ofStock, GVal.as, GVal.toProp, GVal.toInt, GVal.toU]
+    simp_all [Val.toStock, Val.ofStock, GVal.as, GVal.toProp, GVal.toInt, GVal.toU, GVal.toBv]
 
 theorem Val.domN_countable (V : Val) : ∀ n j, (V.domN n j).Countable
   | 0, _ => Set.countable_empty
   | n + 1, j => by
     have : ∀ k, Countable (V.domN n k) := fun k => (V.domN_countable n k).to_subtype
     refine (Set.countable_range
-      (fun p : Tm (.usort j) × List (Bool ⊕ Int ⊕ (Σ k, V.domN n k)) =>
+      (fun p : Tm (.usort j) × List (Bool ⊕ Int ⊕ (Σ w, BitVec w) ⊕ (Σ k, V.domN n k)) =>
         p.1.denote V (p.2.map (V.ofStock n)))).mono ?_
     rintro x ⟨t, E, ht, hE, rfl⟩
     refine ⟨(t, E.attach.map fun g => V.toStock n g.1 (fun k y e => hE k y (e ▸ g.2))), ?_⟩
@@ -912,6 +1144,7 @@ noncomputable def Val.toG (V : Val) : Scalar → GVal V.U
   | .int z => .int z
   | .real r => .real r
   | .usort j r => .u j (V.dec j r)
+  | .bv w x => .bv w x
 
 open Classical in
 /-- A goal value, as the producers' scalar. -/
@@ -920,6 +1153,7 @@ noncomputable def GS.enc (V : Val) : (s : GS) → s.carrier V.U → Scalar
   | .num .int, z => .int z.down
   | .num .real, r => .real r.down
   | .usort j, x => .usort j (V.enc j x)
+  | .bv w, x => .bv w x.down
 
 /-- A goal value in the domain of its sort. -/
 def GS.inD (V : Val) : (s : GS) → s.carrier V.U → Prop
@@ -932,6 +1166,7 @@ theorem GS.toG_enc (V : Val) (s : GS) (y : s.carrier V.U) (h : GS.inD V s y) :
   | prop => simp [GS.enc, Val.toG, GVal.of]
   | num n => cases n <;> rfl
   | usort j => simp only [GS.enc, Val.toG, GVal.of, V.dec_enc h]
+  | bv w => rfl
 
 /-- The scalars a producer's quantifier ranges over are the encodings of goal
 values in the domain. -/
@@ -943,6 +1178,7 @@ theorem GS.enc_onto (V : Val) (s : GS) (x : s.srt.carrier) (hx : s.srt.inDom V.s
   | usort j =>
     obtain ⟨y, hy, rfl⟩ := hx
     exact ⟨y, hy, rfl⟩
+  | bv w => exact ⟨⟨x⟩, trivial, rfl⟩
 
 theorem GS.enc_into (V : Val) (s : GS) (y : s.carrier V.U) :
     ∃ x, ∃ _ : s.srt.inDom V.sdom x, Scalar.mk s.srt x = GS.enc V s y := by
@@ -951,6 +1187,7 @@ theorem GS.enc_into (V : Val) (s : GS) (y : s.carrier V.U) :
   | prop => exact ⟨decide y.down, trivial, rfl⟩
   | num n => cases n <;> exact ⟨y.down, trivial, rfl⟩
   | usort j => exact ⟨V.enc j y, V.enc_mem j y, rfl⟩
+  | bv w => exact ⟨y.down, trivial, rfl⟩
 
 open Classical in
 /-- The goal's atoms, at each producer sort. -/
@@ -959,6 +1196,7 @@ noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
   | .int, i => (V.atom (.num .int) i).down
   | .real, i => (V.atom (.num .real) i).down
   | .usort j, i => V.enc j (V.atom (.usort j) i)
+  | .bv w, i => (V.atom (.bv w) i).down
 
 open Classical in
 /-- The goal's function symbols, at each producer sort, under the producers'
@@ -969,6 +1207,7 @@ noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
   | s, l, .int => (V.fn (lkF s) (.num .int) (l.map V.toG)).down
   | s, l, .real => (V.fn (lkF s) (.num .real) (l.map V.toG)).down
   | s, l, .usort j => V.enc j (V.fn (lkF s) (.usort j) (l.map V.toG))
+  | s, l, .bv w => (V.fn (lkF s) (.bv w) (l.map V.toG)).down
 
 /-- The producers' model of the goal's assignment. -/
 noncomputable def Val.env (V : Val) (lk lkF : native_String → Nat) : Env where
@@ -991,12 +1230,14 @@ theorem GS.enc_srt (V : Val) (s : GS) (x : s.carrier V.U) : (GS.enc V s x).srt =
   | prop => rfl
   | num n => cases n <;> rfl
   | usort => rfl
+  | bv => rfl
 
 theorem GS.ofTy_srt (s : GS) : Srt.ofTy s.srt.ty = some s.srt := by
   cases s with
   | prop => rfl
   | num n => cases n <;> rfl
   | usort => rfl
+  | bv => rfl
 
 theorem GS.mk_funs (V : Val) (lkF : native_String → Nat) (s : GS) (name : native_String)
     (l : List Scalar) :
@@ -1005,6 +1246,7 @@ theorem GS.mk_funs (V : Val) (lkF : native_String → Nat) (s : GS) (name : nati
   | prop => rfl
   | num n => cases n <;> rfl
   | usort => rfl
+  | bv => rfl
 
 theorem GS.mk_atoms (V : Val) (s : GS) (i : Nat) :
     Scalar.mk s.srt (V.atoms s.srt i) = GS.enc V s (V.atom s i) := by
@@ -1012,6 +1254,7 @@ theorem GS.mk_atoms (V : Val) (s : GS) (i : Nat) :
   | prop => rfl
   | num n => cases n <;> rfl
   | usort => rfl
+  | bv => rfl
 
 /-- Two decisions of equivalent propositions agree, whatever their instances. -/
 theorem dec_congr {p q : Prop} {i : Decidable p} {j : Decidable q} (h : p ↔ q) :
@@ -1032,6 +1275,199 @@ macro "dec_finish" : tactic => `(tactic| (
     | exact Iff.rfl
     | (simp [Tm.denote, NS.lt, NS.le]; done)
     | (simp only [Tm.denote]; tauto)))
+
+/-! ## Bit-vectors: Logos's integer expressions are Lean's operations -/
+
+theorem ofInt_emod2 {w : Nat} (z : Int) : BitVec.ofInt w (z % 2 ^ w) = BitVec.ofInt w z := by
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_ofInt, Int.emod_emod_of_dvd]
+
+theorem ofInt_nat {w : Nat} (m : Nat) : BitVec.ofInt w (m : Int) = BitVec.ofNat w m := by simp
+
+theorem bvOf_eq {w : Nat} {z : Int} {x : BitVec w} (h : BitVec.ofInt w z = x) :
+    bvOf w z = .bv w x := by simp [bvOf, h]
+
+theorem bvOf_eq' {e w : Nat} (he : e = w) {z : Int} {x : BitVec w} (h : BitVec.ofInt w z = x) :
+    bvOf e z = .bv w x := by subst he; exact bvOf_eq h
+
+theorem ofNat_allOnes (w : Nat) : BitVec.ofNat w (2 ^ w - 1) = BitVec.allOnes w := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ofNat, BitVec.toNat_allOnes]
+  exact Nat.mod_eq_of_lt (by have := Nat.one_le_two_pow (n := w); omega)
+
+theorem bv_not {w : Nat} (a : BitVec w) :
+    BitVec.ofInt w (native_binary_not w a.toNat) = ~~~a := by
+  apply BitVec.eq_of_toNat_eq
+  have ha := a.isLt
+  have hP : (2 : Int) ^ w = ((2 ^ w : Nat) : Int) := by push_cast; rfl
+  simp only [native_binary_not, native_zplus, native_zneg, native_int_pow2_nat, BitVec.toNat_ofInt,
+    BitVec.toNat_not, hP]
+  generalize 2 ^ w = N at *
+  rw [Int.emod_eq_of_lt (by omega) (by omega)]
+  omega
+
+theorem bv_logic {w : Nat} (a b : BitVec w) (f : BitVec w → BitVec w → BitVec w)
+    (z : Int) (hz : z = native_ite (native_zeq w 0) 0 (f (BitVec.ofInt w a.toNat)
+      (BitVec.ofInt w b.toNat)).toInt) :
+    BitVec.ofInt w z = f a b := by
+  subst hz
+  by_cases h0 : w = 0
+  · subst h0; apply BitVec.eq_of_toNat_eq
+    have := (f a b).isLt; simp only [pow_zero] at this; simp; omega
+  · simp [native_ite, native_zeq, h0, BitVec.ofInt_toInt]
+
+theorem bv_and {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_binary_and w a.toNat b.toNat) = a &&& b :=
+  bv_logic a b (· &&& ·) _ rfl
+theorem bv_or {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_binary_or w a.toNat b.toNat) = a ||| b :=
+  bv_logic a b (· ||| ·) _ rfl
+theorem bv_xor {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_binary_xor w a.toNat b.toNat) = a ^^^ b :=
+  bv_logic a b (· ^^^ ·) _ rfl
+
+theorem bv_neg {w : Nat} (a : BitVec w) : BitVec.ofInt w (native_zneg a.toNat) = -a := by
+  simp [native_zneg, BitVec.ofInt_neg]
+
+theorem bv_add {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_zplus a.toNat b.toNat) = a + b := by
+  simp [native_zplus, BitVec.ofInt_add]
+
+theorem bv_mul {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_zmult a.toNat b.toNat) = a * b := by
+  simp [native_zmult, BitVec.ofInt_mul]
+
+theorem bv_sub {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_zplus a.toNat
+      (native_mod_total (native_zneg b.toNat) (native_int_pow2 w))) = a - b := by
+  simp only [native_zplus, native_mod_total, native_zneg, native_int_pow2_nat, BitVec.ofInt_add,
+    ofInt_emod2, BitVec.ofInt_neg]
+  simp [BitVec.sub_eq_add_neg]
+
+theorem bv_urem {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_ite (native_zeq b.toNat 0) a.toNat
+      (native_mod_total a.toNat b.toNat)) = a % b := by
+  have e : native_ite (native_zeq b.toNat 0) (a.toNat : Int) (native_mod_total a.toNat b.toNat) =
+      ((a.toNat % b.toNat : Nat) : Int) := by
+    by_cases h : b.toNat = 0 <;> simp [native_ite, native_zeq, native_mod_total, h]
+  rw [e, ofInt_nat]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ofNat, BitVec.toNat_umod]
+  exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mod_le _ _) a.isLt)
+
+theorem bv_shl {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_zmult a.toNat (native_int_pow2 b.toNat)) = a <<< b := by
+  rw [BitVec.shiftLeft_eq', native_int_pow2_nat, native_zmult]
+  apply BitVec.eq_of_toNat_eq
+  have : ((a.toNat : Int) * 2 ^ b.toNat) = ((a.toNat * 2 ^ b.toNat : Nat) : Int) := by push_cast; rfl
+  rw [this, ofInt_nat, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+
+theorem bv_lshr {w : Nat} (a b : BitVec w) :
+    BitVec.ofInt w (native_div_total a.toNat (native_int_pow2 b.toNat)) = a >>> b := by
+  rw [BitVec.ushiftRight_eq', native_int_pow2_nat, native_div_total]
+  apply BitVec.eq_of_toNat_eq
+  have : ((a.toNat : Int) / 2 ^ b.toNat) = ((a.toNat / 2 ^ b.toNat : Nat) : Int) := by push_cast; rfl
+  rw [this, ofInt_nat, BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _) a.isLt)
+
+theorem bv_concat {n m : Nat} (a : BitVec n) (b : BitVec m) :
+    BitVec.ofInt (n + m) (native_binary_concat n a.toNat m b.toNat) = a ++ b := by
+  apply BitVec.eq_of_toNat_eq
+  have : (native_binary_concat n a.toNat m b.toNat) =
+      ((a.toNat * 2 ^ m + b.toNat : Nat) : Int) := by
+    simp [native_binary_concat, native_zplus, native_zmult, native_int_pow2_nat]
+  rw [this, ofInt_nat, BitVec.toNat_ofNat, BitVec.toNat_append_eq_mul_add]
+  exact Nat.mod_eq_of_lt (BitVec.toNat_append_eq_mul_add a b ▸ (a ++ b).isLt)
+
+theorem bv_extract {n : Nat} (a : BitVec n) (hi lo : Nat) :
+    BitVec.ofInt (hi - lo + 1) (native_binary_extract n a.toNat hi lo) = a.extractLsb hi lo := by
+  apply BitVec.eq_of_toNat_eq
+  have : native_binary_extract n a.toNat hi lo = ((a.toNat / 2 ^ lo : Nat) : Int) := by
+    simp [native_binary_extract, native_div_total, native_int_pow2_nat]
+  rw [this, ofInt_nat, BitVec.toNat_ofNat]
+  simp [BitVec.extractLsb, BitVec.extractLsb', Nat.shiftRight_eq_div_pow]
+
+theorem bv_zext {n v : Nat} (a : BitVec n) (h : n ≤ v) :
+    BitVec.ofInt v (a.toNat : Int) = a.setWidth v := by
+  apply BitVec.eq_of_toNat_eq
+  rw [ofInt_nat, BitVec.toNat_ofNat, BitVec.toNat_setWidth_of_le h]
+  exact Nat.mod_eq_of_lt (lt_of_lt_of_le a.isLt (Nat.pow_le_pow_right (by norm_num) h))
+
+section
+variable (v : (s : Srt) → Nat → s.carrier)
+  (vfn : native_String → List Scalar → (s : Srt) → s.carrier) (dom : Nat → Set ℝ)
+  (bv : List Scalar)
+
+theorem eval_bin (w k : Nat) (hk : k < 2 ^ w) :
+    (RT.bin w k).eval v vfn dom bv = some (.sc (.bv w (BitVec.ofNat w k))) := by
+  have hm : native_mod_total (k : Int) (native_int_pow2 w) = k := by
+    rw [native_int_pow2_nat, native_mod_total]
+    exact Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hk)
+  simp only [RT.eval, hm, Int.natCast_nonneg, and_self, ite_true]
+  rw [bvOf_eq' (Int.toNat_natCast w) (ofInt_nat k)]
+
+variable {v vfn dom bv}
+
+theorem eval_un {x : RT} {w : Nat} {a : BitVec w}
+    (hx : x.eval v vfn dom bv = some (.sc (.bv w a))) :
+    (RT.bvnot x).eval v vfn dom bv = some (.sc (.bv w (~~~a))) ∧
+    (RT.bvneg x).eval v vfn dom bv = some (.sc (.bv w (-a))) := by
+  simp only [RT.eval, hx, bvOf_eq (bv_not a), bvOf_eq (bv_neg a), and_self]
+
+theorem eval_bin2 {x y : RT} {w : Nat} {a b : BitVec w}
+    (hx : x.eval v vfn dom bv = some (.sc (.bv w a)))
+    (hy : y.eval v vfn dom bv = some (.sc (.bv w b))) :
+    (RT.bvand x y).eval v vfn dom bv = some (.sc (.bv w (a &&& b))) ∧
+    (RT.bvor x y).eval v vfn dom bv = some (.sc (.bv w (a ||| b))) ∧
+    (RT.bvxor x y).eval v vfn dom bv = some (.sc (.bv w (a ^^^ b))) ∧
+    (RT.bvadd x y).eval v vfn dom bv = some (.sc (.bv w (a + b))) ∧
+    (RT.bvsub x y).eval v vfn dom bv = some (.sc (.bv w (a - b))) ∧
+    (RT.bvmul x y).eval v vfn dom bv = some (.sc (.bv w (a * b))) ∧
+    (RT.bvurem x y).eval v vfn dom bv = some (.sc (.bv w (a % b))) ∧
+    (RT.bvshl x y).eval v vfn dom bv = some (.sc (.bv w (a <<< b))) ∧
+    (RT.bvlshr x y).eval v vfn dom bv = some (.sc (.bv w (a >>> b))) ∧
+    (RT.concat x y).eval v vfn dom bv = some (.sc (.bv (w + w) (a ++ b))) := by
+  simp only [RT.eval, hx, hy, bvOf_eq (bv_and a b), bvOf_eq (bv_or a b), bvOf_eq (bv_xor a b),
+    bvOf_eq (bv_add a b), bvOf_eq (bv_sub a b), bvOf_eq (bv_mul a b), bvOf_eq (bv_urem a b),
+    bvOf_eq (bv_shl a b), bvOf_eq (bv_lshr a b), bvOf_eq (bv_concat a b), and_self]
+
+theorem eval_concat {x y : RT} {n m : Nat} {a : BitVec n} {b : BitVec m}
+    (hx : x.eval v vfn dom bv = some (.sc (.bv n a)))
+    (hy : y.eval v vfn dom bv = some (.sc (.bv m b))) :
+    (RT.concat x y).eval v vfn dom bv = some (.sc (.bv (n + m) (a ++ b))) := by
+  simp only [RT.eval, hx, hy, bvOf_eq (bv_concat a b)]
+
+set_option linter.unnecessarySeqFocus false in
+theorem eval_cmp {x y : RT} {w : Nat} {a b : BitVec w}
+    (hx : x.eval v vfn dom bv = some (.sc (.bv w a)))
+    (hy : y.eval v vfn dom bv = some (.sc (.bv w b))) :
+    (RT.eq x y).eval v vfn dom bv = some (.sc (.bool (decide (a = b)))) ∧
+    (RT.bvult x y).eval v vfn dom bv = some (.sc (.bool (decide (a < b)))) ∧
+    (RT.bvule x y).eval v vfn dom bv = some (.sc (.bool (decide (a ≤ b)))) := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    simp only [RT.eval, hx, hy, native_veq, native_zlt, Option.some.injEq, FVal.sc.injEq,
+      Scalar.bool.injEq] <;> rw [Bool.eq_iff_iff] <;>
+    simp [BitVec.lt_def, BitVec.le_def, ← BitVec.toNat_inj] <;> constructor <;> intro h <;> omega
+
+theorem append_nil {n : Nat} (b : BitVec n) : (b ++ BitVec.ofNat 0 0 : BitVec (n + 0)) = b := by
+  apply BitVec.eq_of_toNat_eq; simp
+
+theorem eval_extract {x : RT} {n : Nat} {a : BitVec n} (hi lo : Nat) (h : lo ≤ hi)
+    (hx : x.eval v vfn dom bv = some (.sc (.bv n a))) :
+    (RT.extract (.num hi) (.num lo) x).eval v vfn dom bv =
+      some (.sc (.bv (hi - lo + 1) (a.extractLsb hi lo))) := by
+  have hw : native_zplus (native_zplus (hi : Int) 1) (native_zneg lo) = ((hi - lo + 1 : Nat) : Int) := by
+    simp only [native_zplus, native_zneg]; push_cast [Nat.cast_sub h]; ring
+  simp only [RT.eval, hx, hw, Int.natCast_nonneg, ite_true, Int.toNat_natCast]
+  rw [bvOf_eq (bv_extract a hi lo)]
+
+theorem eval_zext {x : RT} {n : Nat} {a : BitVec n} (v' : Nat) (h : n ≤ v')
+    (hx : x.eval v vfn dom bv = some (.sc (.bv n a))) :
+    (RT.zext (.num (v' - n : Nat)) x).eval v vfn dom bv = some (.sc (.bv v' (a.setWidth v'))) := by
+  simp only [RT.eval, hx, Int.natCast_nonneg, ite_true, Int.toNat_natCast]
+  rw [bvOf_eq' (by omega) (bv_zext a h)]
+
+end
 
 /-! ## The encoding is the meaning -/
 
@@ -1069,6 +1505,7 @@ theorem EnvOk.mem_dom {V : Val} : ∀ {Γ : List GS} {bv : List Scalar}, EnvOk V
       | usort j => cases e; exact hz
       | prop => cases e
       | num n => cases n <;> cases e
+      | bv w => cases e
     · exact EnvOk.mem_dom h k y e
 
 theorem EnvOk.cons {V : Val} {Γ : List GS} {bv : List Scalar} (h : EnvOk V Γ bv) (s : GS)
@@ -1214,6 +1651,76 @@ theorem Tm.toRT_eval {Γ : List GS} {bv : List Scalar} (hbv : EnvOk V Γ bv) :
     rw [Tm.toRT, this]
     simp only [List.nil_append, valOf, GS.ofTy_srt, GS.mk_funs, Args.encs_toG nm lkF V hbv args hargs,
       hf, Tm.denote]
+  | _, Tm.bvlit w k, h => by
+    simp only [Tm.okQ, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [Tm.toRT, Tm.denote, GS.enc]
+    exact eval_bin V.atoms (V.funs lkF) V.sdom bv w k h.2
+  | _, .bvnot w a, h => by
+    simp only [Tm.okQ] at h
+    have ha := Tm.toRT_eval hbv a h; simp only [GS.enc] at ha
+    simp only [Tm.toRT, Tm.denote, GS.enc]; exact (eval_un ha).1
+  | _, .bvneg w a, h => by
+    simp only [Tm.okQ] at h
+    have ha := Tm.toRT_eval hbv a h; simp only [GS.enc] at ha
+    simp only [Tm.toRT, Tm.denote, GS.enc]; exact (eval_un ha).2
+  | _, .bveq w a b, h => by
+    simp only [Tm.okQ, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval hbv a h.1; have hb := Tm.toRT_eval hbv b h.2
+    simp only [GS.enc] at ha hb
+    simp only [Tm.toRT, Tm.denote, GS.enc, (eval_cmp ha hb).1, Option.some.injEq, FVal.sc.injEq,
+      Scalar.bool.injEq]
+    exact dec_congr Iff.rfl
+  | _, .bvult w a b, h => by
+    simp only [Tm.okQ, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval hbv a h.1; have hb := Tm.toRT_eval hbv b h.2
+    simp only [GS.enc] at ha hb
+    simp only [Tm.toRT, Tm.denote, GS.enc, (eval_cmp ha hb).2.1, Option.some.injEq, FVal.sc.injEq,
+      Scalar.bool.injEq]
+    exact dec_congr Iff.rfl
+  | _, .bvule w a b, h => by
+    simp only [Tm.okQ, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval hbv a h.1; have hb := Tm.toRT_eval hbv b h.2
+    simp only [GS.enc] at ha hb
+    simp only [Tm.toRT, Tm.denote, GS.enc, (eval_cmp ha hb).2.2, Option.some.injEq, FVal.sc.injEq,
+      Scalar.bool.injEq]
+    exact dec_congr Iff.rfl
+  | _, .bvop op w a b, h => by
+    simp only [Tm.okQ, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨hw, h1⟩, h2⟩ := h
+    have ha := Tm.toRT_eval hbv a h1; have hb := Tm.toRT_eval hbv b h2
+    simp only [GS.enc] at ha hb
+    have hl : ∀ k : Nat, k < 2 ^ w → (RT.bin w k).eval V.atoms (V.funs lkF) V.sdom bv =
+        some (.sc (.bv w (BitVec.ofNat w k))) := fun k hk => eval_bin _ _ _ _ w k hk
+    have hp : 1 ≤ 2 ^ w := Nat.one_le_two_pow
+    have h2w : 1 < 2 ^ w := Nat.one_lt_two_pow (by omega)
+    cases op <;> simp only [Tm.toRT, BvOp.toRT, Tm.denote, GS.enc, BvOp.denote]
+    · rw [(eval_bin2 ha (eval_bin2 hb (hl _ (by omega))).1).1, ofNat_allOnes, BitVec.and_allOnes]
+    · rw [(eval_bin2 ha (eval_bin2 hb (hl 0 (by omega))).2.1).2.1]; simp
+    · rw [(eval_bin2 ha (eval_bin2 hb (hl 0 (by omega))).2.2.1).2.2.1]; simp
+    · rw [(eval_bin2 ha (eval_bin2 hb (hl 0 (by omega))).2.2.2.1).2.2.2.1]; simp
+    · exact (eval_bin2 ha hb).2.2.2.2.1
+    · rw [(eval_bin2 ha (eval_bin2 hb (hl 1 h2w)).2.2.2.2.2.1).2.2.2.2.2.1]
+      simp [BitVec.ofNat_eq_ofNat]
+    · exact (eval_bin2 ha hb).2.2.2.2.2.2.1
+    · exact (eval_bin2 ha hb).2.2.2.2.2.2.2.1
+    · exact (eval_bin2 ha hb).2.2.2.2.2.2.2.2.1
+  | _, .concat w v u e a b, h => by
+    subst e
+    simp only [Tm.okQ, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval hbv a h.1; have hb := Tm.toRT_eval hbv b h.2
+    simp only [GS.enc] at ha hb
+    have hn := eval_bin V.atoms (V.funs lkF) V.sdom bv 0 0 (by norm_num)
+    simp only [Tm.toRT, Tm.denote, GS.enc]
+    rw [eval_concat ha (eval_concat hb hn), append_nil]; rfl
+  | _, .extract w hi lo u e a, h => by
+    subst e
+    simp only [Tm.okQ, Bool.and_eq_true, decide_eq_true_eq] at h
+    have ha := Tm.toRT_eval hbv a h.2; simp only [GS.enc] at ha
+    simp only [Tm.toRT, Tm.denote, GS.enc]; exact eval_extract hi lo h.1 ha
+  | _, .zext w v a, h => by
+    simp only [Tm.okQ, Bool.and_eq_true, decide_eq_true_eq] at h
+    have ha := Tm.toRT_eval hbv a h.2; simp only [GS.enc] at ha
+    simp only [Tm.toRT, Tm.denote, GS.enc]; exact eval_zext v h.1 ha
 termination_by _ t _ => sizeOf t
 
 theorem Args.toRT_eval {Γ : List GS} {bv : List Scalar} (hbv : EnvOk V Γ bv) :
@@ -1383,7 +1890,8 @@ theorem Tm.toRT_pol : ∀ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List 
   | .atom _ _, pol, _, _, hbv, h | .bvar _ _, pol, _, _, hbv, h | .tt, pol, _, _, hbv, h
   | .ff, pol, _, _, hbv, h | .eq _ _ _, pol, _, _, hbv, h | .ueq _ _ _, pol, _, _, hbv, h
   | .lt _ _ _, pol, _, _, hbv, h | .le _ _ _, pol, _, _, hbv, h
-  | .app _ _ _, pol, _, _, hbv, h =>
+  | .app _ _ _, pol, _, _, hbv, h | .bveq _ _ _, pol, _, _, hbv, h
+  | .bvult _ _ _, pol, _, _, hbv, h | .bvule _ _ _, pol, _, _, hbv, h =>
     Tm.toRT_polQ nm lkF V _ pol hbv (by simpa [Tm.okF] using h)
 termination_by f => sizeOf f
 

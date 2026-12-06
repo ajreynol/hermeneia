@@ -197,11 +197,12 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
   end-to-end examples for both paths
   ([`HermeneiaTelos/`](Instances/HermeneiaTelos/),
   [`HermeneiaKairos/`](Instances/HermeneiaKairos/)).
-- **Not covered:** bit-vectors, strings, arrays and datatypes, where lean-smt
-  and cvc5 are strong; on reals, `to_int`/`is_int`/floor. A universal over an
+- **Not covered:** strings, arrays and datatypes, where lean-smt and cvc5 are
+  strong; on reals, `to_int`/`is_int`/floor; on bit-vectors, signed
+  operations, rotations and the overflow predicates. A universal over an
   uninterpreted sort is accepted only at positive polarity. The fragment
-  reaches 23 of Logos's 149 `SmtTerm` constructors, including function
-  application, bound variables and `exists`.
+  reaches 46 of Logos's 149 `SmtTerm` constructors, including function
+  application, bound variables, `exists` and bit-vectors at numeral widths.
 - **Not measured:** compiled speeds at the pinned commits, interactive use
   (error messages, what happens on `sat`), and breadth beyond four goal
   families plus 42 small goals.
@@ -251,9 +252,9 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** on lean-smt's own test suite the tactics prove 185–186 of 236
-   goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)).
-   Next: bit-vectors.
+4. **Coverage:** on lean-smt's own test suite the tactics prove 208–209 of 236
+   goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)),
+   bit-vectors included (C17).
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 

@@ -36,11 +36,19 @@ native functions. Here `fid` encodes the symbol's name and the arguments it has
 received so far (`funCode`), so a curried application of any arity is one
 table.
 
-The fragment today is `Bool`, `Int`, `Real` and uninterpreted sorts: `true`/`false`, integer and
-rational literals, constants and function symbols of those sorts, `not`, `and`,
+The fragment today is `Bool`, `Int`, `Real`, bit-vectors and uninterpreted sorts: `true`/`false`,
+integer and rational literals, constants and function symbols of those sorts, `not`, `and`,
 `or`, `=>`, `xor`, `=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`,
 `>=` (integer and real), `to_real`, and **quantifiers**: bound variables and
 `exists` (Logos writes `∀` as `¬∃¬`).
+
+**Bit-vectors** (`BitVec w`): literals, `bvnot`, `bvneg`, `bvand`, `bvor`,
+`bvxor`, `bvadd`, `bvsub`, `bvmul`, `bvudiv`, `bvurem`, `bvshl`, `bvlshr`,
+the unsigned comparisons, `bvuaddo`, `bvnego`, `concat`, `extract`,
+`zero_extend` and `sign_extend`. Each arm returns `bvOf n z`, with `z` the very
+`Int` expression Logos's evaluator computes, so one lemma (`bvOf_toSmt`) proves
+them all sound; that the expression is the Lean operation is the goal side's
+business (`Reflect.lean`).
 
 **Quantifiers** range, as Logos's do, over the typed canonical values of their
 sort: every Boolean, integer and real, and at uninterpreted sort `i` the
@@ -70,6 +78,8 @@ inductive Srt where
   /-- Uninterpreted sort `i` (Logos's `USort i`). Its values are identifiers,
   and the model's domain for it is every real, so the carrier is `ℝ`. -/
   | usort (i : Nat)
+  /-- Bit-vectors of width `w` (Logos's `BitVec w`, values `Binary w n`). -/
+  | bv (w : Nat)
 deriving DecidableEq, Repr, Inhabited
 
 /-- A sort's SMT type. -/
@@ -78,6 +88,7 @@ def Srt.ty : Srt → SmtType
   | .int => .Int
   | .real => .Real
   | .usort i => .USort i
+  | .bv w => .BitVec w
 
 /-- The fragment sort of an SMT type, if it has one. -/
 def Srt.ofTy : SmtType → Option Srt
@@ -85,6 +96,7 @@ def Srt.ofTy : SmtType → Option Srt
   | .Int => some .int
   | .Real => some .real
   | .USort i => some (.usort i)
+  | .BitVec w => some (.bv w)
   | _ => none
 
 theorem Srt.ty_of_ofTy {T : SmtType} {s : Srt} (h : Srt.ofTy T = some s) : s.ty = T := by
@@ -96,6 +108,7 @@ abbrev Srt.carrier : Srt → Type
   | .int => Int
   | .real => ℝ
   | .usort _ => ℝ
+  | .bv w => BitVec w
 
 /-- A carrier's default value. -/
 def Srt.dflt : (s : Srt) → s.carrier
@@ -103,6 +116,7 @@ def Srt.dflt : (s : Srt) → s.carrier
   | .int => 0
   | .real => 0
   | .usort _ => 0
+  | .bv _ => 0
 
 /-- A native value of some fragment sort. -/
 inductive Scalar where
@@ -110,6 +124,7 @@ inductive Scalar where
   | int (z : Int)
   | real (r : ℝ)
   | usort (i : Nat) (r : ℝ)
+  | bv (w : Nat) (x : BitVec w)
 deriving Inhabited
 
 def Scalar.mk : (s : Srt) → s.carrier → Scalar
@@ -117,12 +132,14 @@ def Scalar.mk : (s : Srt) → s.carrier → Scalar
   | .int, z => .int z
   | .real, r => .real r
   | .usort i, r => .usort i r
+  | .bv w, x => .bv w x
 
 def Scalar.srt : Scalar → Srt
   | .bool _ => .bool
   | .int _ => .int
   | .real _ => .real
   | .usort i _ => .usort i
+  | .bv w _ => .bv w
 
 /-- A scalar's value, at its sort. -/
 def Scalar.val : (x : Scalar) → x.srt.carrier
@@ -130,6 +147,7 @@ def Scalar.val : (x : Scalar) → x.srt.carrier
   | .int z => z
   | .real r => r
   | .usort _ r => r
+  | .bv _ x => x
 
 @[simp] theorem Scalar.mk_val (x : Scalar) : Scalar.mk x.srt x.val = x := by cases x <;> rfl
 
@@ -138,6 +156,7 @@ def Scalar.toSmt : Scalar → SmtValue
   | .int z => .Numeral z
   | .real r => .Real r
   | .usort i r => .UValue i r
+  | .bv w x => .Binary w x.toNat
 
 /-- A function argument, as the model's function table receives it. -/
 def Scalar.ofSmt : SmtValue → Scalar
@@ -145,10 +164,59 @@ def Scalar.ofSmt : SmtValue → Scalar
   | .Numeral z => .int z
   | .Real r => .real r
   | .UValue i r => .usort i r
+  | .Binary w n => .bv w.toNat (BitVec.ofInt w.toNat n)
   | _ => .bool false
 
+theorem Scalar.bv_ofInt_toNat (w : Nat) (x : BitVec w) :
+    ∀ m (_ : m = w), Scalar.bv m (BitVec.ofInt m (x.toNat : Int)) = Scalar.bv w x := by
+  rintro m rfl; simp
+
+@[simp] theorem Scalar.ofSmt_binary (w : Nat) (x : BitVec w) :
+    Scalar.ofSmt (.Binary w x.toNat) = .bv w x :=
+  Scalar.bv_ofInt_toNat w x _ (Int.toNat_natCast w)
+
 @[simp] theorem Scalar.ofSmt_toSmt (v : Scalar) : Scalar.ofSmt v.toSmt = v := by
-  cases v <;> rfl
+  cases v with
+  | bv w x => exact Scalar.ofSmt_binary w x
+  | _ => rfl
+
+theorem pow2_pos (n : Nat) : (0 : Int) < 2 ^ n := by positivity
+
+theorem native_int_pow2_nat (n : Nat) : native_int_pow2 (n : Int) = 2 ^ n := by
+  simp [native_int_pow2, native_zexp_total]
+
+/-- A bit-vector of width `n` from an integer, as Logos reduces one: modulo
+`2 ^ n`. Every bit-vector arm of `nEval` returns one of these, with Logos's own
+integer expression inside, so each arm is Logos's by definition. -/
+def bvOf (n : Nat) (z : Int) : Scalar := .bv n (BitVec.ofInt n z)
+
+theorem bvOf_toSmt (n : Nat) (z : Int) :
+    (bvOf n z).toSmt = .Binary n (native_mod_total z (native_int_pow2 n)) := by
+  simp only [bvOf, Scalar.toSmt, BitVec.toNat_ofInt, native_mod_total, native_int_pow2_nat]
+  congr 1
+  push_cast
+  exact Int.toNat_of_nonneg (Int.emod_nonneg _ (pow2_pos n).ne')
+
+/-- A literal `Binary w n` Logos types (`0 ≤ w`, `n` reduced), as a scalar. -/
+theorem bvOf_lit {w n : Int} (h : 0 ≤ w ∧ native_mod_total n (native_int_pow2 w) = n) :
+    (bvOf w.toNat n).toSmt = .Binary w n := by
+  rw [bvOf_toSmt, Int.toNat_of_nonneg h.1, h.2]
+
+/-- A bit-vector's value is reduced. -/
+theorem bv_mod (w : Nat) (x : BitVec w) :
+    native_mod_total (x.toNat : Int) (native_int_pow2 w) = x.toNat := by
+  rw [native_int_pow2_nat, native_mod_total]
+  exact Int.emod_eq_of_lt (by positivity) (by exact_mod_cast x.isLt)
+
+/-- ... and stays reduced at a larger width (`zero_extend`). -/
+theorem bv_mod_ext (n : Nat) (x : BitVec n) {k : Int} (hk : 0 ≤ k) :
+    native_mod_total (x.toNat : Int) (native_int_pow2 (k + n)) = x.toNat := by
+  have e : k + n = ((k.toNat + n : Nat) : Int) := by omega
+  rw [e, native_int_pow2_nat, native_mod_total]
+  apply Int.emod_eq_of_lt (by positivity)
+  have := x.isLt
+  have : 2 ^ n ≤ 2 ^ (k.toNat + n) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  exact_mod_cast (by omega : x.toNat < 2 ^ (k.toNat + n))
 
 /-- A value of sort `s` the domains `dom` admit: any, but at an uninterpreted
 sort, an identifier in its domain. -/
@@ -159,7 +227,13 @@ def Srt.inDom (dom : Nat → Set ℝ) : (s : Srt) → s.carrier → Prop
 theorem Scalar.mk_typed (dom : Nat → Set ℝ) (s : Srt) (x : s.carrier) (h : s.inDom dom x) :
     __smtx_typeof_value (Scalar.mk s x).toSmt = s.ty ∧
       __smtx_value_canonical dom (Scalar.mk s x).toSmt = true := by
-  cases s <;> simp_all [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value,
+  cases s with
+  | bv w =>
+    have hm := bv_mod w x
+    simp only [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical, hm]
+    simp [native_ite, SmtEval.native_and, native_zleq, native_zeq, native_int_to_nat,
+      SmtEval.native_int_to_nat]
+  | _ => simp_all [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value,
     __smtx_value_canonical, native_usort_mem, Srt.inDom]
 
 /-- A value of uninterpreted sort `i` is an identifier. -/
@@ -214,14 +288,29 @@ theorem Srt.value_inv (dom : Nat → Set ℝ) (s : Srt) {v : SmtValue}
     obtain ⟨r, rfl⟩ := usort_value_inv ht
     refine ⟨r, ?_, rfl⟩
     simpa [__smtx_value_canonical, native_usort_mem, Srt.inDom] using hc
+  | bv w =>
+    obtain ⟨n, rfl⟩ := bitvec_value_canonical ht
+    have hw : native_nat_to_int w = (w : Int) := rfl
+    rw [hw] at hc ⊢
+    have hc' : n % (2 : Int) ^ w = n := by
+      simp only [__smtx_value_canonical, native_int_pow2_nat, native_mod_total] at hc
+      simpa [native_ite, native_zleq, native_zeq, eq_comm] using hc
+    refine ⟨BitVec.ofInt w n, trivial, ?_⟩
+    rw [Scalar.mk, ← bvOf, bvOf_toSmt, native_int_pow2_nat, native_mod_total, hc']
 
-def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ ⊕ (Nat × ℝ) where
+/-- Bit-vectors of every width are countably many. -/
+instance : Countable (Σ w, BitVec w) :=
+  Function.Injective.countable (f := fun p : Σ w, BitVec w => (p.1, p.2.toNat))
+    (by rintro ⟨w, x⟩ ⟨v, y⟩ h; simp only [Prod.mk.injEq] at h; obtain ⟨rfl, h⟩ := h
+        simp [BitVec.toNat_inj.mp h])
+
+def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ ⊕ (Nat × ℝ) ⊕ (Σ w, BitVec w) where
   toFun | .bool b => .inl b | .int z => .inr (.inl z) | .real r => .inr (.inr (.inl r))
-        | .usort i r => .inr (.inr (.inr (i, r)))
+        | .usort i r => .inr (.inr (.inr (.inl (i, r)))) | .bv w x => .inr (.inr (.inr (.inr ⟨w, x⟩)))
   invFun | .inl b => .bool b | .inr (.inl z) => .int z | .inr (.inr (.inl r)) => .real r
-         | .inr (.inr (.inr (i, r))) => .usort i r
+         | .inr (.inr (.inr (.inl (i, r)))) => .usort i r | .inr (.inr (.inr (.inr ⟨w, x⟩))) => .bv w x
   left_inv v := by cases v <;> rfl
-  right_inv v := by rcases v with _ | _ | _ | ⟨_, _⟩ <;> rfl
+  right_inv v := by rcases v with _ | _ | _ | ⟨_, _⟩ | ⟨_, _⟩ <;> rfl
 
 open Cardinal in
 /-- A function symbol's name and arguments, with real arguments among them,
@@ -229,11 +318,13 @@ are no more than the reals: so table entries can be told apart by a real. -/
 theorem funKey_card : #(native_String × List Scalar) ≤ #ℝ := by
   have hs : #Scalar ≤ 𝔠 := by
     rw [Cardinal.mk_congr Scalar.equiv]
+    have hbv : #(Σ w, BitVec w) ≤ 𝔠 := (mk_le_aleph0).trans aleph0_le_continuum
     simp only [mk_sum, mk_prod, mk_fintype, Fintype.card_bool, mk_int, mk_nat, mk_real, lift_id]
     have hnr : ℵ₀ * 𝔠 ≤ 𝔠 := by rw [aleph0_mul_continuum]
     exact add_le_of_le aleph0_le_continuum ((nat_lt_continuum 2).le)
       (add_le_of_le aleph0_le_continuum aleph0_lt_continuum.le
-        (add_le_of_le aleph0_le_continuum le_rfl hnr))
+        (add_le_of_le aleph0_le_continuum le_rfl
+          (add_le_of_le aleph0_le_continuum hnr hbv)))
   rw [mk_real, mk_prod, lift_id, lift_id]
   calc #native_String * #(List Scalar) ≤ 𝔠 * 𝔠 := by
         apply mul_le_mul'
@@ -273,6 +364,7 @@ def Env.ofConsts (cb : native_String → Bool) (cz : native_String → Int) : En
     | .int, s => cz s
     | .real, _ => 0
     | .usort _, _ => 0
+    | .bv _, _ => 0
   f _ _ s := s.dflt
   v _ _ := none
   dom := default_usort_dom
@@ -523,6 +615,8 @@ noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
       some (.sc (.bool (native_veq (.Real a) (.Real b))))
     | some (.sc (.usort i a)), some (.sc (.usort j b)) =>
       some (.sc (.bool (native_veq (.UValue i a) (.UValue j b))))
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (.bool (native_veq (.Binary n a.toNat) (.Binary m b.toNat))))
     | _, _ => none
   | .ite c x y => match nEval ρ c with
     | some (.sc (.bool true)) => match nEval ρ x with
@@ -567,6 +661,102 @@ noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
   | .to_real x => match nEval ρ x with
     | some (.sc (.int a)) => some (.sc (.real (native_int_to_real a)))
     | _ => none
+  -- bit-vectors: Logos's integer expression, reduced modulo `2 ^ n` (`toSmt_ofInt`)
+  | .Binary w n =>
+    if 0 ≤ w ∧ native_mod_total n (native_int_pow2 w) = n then
+      some (.sc (bvOf w.toNat n))
+    else none
+  | .bvnot x => match nEval ρ x with
+    | some (.sc (.bv n a)) => some (.sc (bvOf n ((native_binary_not n a.toNat))))
+    | _ => none
+  | .bvneg x => match nEval ρ x with
+    | some (.sc (.bv n a)) => some (.sc (bvOf n ((native_zneg a.toNat))))
+    | _ => none
+  | .bvand x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_binary_and n a.toNat b.toNat))))
+    | _, _ => none
+  | .bvor x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_binary_or n a.toNat b.toNat))))
+    | _, _ => none
+  | .bvxor x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_binary_xor n a.toNat b.toNat))))
+    | _, _ => none
+  | .bvadd x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_zplus a.toNat b.toNat))))
+    | _, _ => none
+  | .bvsub x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (bvOf n
+        (native_zplus a.toNat (native_mod_total (native_zneg b.toNat) (native_int_pow2 m)))))
+    | _, _ => none
+  | .bvmul x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_zmult a.toNat b.toNat))))
+    | _, _ => none
+  | .bvudiv x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_ite (native_zeq b.toNat 0) (native_binary_max n)
+        (native_div_total a.toNat b.toNat)))))
+    | _, _ => none
+  | .bvurem x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_ite (native_zeq b.toNat 0) a.toNat
+        (native_mod_total a.toNat b.toNat)))))
+    | _, _ => none
+  | .bvshl x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_zmult a.toNat (native_int_pow2 b.toNat)))))
+    | _, _ => none
+  | .bvlshr x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (bvOf n ((native_div_total a.toNat (native_int_pow2 b.toNat)))))
+    | _, _ => none
+  | .bvult x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv _ a)), some (.sc (.bv _ b)) => some (.sc (.bool (native_zlt a.toNat b.toNat)))
+    | _, _ => none
+  | .bvugt x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv _ a)), some (.sc (.bv _ b)) => some (.sc (.bool (native_zlt b.toNat a.toNat)))
+    | _, _ => none
+  | .bvule x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) => some (.sc (.bool (native_zlt a.toNat b.toNat ||
+        native_veq (.Binary m b.toNat) (.Binary n a.toNat))))
+    | _, _ => none
+  | .bvuge x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) => some (.sc (.bool (native_zlt b.toNat a.toNat ||
+        native_veq (.Binary n a.toNat) (.Binary m b.toNat))))
+    | _, _ => none
+  | .bvuaddo x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv _ b)) =>
+      some (.sc (.bool (native_zleq (native_int_pow2 n) (native_zplus a.toNat b.toNat))))
+    | _, _ => none
+  | .bvnego x => match nEval ρ x with
+    | some (.sc (.bv n a)) =>
+      some (.sc (.bool (native_zeq a.toNat (native_int_pow2 (native_zplus n (native_zneg 1))))))
+    | _ => none
+  | .concat x y => match nEval ρ x, nEval ρ y with
+    | some (.sc (.bv n a)), some (.sc (.bv m b)) =>
+      some (.sc (bvOf (n + m) (native_binary_concat n a.toNat m b.toNat)))
+    | _, _ => none
+  | .extract i j x => match nEval ρ i, nEval ρ j, nEval ρ x with
+    | some (.sc (.int i)), some (.sc (.int j)), some (.sc (.bv n a)) =>
+      if 0 ≤ native_zplus (native_zplus i 1) (native_zneg j) then
+        some (.sc (bvOf (native_zplus (native_zplus i 1) (native_zneg j)).toNat
+          (native_binary_extract n a.toNat i j)))
+      else none
+    | _, _, _ => none
+  | .zero_extend k x => match nEval ρ k, nEval ρ x with
+    | some (.sc (.int k)), some (.sc (.bv n a)) =>
+      if 0 ≤ k then some (.sc (bvOf (k.toNat + n) a.toNat)) else none
+    | _, _ => none
+  | .sign_extend k x => match nEval ρ k, nEval ρ x with
+    | some (.sc (.int k)), some (.sc (.bv n a)) =>
+      if 0 ≤ k then some (.sc (bvOf (k.toNat + n) (native_binary_uts n a.toNat)))
+      else none
+    | _, _ => none
   | _ => none
 
 theorem nativeModel_lookup (ρ : Env) (s : native_String) (T : SmtType) :
@@ -586,10 +776,11 @@ theorem apply_fun_sound (ρ : Env) (s : native_String) (args : List Scalar) (A B
     simp only [argOf] at ha
     split at ha
     · simp only [Option.some.injEq] at ha; subst ha
+      have e := Scalar.ofSmt_toSmt w
       cases w <;>
         simp only [FVal.toSmt, Scalar.toSmt, __smtx_model_eval_apply, native_eval_fun_apply,
-          funCode_ne_default, ite_false, model_fun_lookup, nativeModel, funApply_code, Scalar.ofSmt] <;>
-        exact valOf_sound _ _ _ _ _ _ hr
+          funCode_ne_default, ite_false, model_fun_lookup, nativeModel, funApply_code] at e ⊢ <;>
+        rw [e] <;> exact valOf_sound _ _ _ _ _ _ hr
     · simp at ha
 
 set_option linter.unusedSimpArgs false in
@@ -604,7 +795,15 @@ theorem nEval_sound (ρ : Env) (t : SmtTerm) :
       __smtx_model_eval_ite, __smtx_model_eval_plus, __smtx_model_eval__,
       __smtx_model_eval_mult, __smtx_model_eval_uneg, __smtx_model_eval_lt,
       __smtx_model_eval_leq, __smtx_model_eval_gt, __smtx_model_eval_geq,
-      __smtx_model_eval_to_real,
+      __smtx_model_eval_to_real, ↓bvOf_toSmt, ↓bvOf_lit, bv_mod_ext,
+      __smtx_model_eval_bvnot, __smtx_model_eval_bvneg, __smtx_model_eval_bvand,
+      __smtx_model_eval_bvor, __smtx_model_eval_bvxor, __smtx_model_eval_bvadd,
+      __smtx_model_eval_bvsub, __smtx_model_eval_bvmul, __smtx_model_eval_bvudiv,
+      __smtx_model_eval_bvurem, __smtx_model_eval_bvshl, __smtx_model_eval_bvlshr,
+      __smtx_model_eval_bvult, __smtx_model_eval_bvugt, __smtx_model_eval_bvule,
+      __smtx_model_eval_bvuge, __smtx_model_eval_bvuaddo, __smtx_model_eval_bvnego,
+      __smtx_model_eval_concat, __smtx_model_eval_extract, __smtx_model_eval_zero_extend,
+      __smtx_model_eval_sign_extend,
       native_not, native_and, native_or, native_veq, native_zplus, native_zneg,
       native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg])
   -- a bound variable

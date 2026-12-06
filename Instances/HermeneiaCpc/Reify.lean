@@ -58,6 +58,7 @@ inductive ArgKind where
   | nat
   | real
   | usort (j : Nat)
+  | bv (w : Nat)
 deriving BEq, Inhabited
 
 /-- The Lean type of a function symbol's result. -/
@@ -68,6 +69,7 @@ inductive ResKind where
   | nat
   | real
   | usort (j : Nat)
+  | bv (w : Nat)
 deriving BEq, Inhabited
 
 def ArgKind.gs : ArgKind → GS
@@ -75,12 +77,14 @@ def ArgKind.gs : ArgKind → GS
   | .int | .nat => .num .int
   | .real => .num .real
   | .usort j => .usort j
+  | .bv w => .bv w
 
 def ResKind.gs : ResKind → GS
   | .prop | .bool => .prop
   | .int | .nat => .num .int
   | .real => .num .real
   | .usort j => .usort j
+  | .bv w => .bv w
 
 structure Atoms where
   exprs : Array Expr := #[]
@@ -190,12 +194,25 @@ def funIdx (g : Expr) (ks : Array ArgKind) (r : ResKind) : ReifyM Nat := do
   set { s with funcs := s.funcs.push g, funArgs := s.funArgs.push ks, funRes := s.funRes.push r }
   return s.funcs.size
 
+/-- The value of a closed natural-number expression, if it evaluates. -/
+def natVal? (e : Expr) : MetaM (Option Nat) := do (evalNat (← instantiateMVars e)).run
+
+/-- The width of `BitVec w`, if `t` is one with `w` a positive numeral (up to
+evaluation: `BitVec (4 + 4)` is width `8`). -/
+def bvWidth? (t : Expr) : MetaM (Option Nat) := do
+  let t ← whnfR t
+  unless t.isAppOfArity ``BitVec 1 do return none
+  match ← natVal? t.appArg! with
+  | some w => return if w = 0 then none else some w
+  | none => return none
+
 /-- A type read as an uninterpreted sort: a closed type, in any universe but `Prop`, that is not
 a proposition, a function type, or one of the types the reader interprets. -/
 def isUserTy (t : Expr) : MetaM Bool := do
   let t ← whnfR t
   if t.hasLooseBVars || t.hasMVar || t.isForall || t.isSort then return false
   if t.isConstOf ``Int || t.isConstOf ``Nat || t.isConstOf ``Real then return false
+  if (← bvWidth? t).isSome then return false
   -- an instance argument is not a term of the goal
   if (← isClass? t).isSome then return false
   -- any universe but `Prop`: all of a goal's sorts must share one (`sortIdx`)
@@ -248,6 +265,7 @@ def argKind? (t : Expr) : MetaM (Option RawKind) := do
   if t.isConstOf ``Int then return some (.arg .int)
   if t.isConstOf ``Nat then return some (.arg .nat)
   if t.isConstOf ``Real then return some (.arg .real)
+  if let some w ← bvWidth? t then return some (.arg (.bv w))
   if ← isUserTy t then return some (.user t)
   return none
 
@@ -257,6 +275,7 @@ def resKind? (t : Expr) : MetaM (Option RawKind) := do
   if t.isConstOf ``Int then return some (.res .int)
   if t.isConstOf ``Nat then return some (.res .nat)
   if t.isConstOf ``Real then return some (.res .real)
+  if let some w ← bvWidth? t then return some (.res (.bv w))
   if ← isUserTy t then return some (.user t)
   return none
 
@@ -313,6 +332,19 @@ def userSort? (ty wit : Expr) : ReifyM (Option Nat) := do
 def addFact (pf : Expr) : ReifyM Unit := do
   ensureClosed pf
   modify fun s => { s with facts := s.facts.push pf }
+
+/-- The operator of a homogeneous bit-vector operation `@op α β γ inst a b`. -/
+def bvOpOf? : Name → Option BvOp
+  | ``HAnd.hAnd => some .and
+  | ``HOr.hOr => some .or
+  | ``HXor.hXor => some .xor
+  | ``HAdd.hAdd => some .add
+  | ``HSub.hSub => some .sub
+  | ``HMul.hMul => some .mul
+  | ``HMod.hMod => some .urem
+  | ``HShiftLeft.hShiftLeft => some .shl
+  | ``HShiftRight.hShiftRight => some .lshr
+  | _ => none
 
 /-- Truncated subtraction, as two cases over `Int`. -/
 theorem natSub_cases (a b : Nat) :
@@ -569,6 +601,64 @@ partial def reifyU (j : Nat) (e : Expr) : ReifyM (Tm (.usort j)) := do
   | some (f, ks, _, args) => return .app f (.usort j) (← reifyArgs ks args)
   | none => return .atom (.usort j) (← atomIdx e (.usort j))
 
+/-- A term of `BitVec w`. -/
+partial def reifyBV (w : Nat) (e : Expr) : ReifyM (Tm (.bv w)) := do
+  let e := e.consumeMData
+  if let some i ← boundIdx? e (.bv w) then return .bvar (.bv w) i
+  let (fn, args) := e.getAppFnArgs
+  -- a numeral, `k#w`, `(k : BitVec w)` or `((k : Nat) : BitVec w)`, reduced
+  -- mod `2 ^ w` as `BitVec.ofNat` does
+  let lit? : MetaM (Option Nat) := do
+    match fn, args with
+    | ``BitVec.ofNat, #[_, k] => natVal? k
+    | ``OfNat.ofNat, #[_, k, _] => natVal? k
+    | ``Nat.cast, #[_, _, k] | ``NatCast.natCast, #[_, _, k] => natVal? k
+    | _, _ => pure none
+  if !(← hasBound e) then
+    if let some k ← lit? then return .bvlit w (k % 2 ^ w)
+  match fn, args with
+  | n, #[α, β, _, _, a, b] =>
+    if let some op := bvOpOf? n then
+      if (← bvWidth? α) == some w && (← bvWidth? β) == some w then
+        return .bvop op w (← reifyBV w a) (← reifyBV w b)
+      -- a shift by a numeral `k : Nat`: Lean's `x <<< y` is `x <<< y.toNat`,
+      -- so a shift by `k#w` is the same term by computation
+      if (op == .shl || op == .lshr) && (← bvWidth? α) == some w then
+        -- the amount a numeral, as a `Nat` or a bit-vector of any width (`y`
+        -- standing for `y.toNat`)
+        let k? : MetaM (Option Nat) := do
+          if isNatTy (← whnfR β) then return ← natVal? b
+          let some _ ← bvWidth? β | return none
+          match b.consumeMData.getAppFnArgs with
+          | (``BitVec.ofNat, #[v, k]) => return (← natVal? k).map (· % 2 ^ (← natVal? v).getD 0)
+          | (``OfNat.ofNat, #[t, k, _]) =>
+            let some v ← bvWidth? t | return none
+            return (← natVal? k).map (· % 2 ^ v)
+          | _ => return none
+        if let some k ← k? then
+          if !(← hasBound b) && k < 2 ^ w then
+            return .bvop op w (← reifyBV w a) (.bvlit w k)
+    if n == ``HAppend.hAppend then
+      if let (some wa, some wb) := (← bvWidth? α, ← bvWidth? β) then
+        if h : wa + wb = w then
+          return .concat wa wb w h (← reifyBV wa a) (← reifyBV wb b)
+  | ``Complement.complement, #[α, _, a] =>
+    if (← bvWidth? α) == some w then return .bvnot w (← reifyBV w a)
+  | ``Neg.neg, #[α, _, a] =>
+    if (← bvWidth? α) == some w then return .bvneg w (← reifyBV w a)
+  | ``BitVec.extractLsb, #[n, hi, lo, x] =>
+    if let (some n, some hi, some lo) := (← natVal? n, ← natVal? hi, ← natVal? lo) then
+      if 0 < n && lo ≤ hi then
+        if h : hi - lo + 1 = w then
+          return .extract n hi lo w h (← reifyBV n x)
+  | ``BitVec.setWidth, #[n, v, x] | ``BitVec.zeroExtend, #[n, v, x] =>
+    if let (some n, some v) := (← natVal? n, ← natVal? v) then
+      if 0 < n && n ≤ v && v == w then return .zext n w (← reifyBV n x)
+  | _, _ => pure ()
+  match ← appHead? e [.bv w] with
+  | some (f, ks, _, args) => return .app f (.bv w) (← reifyArgs ks args)
+  | none => return .atom (.bv w) (← atomIdx e (.bv w))
+
 partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := do
   let mut out := Args.nil
   for i' in [:args.size] do
@@ -585,6 +675,7 @@ partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := 
         | _ => pure (.cons (.num .int) (← reifyN a (natCast a)) out)
       | .real => pure (.cons (.num .real) (← reifyR a) out)
       | .usort j => pure (.cons (.usort j) (← reifyU j a) out)
+      | .bv w => pure (.cons (.bv w) (← reifyBV w a) out)
   return out
 
 /-- The sort of a binder's type: `Prop`, `Int`, `ℝ`, or an uninterpreted sort. -/
@@ -595,6 +686,7 @@ partial def binderSort? (d : Expr) (x : Expr) : ReifyM (Option GS) := do
   if ← isProp d then return none
   if isIntTy d then return some (.num .int)
   if isRealTy d then return some (.num .real)
+  if let some w ← bvWidth? d then return some (.bv w)
   if ← hasBound d then return none
   if ← isUserTy d then return some (.usort (← sortIdx d x))
   return none
@@ -632,23 +724,29 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
   | (``True, #[]) => return .tt
   | (``False, #[]) => return .ff
   | (``Eq, #[ty, a, b]) =>
+    if let some w ← bvWidth? ty then return .bveq w (← reifyBV w a) (← reifyBV w b)
     if isIntTy ty then return .eq .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .eq .real (← reifyR a) (← reifyR b)
     if let some j ← userSort? ty a then return .ueq j (← reifyU j a) (← reifyU j b)
   | (``Ne, #[ty, a, b]) =>
+    if let some w ← bvWidth? ty then return .not (.bveq w (← reifyBV w a) (← reifyBV w b))
     if isIntTy ty then return .not (.eq .int (← reifyI a) (← reifyI b))
     if isRealTy ty then return .not (.eq .real (← reifyR a) (← reifyR b))
     if let some j ← userSort? ty a then return .not (.ueq j (← reifyU j a) (← reifyU j b))
   | (``LT.lt, #[ty, _, a, b]) =>
+    if let some w ← bvWidth? ty then return .bvult w (← reifyBV w a) (← reifyBV w b)
     if isIntTy ty then return .lt .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .lt .real (← reifyR a) (← reifyR b)
   | (``LE.le, #[ty, _, a, b]) =>
+    if let some w ← bvWidth? ty then return .bvule w (← reifyBV w a) (← reifyBV w b)
     if isIntTy ty then return .le .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .le .real (← reifyR a) (← reifyR b)
   | (``GT.gt, #[ty, _, a, b]) =>
+    if let some w ← bvWidth? ty then return .bvult w (← reifyBV w b) (← reifyBV w a)
     if isIntTy ty then return .lt .int (← reifyI b) (← reifyI a)
     if isRealTy ty then return .lt .real (← reifyR b) (← reifyR a)
   | (``GE.ge, #[ty, _, a, b]) =>
+    if let some w ← bvWidth? ty then return .bvule w (← reifyBV w b) (← reifyBV w a)
     if isIntTy ty then return .le .int (← reifyI b) (← reifyI a)
     if isRealTy ty then return .le .real (← reifyR b) (← reifyR a)
   | _ => pure ()
@@ -674,6 +772,21 @@ def GS.toExpr : GS → Expr
   | .prop => mkConst ``GS.prop
   | .num n => mkApp (mkConst ``GS.num) n.toExpr
   | .usort j => mkApp (mkConst ``GS.usort) (mkNatLit j)
+  | .bv w => mkApp (mkConst ``GS.bv) (mkNatLit w)
+
+def BvOp.toExpr : BvOp → Expr
+  | .and => mkConst ``BvOp.and
+  | .or => mkConst ``BvOp.or
+  | .xor => mkConst ``BvOp.xor
+  | .add => mkConst ``BvOp.add
+  | .sub => mkConst ``BvOp.sub
+  | .mul => mkConst ``BvOp.mul
+  | .urem => mkConst ``BvOp.urem
+  | .shl => mkConst ``BvOp.shl
+  | .lshr => mkConst ``BvOp.lshr
+
+/-- `rfl : n = n`, standing for a width equation that holds by computation. -/
+def natRefl (n : Nat) : Expr := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Nat) (mkNatLit n)
 
 mutual
 def Tm.toExpr : {s : GS} → Tm s → Expr
@@ -698,6 +811,18 @@ def Tm.toExpr : {s : GS} → Tm s → Expr
   | _, .neg n a => mkApp2 (mkConst ``Tm.neg) n.toExpr a.toExpr
   | _, .toReal a => mkApp (mkConst ``Tm.toReal) a.toExpr
   | _, .app f s args => mkApp3 (mkConst ``Tm.app) (mkNatLit f) s.toExpr args.toExpr
+  | _, .bvlit w k => mkApp2 (mkConst ``Tm.bvlit) (mkNatLit w) (mkNatLit k)
+  | _, .bveq w a b => mkApp3 (mkConst ``Tm.bveq) (mkNatLit w) a.toExpr b.toExpr
+  | _, .bvult w a b => mkApp3 (mkConst ``Tm.bvult) (mkNatLit w) a.toExpr b.toExpr
+  | _, .bvule w a b => mkApp3 (mkConst ``Tm.bvule) (mkNatLit w) a.toExpr b.toExpr
+  | _, .bvnot w a => mkApp2 (mkConst ``Tm.bvnot) (mkNatLit w) a.toExpr
+  | _, .bvneg w a => mkApp2 (mkConst ``Tm.bvneg) (mkNatLit w) a.toExpr
+  | _, .bvop op w a b => mkApp4 (mkConst ``Tm.bvop) op.toExpr (mkNatLit w) a.toExpr b.toExpr
+  | _, .concat w v u _ a b => mkAppN (mkConst ``Tm.concat)
+      #[mkNatLit w, mkNatLit v, mkNatLit u, natRefl u, a.toExpr, b.toExpr]
+  | _, .extract w hi lo u _ a => mkAppN (mkConst ``Tm.extract)
+      #[mkNatLit w, mkNatLit hi, mkNatLit lo, mkNatLit u, natRefl u, a.toExpr]
+  | _, .zext w v a => mkApp3 (mkConst ``Tm.zext) (mkNatLit w) (mkNatLit v) a.toExpr
 
 def Args.toExpr : Args → Expr
   | .nil => mkConst ``Args.nil
@@ -761,10 +886,12 @@ def funLambda (lu : Level) (U : Expr) (tys wit : Array Expr) (g : Expr) (ks : Ar
     | .usort j => mkApp2 (mkConst ``Box.down [lu]) tys[j]!
         (mkApp4 (mkConst ``GVal.toU [lu]) U (mkNatLit j)
           (mkApp2 (mkConst ``Box.up [lu]) tys[j]! wit[j]!) (nth k))
+    | .bv w => mkApp3 (mkConst ``GVal.toBv [lu]) U (mkNatLit w) (nth k)
   let body := mkAppN g ((List.range ks.size).map arg).toArray
   let body := match r with
     | .prop | .int | .real => body
     | .usort j => mkApp2 (mkConst ``Box.up [lu]) tys[j]! body
+    | .bv w => mkApp3 (mkConst ``GVal.bv [lu]) U (mkNatLit w) body
     | .nat => natCast body
     | .bool => mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``Bool) body (mkConst ``Bool.true)
   mkLambda `l .default (mkApp (mkConst ``List [lu]) gval) body
@@ -796,6 +923,16 @@ def Tm.renameSorts (π : Nat → Nat) : {s : GS} → Tm s → Tm (s.renameSorts 
   | _, .neg n a => .neg n (a.renameSorts π)
   | _, .toReal a => .toReal (a.renameSorts π)
   | _, .app f s args => .app f (s.renameSorts π) (args.renameSorts π)
+  | _, .bvlit w k => .bvlit w k
+  | _, .bveq w a b => .bveq w (a.renameSorts π) (b.renameSorts π)
+  | _, .bvult w a b => .bvult w (a.renameSorts π) (b.renameSorts π)
+  | _, .bvule w a b => .bvule w (a.renameSorts π) (b.renameSorts π)
+  | _, .bvnot w a => .bvnot w (a.renameSorts π)
+  | _, .bvneg w a => .bvneg w (a.renameSorts π)
+  | _, .bvop op w a b => .bvop op w (a.renameSorts π) (b.renameSorts π)
+  | _, .concat w v u h a b => .concat w v u h (a.renameSorts π) (b.renameSorts π)
+  | _, .extract w hi lo u h a => .extract w hi lo u h (a.renameSorts π)
+  | _, .zext w v a => .zext w v (a.renameSorts π)
 
 def Args.renameSorts (π : Nat → Nat) : Args → Args
   | .nil => .nil
@@ -1075,7 +1212,23 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       let fns ← mkListLit fty ((List.range nf).map fun f =>
         if st.funRes[f]!.gs == .usort j then lam f else mkLambda `l .default listG (box d))
       tab := mkAppN (mkConst ``UTab.cons [lu]) #[L, T, rest, d, atoms, fns, tab]
-    let V := mkAppN (mkConst ``Val.ofTables [lu]) #[L, tab, vp, vz, vr, fp, fz, fr]
+    -- bit-vector atoms and functions: one table of `GVal`s each, read back at
+    -- each width by `GVal.toBv`, which reduces to the atom
+    let gvalT := mkApp (mkConst ``GVal [lu]) U
+    let gv0 := mkApp2 (mkConst ``GVal.int [lu]) U (Lean.toExpr (0 : Int))
+    let vbl ← mkListLit gvalT ((List.range n).map fun i => match st.sorts[i]! with
+      | .bv w => mkApp3 (mkConst ``GVal.bv [lu]) U (mkNatLit w) st.exprs[i]!
+      | _ => gv0)
+    let vb := mkLambda `i .default (mkConst ``Nat)
+      (mkAppN (mkConst ``List.getD [lu]) #[gvalT, vbl, .bvar 0, gv0])
+    let fbty := Expr.forallE `l listG gvalT .default
+    let fb0 := mkLambda `l .default listG gv0
+    let fbl ← mkListLit fbty ((List.range nf).map fun j => match st.funRes[j]! with
+      | .bv _ => lam j
+      | _ => fb0)
+    let fb := mkLambda `i .default (mkConst ``Nat)
+      (mkAppN (mkConst ``List.getD [← getDecLevel fbty]) #[fbty, fbl, .bvar 0, fb0])
+    let V := mkAppN (mkConst ``Val.ofTables [lu]) #[L, tab, vp, vz, vr, fp, fz, fr, vb, fb]
     -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
     let mut pty := mkConst ``True

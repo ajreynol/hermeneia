@@ -187,3 +187,28 @@ variable {G : Type*} [Group G]
 example : ∀ (a : G), a * a⁻¹ = 1 := by kairos [mul_assoc, one_mul, inv_mul_cancel]
 example (e : G) : (∀ z, e * z = z) → e = 1 := by kairos [mul_assoc, one_mul, inv_mul_cancel]
 end
+
+/-! ## C17: bit-vectors (`BitVec w`, numeral width) -/
+
+example (x y : BitVec 8) (h : x = y) : x + 1 = y + 1 := by kairos
+example (x : BitVec 8) : x &&& x = x := by kairos
+example (x : BitVec 8) : x ||| 0 = x := by kairos
+example (x : BitVec 8) : x ^^^ x = 0 := by kairos
+example (x : BitVec 8) : ~~~(~~~x) = x := by kairos
+example (x : BitVec 8) : -x + x = 0 := by kairos
+example (x : BitVec 8) : x * 2 = x <<< 1 := by kairos
+example (x : BitVec 8) : x >>> 8 = 0 := by kairos
+-- a shift by a bit-vector numeral of another width
+example (x y : BitVec 2) : x ++ y = (x.zeroExtend 4 <<< 2#2) ||| y.zeroExtend 4 := by kairos
+example (x : BitVec 8) : x % 0 = x := by kairos
+-- numerals past `2 ^ w`, and a `Nat` numeral cast, as `BitVec.ofNat` reads them
+example (x : BitVec 8) : x + 300#8 = x + 44 := by kairos
+example (x : BitVec 8) : x + ((300 : Nat) : BitVec 8) = x + 44 := by kairos
+example (x : BitVec 8) (h : x < 3#8) : x ≤ 2#8 := by kairos
+example (x y : BitVec 8) (h : x > y) : y ≠ x := by kairos
+example (x y : BitVec 4) : (x ++ y).extractLsb 3 0 = y := by kairos
+example (x : BitVec 4) : (x.setWidth 8).extractLsb 7 4 = 0#4 := by kairos
+example (f : BitVec 8 → BitVec 8) (x y : BitVec 8) (h : x - y = 0) : f x = f y := by kairos
+example (f : BitVec 8 → Int) (x : BitVec 8) (h : f x > 0) (h2 : f (x + 0) < 1) : False := by kairos
+-- (Telos answers `unknown` here: its instantiation does not reach `1#4`)
+example (h : ∀ x : BitVec 4, x &&& 1#4 = 0#4) : False := by kairos
