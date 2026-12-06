@@ -75,6 +75,15 @@ the two tactics still agree on every site. Gained: `Rat/` 0 → 23 of 27,
 What remains there: `∃` goals, functions over `ℚ` (a cast `↑(f x)` is an
 atom, so congruence is lost), `%` by a variable.
 
+**After C11** (uninterpreted sorts;
+[`sites-2026-12-05-c11.json`](sites-2026-12-05-c11.json)): **152** each
+(from 149), none lost, the two tactics still in agreement. Gained:
+`Bool/Symm.lean` and `Bool/Trans.lean` (equality of `Bool` terms, read at an
+uninterpreted sort) and one site of `BitVec/ShiftAmount.lean` (a `BitVec`
+equality needing only congruence). The goals with user-declared sorts in
+`Auto.lean` and `Examples/Demo.lean` also quantify over them, so they wait
+for quantifiers.
+
 The syntactic count of section 1 overstated coverage in one place before
 C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered
 while the reader read `ℝ` only.

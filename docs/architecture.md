@@ -33,7 +33,8 @@ functions are evaluated by `native_decide`.
 [`HermeneiaTelos/Prover.lean`](../Instances/HermeneiaTelos/Prover.lean).
 
 - `nodeT` builds each `BForm` directly as a Telos `Node`, Telos's term data
-  structure (a function symbol's Telos type comes from its argument sorts), and `script` packages the nodes as a
+  structure (a function symbol's Telos type comes from its argument sorts;
+  uninterpreted sort `j` is Telos's `.sort j`), and `script` packages the nodes as a
   `Frontend.Script`. No SMT-LIB is printed or parsed.
 - `checkT` evaluates `Frontend.solve` on that script, which is Telos's solver
   as a Lean function, and requires `.ok .unsat`. It then takes the term
@@ -49,8 +50,9 @@ installed.
 [`Kairos/HermeneiaKairos/Prover.lean`](../Instances/Kairos/HermeneiaKairos/Prover.lean).
 
 - **The query.** `smtT` prints the `BForm`s as an SMT-LIB query with
-  declarations (`p{i}`, `x{i}`, `r{i}`, and `f{j}` with `Bool`/`Int`/`Real`
-  argument sorts; an `Int → ℝ` cast is printed as `to_real`),
+  declarations (`p{i}`, `x{i}`, `r{i}`, `u{i}`, and `f{j}` with
+  `Bool`/`Int`/`Real`/`U{k}` argument sorts; an `Int → ℝ` cast is printed as
+  `to_real`; uninterpreted sort `k` is `(declare-sort U{k} 0)`),
   written to a temporary file.
 - **cvc5, at elaboration time.** The tactic runs the `cvc5` binary found on
   `PATH` with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
@@ -60,7 +62,10 @@ installed.
 - **Into the proof term.** The proof text is embedded in the proof term as a
   string literal, with two name tables read off the proof's `declare-const`
   lines: Logos's constant numbers back to atoms, and functions to Logos
-  numbers.
+  numbers. Logos numbers the proof's sorts `1, 2, …` in the order the proof
+  declares them, which need not be the query's; the tactic renumbers the
+  goal's sorts to match before stating the check (`Goal.renameSorts`), so the
+  trusted side maps goal sort `j` to `USort j` and needs no table.
 - **The check.** `checkK`, evaluated by `native_decide`:
   1. parses the text with Logos's parser, in Lean (`parseProof`);
   2. runs Kairos's checker as a Lean function

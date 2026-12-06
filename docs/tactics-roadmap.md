@@ -301,6 +301,35 @@ fragment or the check.
 - **Not covered:** functions with `ℚ` arguments or results (the cast of an
   application is an atom), `Bool` arguments (C7).
 
+**C11. Uninterpreted sorts. Done 2026-12-05.** The first change to the
+trusted side since C8.
+- **Fragment.** `Srt.usort i` is Logos's `USort i`, with carrier `ℝ`: the
+  default model's domain of every uninterpreted sort is every real
+  (`default_usort_dom`), so a value is `UValue i r` for any `r`, and the model
+  stays well-formed with no new argument. `nEval` gains equality at these
+  sorts.
+- **Goal side.** `GS.usort j`, whose carrier is the goal's own type `U j`
+  (`Val` now carries the types, a value of each, and their tables), and
+  `Tm.ueq`. A Lean type may be larger than `ℝ`, so it is not embedded whole:
+  the values that *goal terms* denote are countably many, since the terms are
+  (`deriving Countable`), and on those `Val.enc` is injective and `Val.dec`
+  inverts it. Only such values are ever compared or passed to a function, so
+  `refute` needs nothing more. Standard axioms.
+- **Producers.** Telos: sort `j` is `.sort j`. cvc5 declares the proof's
+  sorts in its own order, and Logos numbers them in that order; the `kairos`
+  tactic renumbers the goal's sorts to match before stating the check
+  (`Goal.renameSorts`), so the trusted side maps sort `j` to `USort j`.
+- **Reader.** Any type in `Type` that is not a type class and not one the
+  reader interprets is a sort when it occurs in an equality or a function
+  symbol's signature; an `if` at it is an atom with its two cases as facts.
+  Type classes are excluded: otherwise the instance arguments of a cast become
+  terms, and two spellings of one instance no longer match.
+- **Checked.** 10 new tests on each tactic (77 in all, both pass), among them
+  two sorts in one goal, congruence chains, `List Nat` as a sort; two false
+  goals rejected. Our own suites unchanged. On lean-smt's suite 149 → 152
+  ([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)); the
+  user-sort goals there also quantify, which is the next step.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -327,8 +356,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C10:** done (§4). Next, on C9's evidence: **C11**
-   (uninterpreted sorts), then quantifiers.
+3. **C1–C4, C6–C11:** done (§4). Next, on C9's evidence: quantifiers.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

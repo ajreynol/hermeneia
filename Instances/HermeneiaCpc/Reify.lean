@@ -26,6 +26,11 @@ over `Prop`, `Int` and `Nat` arguments, ending in `Prop`, `Bool`, `Int` or
 `Int.toNat`; a `Nat` result is cast to `Int`, with `0 ≤` as a fact; a `Bool`
 result is a predicate through `= true`.
 
+**Uninterpreted sorts.** Any other type `U : Type` (not a type class) met in
+an equality or in a function symbol's signature is an uninterpreted sort:
+its terms are atoms and applications, compared by `=` only. An `if` at such a
+type is an atom with its two cases as facts.
+
 Nothing here is trusted: `refute`'s conclusion is checked by the kernel
 against the hypotheses themselves (`AllHold` must unfold to them).
 -/
