@@ -17,7 +17,8 @@ suite at the commit pinned in [`bench/lean-smt`](../../bench/lean-smt)
    is for lean-smt, and each call site gets a verdict. A copy with every call
    replaced by `fail` checks that each site is actually elaborated; sites that
    are not are excluded, as are `smt_show` sites, which lean-smt only prints.
-   The Hermeneia tactics use every hypothesis, so lean-smt's hints are dropped.
+   lean-smt's hints are passed to the Hermeneia tactics, which take them as
+   hypotheses (since C13; before, they were dropped).
 
 ```bash
 probes/lean-smt-demand/run.py bench/lean-smt <out-dir>
@@ -90,6 +91,21 @@ for quantifiers.
 `Int/Dvd.lean` 3, `linarith.lean` 2, one each in `Bool/Exists'`,
 `Prop/Exists'`, `Int/ForallExists` and `Int/DvdTimeout`. The tactics disagree
 on one site, `Int/DvdTimeout`: `telos` runs out of heartbeats there.
+
+**After C13** (hints, `let`, `Nat` binders, `Bool` as a sort with its
+operators defined by facts, `ℚ` under functions, and Skolemization that
+actually runs; [`sites-2026-12-05-c13.json`](sites-2026-12-05-c13.json)):
+`telos` **176**, `kairos` **177** (from 164/165), none lost, the tactics
+still differing on `Int/DvdTimeout` only. Gained: the three
+`Issues/Issue215*`, `Rat/linarith` 2, and one each in `Bool/Cong`,
+`Bool/PropExt`, `Int/Let`, `Int/Binders`, `Nat/Exists'`, `Nat/Exists''` and
+`Quant`. Of the 40 sites lean-smt proves and `kairos` does not, 18 are bit-vectors; 14 have user
+sorts in `Sort u` (`Auto.lean`, `Examples/Demo`, `EUF/Example`); 5 need
+`@[smt_normalize]`; 2 are nonlinear under a `ℚ` binder; 1 is
+`EUF/Issue126`, where cvc5 answers unknown and Telos times out. The
+`Issue215*` files define `notation "ℕ" => Nat`, which clashes with Mathlib's.
+The transplant drops it, so these numbers were remeasured for `Issues/` and
+`Bool/`, with the new `file-regex` argument.
 
 The syntactic count of section 1 overstated coverage in one place before
 C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered

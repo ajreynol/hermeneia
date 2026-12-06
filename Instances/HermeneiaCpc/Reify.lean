@@ -31,7 +31,8 @@ back by `Int.toNat`; a `Nat` result is cast to `Int`, with `0 ≤` as a fact.
 an equality or in a function symbol's signature is an uninterpreted sort:
 its terms are atoms and applications, compared by `=` only. An `if` at such a
 type is an atom with its two cases as facts. `Bool` is read this way, with
-`true ≠ false` and `t = true ∨ t = false` as facts; so is `ℚ` under a function
+`true ≠ false` and `t = true ∨ t = false` as facts, and its operators (`!`,
+`&&`, `||`, `xor`, `!=`, `==`) as function symbols defined by facts; so is `ℚ` under a function
 symbol, with the cast `ℚ → ℝ` injective as a fact.
 
 **Quantifiers.** `∀ x : T` over `Prop`, `Int`, `ℝ`, `Nat` (as a non-negative
@@ -103,11 +104,40 @@ structure Atoms where
   whether `∀ b, b = true ∨ b = false` has (for terms under binders). -/
   boolTerms : Array Expr := #[]
   boolAll : Bool := false
+  /-- The `Bool` operators whose quantified definition has been added. -/
+  boolOps : Array Name := #[]
 
 abbrev ReifyM := StateRefT Atoms MetaM
 
 /-- `true` and `false` differ: a fact of the sort `Bool`. -/
 theorem bool_true_ne_false : true ≠ false := by decide
+
+/-! The `Bool` operators, read as function symbols of the sort `Bool`, with
+their definitions as facts. -/
+theorem bool_not_spec (a : Bool) : (!a) ≠ a := by cases a <;> decide
+theorem bool_and_spec (a b : Bool) : (a && b) = true ↔ a = true ∧ b = true := by
+  cases a <;> cases b <;> decide
+theorem bool_or_spec (a b : Bool) : (a || b) = true ↔ a = true ∨ b = true := by
+  cases a <;> cases b <;> decide
+theorem bool_xor_spec (a b : Bool) : xor a b = true ↔ a ≠ b := by
+  cases a <;> cases b <;> decide
+theorem bool_bne_spec (a b : Bool) : (a != b) = true ↔ a ≠ b := by
+  cases a <;> cases b <;> decide
+theorem bool_beq_spec (a b : Bool) : (a == b) = true ↔ a = b := by
+  cases a <;> cases b <;> decide
+
+/-- The definition of a `Bool` operator applied in `e`: the lemma, and the
+operands. -/
+def boolOpSpec? (e : Expr) : Option (Name × Array Expr) :=
+  match e.getAppFnArgs with
+  | (``Bool.not, #[a]) => some (``bool_not_spec, #[a])
+  | (``Bool.and, #[a, b]) => some (``bool_and_spec, #[a, b])
+  | (``Bool.or, #[a, b]) => some (``bool_or_spec, #[a, b])
+  | (``Bool.xor, #[a, b]) => some (``bool_xor_spec, #[a, b])
+  | (``bne, #[t, _, a, b]) => if t.isConstOf ``Bool then some (``bool_bne_spec, #[a, b]) else none
+  | (``BEq.beq, #[t, _, a, b]) =>
+    if t.isConstOf ``Bool then some (``bool_beq_spec, #[a, b]) else none
+  | _ => none
 
 /-- The cast `ℚ → ℝ` is injective: a fact of the sort `ℚ`, whose terms the
 reader meets under that cast. -/
@@ -498,14 +528,23 @@ partial def reifyR (e : Expr) : ReifyM RTm := do
 partial def reifyU (j : Nat) (e : Expr) : ReifyM (Tm (.usort j)) := do
   let e := e.consumeMData
   if (← get).utys[j]!.isConstOf ``Bool then
+    let spec := boolOpSpec? e.consumeMData
     if ← hasBound e then
       unless (← get).boolAll do
         modify fun s => { s with boolAll := true }
         addFact (mkConst ``Bool.eq_false_or_eq_true)
+      if let some (n, _) := spec then
+        unless (← get).boolOps.contains n do
+          modify fun s => { s with boolOps := s.boolOps.push n }
+          addFact (mkConst n)
     else unless e.isConstOf ``Bool.true || e.isConstOf ``Bool.false ||
         (← get).boolTerms.contains e do
       modify fun s => { s with boolTerms := s.boolTerms.push e }
       addFact (mkApp (mkConst ``Bool.eq_false_or_eq_true) e)
+      -- an operator's definition, if its instance is the one of the lemma
+      if let some (n, args) := spec then
+        let pf := mkAppN (mkConst n) args
+        if ((← inferType pf).find? (· == e.consumeMData)).isSome then addFact pf
   if let some i ← boundIdx? e (.usort j) then return .bvar (.usort j) i
   match e.getAppFnArgs with
   | (``ite, #[ty, c, inst, a, b]) =>

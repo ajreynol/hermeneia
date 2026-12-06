@@ -158,3 +158,11 @@ example {U : Type} [Nonempty U] {p : U → Prop} :
 example {U : Type} [Nonempty U] (e : U) (op : U → U → U) (h : ∀ x, op x e = x) :
     ∀ e', (∀ z, op e' z = z) → e' = e := by kairos
 
+-- `Bool` operators, with their definitions as facts
+example (a b : Bool) (h : (!a) = b) : a ≠ b := by kairos
+example (a b c : Bool) (h : (a && b) = c) (hc : c = true) : a = true := by kairos
+example (f : Int → Bool) (h : ∀ x, (!f x) = true) : f 3 = false := by kairos
+example (a b c : Bool) (h : (a != b) = c) (h2 : a = b) : c = false := by kairos
+-- functions over `ℚ`: congruence through the injective cast
+example (f : ℚ → ℚ) (x y : ℚ) (h : x = y) : f x = f y := by kairos
+example (f : ℚ → ℚ) (x y : ℚ) (h : x ≤ y) (h2 : y ≤ x) : f x = f y := by kairos

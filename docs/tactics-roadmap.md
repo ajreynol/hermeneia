@@ -382,6 +382,54 @@ change to the trusted side since C8.
   A heuristic branch that instantiated universals in Lean, with lean-smt's
   hints, proved 166 on each; it is superseded.
 
+**C13. The reader gaps around quantifiers. Done 2026-12-06.** Reader only:
+the trusted side is unchanged. Each change is a proved rewrite or a proved
+fact.
+- **Hints.** `telos [h, …]` and `kairos [h, …]` add the terms as hypotheses
+  (`have := h`, or `have := @h` for a constant with implicit arguments), so
+  lean-smt's hints are passed again by the transplant.
+- **`let`.** Unfolded before reading (`zeta`), in the hypotheses and the
+  target. The result is definitionally the same goal.
+- **`Nat` binders.** `∀ n : ℕ, P n` is rewritten to `∀ z : ℤ, 0 ≤ z → P z.toNat`
+  (`forall_nat_int`), and the casts are pushed inwards. A function argument
+  `z.toNat` is read as the integer `z`, which is what an `ℕ` argument already
+  denotes. `∃ n : ℕ` follows through negation normal form.
+- **`Bool` as data.** `Bool` is no longer a special case. It is an
+  uninterpreted sort with the facts `true ≠ false` and `t = true ∨ t = false`,
+  for each closed term `t` (`∀ b` for terms under binders). `!`, `&&`, `||`,
+  `xor`, `!=` and `==` are function symbols with their definitions as facts
+  (`bool_not_spec`, …). `Bool` arguments, results and propositions agree as
+  a result.
+- **`ℚ` under functions.** `ℚ` is an uninterpreted sort where it is a
+  function's argument or result, with the injectivity of the cast into `ℝ`
+  as a fact (`rat_cast_inj`). Congruence through `↑(f x)` holds again.
+- **Skolemization, for real.** C12's `choose` step never ran: its binder
+  names were built with the wrong syntax, the failure was caught, and the
+  step was skipped. It is fixed, and it now runs after a full negation normal
+  form (`→` and `↔` unfolded, `¬` pushed to atoms), with `∃` moved outwards
+  through `∨` (`or_exists_prenex`, which needs `Nonempty`) and `∧`. Every
+  remaining universal is then at positive polarity, including ones that
+  started under `↔`, `→` or `¬∧`.
+- **The transplant.** On timeout it now stops the whole process group: an
+  orphaned `lean` process had run on for 88 minutes. A test file's own
+  `notation "ℕ" => Nat` is dropped, because it clashes with Mathlib's.
+- **Checked.** 19 new tests on each tactic (109 in all, both pass). The
+  negative-polarity rejection test now uses a sort without `Nonempty`,
+  where Skolemization cannot move the `∃`.
+- **Measured** on lean-smt's suite (same 236 sites,
+  [`sites-2026-12-05-c13.json`](../probes/lean-smt-demand/sites-2026-12-05-c13.json)):
+  `telos` **176**, `kairos` **177** (from 164/165), lean-smt 217. No site
+  was lost. Gained: the three `Issues/Issue215*`, `Rat/linarith` 2, and one
+  each in `Bool/Cong`, `Bool/PropExt`, `Int/Let`, `Int/Binders`,
+  `Nat/Exists'`, `Nat/Exists''` and `Quant`. The tactics still differ only
+  on `Int/DvdTimeout`. Left, outside bit-vectors (18):
+  - `Auto.lean` 9, `Examples/Demo` 3, `EUF/Example` 2: user sorts in
+    `Sort u`; `Auto.lean` also needs polymorphic hints.
+  - `Int/Binders` 3, `Nat/Max` 2: `@[smt_normalize]` definitions, out of
+    scope.
+  - `Rat/linarith` 2: nonlinear arithmetic under a `ℚ` binder.
+  - `EUF/Issue126` 1: cvc5 answers unknown, and Telos times out.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -408,8 +456,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C12:** done (§4). Next: the remaining quantifier gaps
-   (`Nat` binders, `Auto.lean`), then bit-vectors.
+3. **C1–C4, C6–C13:** done (§4). Next: user sorts in `Sort u` (universe
+   polymorphism: `Auto.lean`, `Examples/Demo`), then bit-vectors.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

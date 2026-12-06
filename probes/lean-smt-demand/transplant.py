@@ -10,7 +10,11 @@ Then each call site is classified from Lean's errors: proved, failed in the
 tactic (it names itself in the error), or the file did not elaborate around it
 (lean-smt-specific syntax, attributes or notation).
 
-    usage: transplant.py <telos|kairos> <lean-smt-tests> <out.json>
+    usage: transplant.py <telos|kairos|smt> <lean-smt-tests> <out.json> [file-regex]
+
+A test file's own `notation "ℕ" => Nat` is dropped on the Hermeneia routes:
+Mathlib, which they import, defines the same notation, and the two clash
+("Ambiguous term"). With `file-regex`, only the matching test files are run.
 
 Run from the repository root. Copies are written to
 `Instances/HermeneiaTelos/LS/` or `Instances/Kairos/HermeneiaKairos/LS/` and
@@ -62,6 +66,7 @@ def errors(log: str, dst: Path) -> list:
 
 def main() -> None:
     route, tests, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+    only = re.compile(sys.argv[4]) if len(sys.argv) > 4 else None
     proj, sub, imp = ROUTES[route]
     work = proj / sub
     work.mkdir(parents=True, exist_ok=True)
@@ -70,11 +75,14 @@ def main() -> None:
         rel = p.relative_to(tests)
         if SKIP & set(rel.parts[:-1]):
             continue
+        if only and not only.search(str(rel)):
+            continue
         src = p.read_text()
         if not CALL.search(src):
             continue
         lines = [l for l in src.split("\n")]
-        body = [l for l in lines if not l.startswith("import ")]
+        body = [l for l in lines if not l.startswith("import ")
+                and not (imp and re.fullmatch(r'notation\s+"ℕ"\s*=>\s*Nat\s*', l))]
         imps = [l for l in lines if l.startswith("import ")]
         text = (imp or "\n".join(imps)) + "\n" + "\n".join(body)
         sites = []
