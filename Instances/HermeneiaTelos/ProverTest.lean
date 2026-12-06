@@ -188,3 +188,11 @@ variable {G : Type*} [Group G]
 example : ∀ (a : G), a * a⁻¹ = 1 := by telos [mul_assoc, one_mul, inv_mul_cancel]
 example (e : G) : (∀ z, e * z = z) → e = 1 := by telos [mul_assoc, one_mul, inv_mul_cancel]
 end
+
+/-! A satisfiable quantified query over an infinite term universe: Telos's
+enumerative instantiation would run forever; its resource limit stops it. -/
+/--
+error: telos: Telos ran out of resources (limit 200: options `telos.rlimit`, or `telos.rlimitQuant` for a query with quantifiers)
+-/
+#guard_msgs in
+example {U : Type} (f g : U → U) (h : ∀ x, f (g x) = g (f x)) (a : U) : f a = g a := by telos

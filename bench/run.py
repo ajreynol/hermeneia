@@ -60,7 +60,7 @@ end Bench.TelosChain{n}
 
 
 def kairos_file(n: int) -> str:
-    return f"""import KairosSoundness
+    return f"""import KairosVerification.Soundness
 open Eo
 namespace Bench.KairosChain{n}
 def proofText : String := include_str "chain{n}.cpc"
@@ -113,7 +113,7 @@ def kairos_full_file(n: int, proof: str) -> str:
     arms = "\n".join(f'    | {uid[x]} => {x}' for x in decls)
     goal = " ∧ ".join([f"x{i} < x{i + 1}" for i in range(1, n)] + [f"x{n} < x1 + {n - 1}"])
     return f"""import HermeneiaCpc.Fragment
-import KairosSoundness
+import KairosVerification.Soundness
 open Eo Smtm SmtEval Hermeneia.Cpc
 namespace Bench.KairosFull{n}
 def app2 (op : UserOp) (a b : Term) : Term := Term.Apply (Term.Apply (Term.UOp op) a) b
@@ -200,8 +200,8 @@ def main() -> None:
     (KAIROS_PROJ / "Bench").mkdir(exist_ok=True)
     (SMT_PROJ / "Bench").mkdir(exist_ok=True)
     (TELOS_PROJ / "Bench/Base.lean").write_text("import TelosFull.Main\n")
-    (KAIROS_PROJ / "Bench/Base.lean").write_text("import KairosSoundness\n")
-    (KAIROS_PROJ / "Bench/BaseFull.lean").write_text("import HermeneiaCpc.Fragment\nimport KairosSoundness\n")
+    (KAIROS_PROJ / "Bench/Base.lean").write_text("import KairosVerification.Soundness\n")
+    (KAIROS_PROJ / "Bench/BaseFull.lean").write_text("import HermeneiaCpc.Fragment\nimport KairosVerification.Soundness\n")
     (SMT_PROJ / "Bench/Base.lean").write_text("import Smt\n")
 
     proj = {"telos": TELOS_PROJ, "kairos": KAIROS_PROJ, "kairos-full": KAIROS_PROJ, "smt": SMT_PROJ}

@@ -1,5 +1,5 @@
 import HermeneiaCpc.Reify
-import KairosSoundness
+import KairosVerification.Soundness
 
 /-!
 # `kairos`: cvc5, checked by Kairos, as a decision procedure for Lean goals

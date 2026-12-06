@@ -1,5 +1,5 @@
 import HermeneiaCpc.Fragment
-import KairosSoundness
+import KairosVerification.Soundness
 
 /-!
 # The Kairos path on integers: no integer strictly between `x` and `x + 1`

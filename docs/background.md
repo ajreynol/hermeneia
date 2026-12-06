@@ -156,9 +156,10 @@ What exists is enough evidence to answer two questions — what serving
 [lean-smt][lean-smt] would take, and what maintaining it would cost — and the
 tables below say exactly which parts of that evidence are machine-checked.
 
-Everything below was rebuilt on 2026-12-05 on `leanprover/lean4:v4.36.0`
-against the revisions in [the ledger](ledger.md#evidence-baseline): Logos
-`926cb3a` with Telos, and Logos `0fddfb6` with Kairos. The instances are Lake
+Everything below was rebuilt on 2026-12-05 on `leanprover/lean4:v4.36.0`, and
+again on 2026-12-06 at the current pins, in
+[the ledger](ledger.md#rebuilt-2026-12-05): Logos `c88e4c2`, shared by Telos
+and Kairos (before 2026-12-06: `926cb3a` with Telos, `0fddfb6` with Kairos). The instances are Lake
 projects under `Instances/` that fetch their dependencies by commit; no
 neighbouring checkout is read or written. There is no CI; every check is a
 script a person runs.

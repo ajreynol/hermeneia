@@ -34,7 +34,7 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 pins = [f"{p['name']} {p['rev'][:12]}" for p in d["packages"]
         if p.get("rev") and p["name"] in
-        ("TelosVerification", "LogosVerification", "KairosSoundness", "Smt", "mathlib")]
+        ("TelosVerification", "LogosVerification", "KairosVerification", "Smt", "mathlib")]
 print(f"{sys.argv[1]}: " + ", ".join(pins))
 EOF
   done

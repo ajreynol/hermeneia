@@ -18,8 +18,8 @@ Logos pin, run `scripts/gen-coverage.py --check` against it.
 
 | project | pins | targets |
 | --- | --- | --- |
-| `Instances/` (this directory) | Logos `926cb3a`, Telos `11f2d74` | `HermeneiaCpc` (default), `HermeneiaCpcFull`, `HermeneiaTelos` |
-| [`Instances/Kairos/`](Kairos) | Logos `0fddfb6`, Kairos `e98c461` | `HermeneiaKairos`; it compiles `Bridge`, `Coverage`, `Fragment`, `Reflect` and `Reify` from `../HermeneiaCpc/` |
+| `Instances/` (this directory) | Logos `c88e4c2`, Telos `24ef7bf` | `HermeneiaCpc` (default), `HermeneiaCpcFull`, `HermeneiaTelos` |
+| [`Instances/Kairos/`](Kairos) | Logos `c88e4c2`, Kairos `f129cb1` | `HermeneiaKairos`; it compiles `Bridge`, `Coverage`, `Fragment`, `Reflect` and `Reify` from `../HermeneiaCpc/` |
 
 | file | target | what it is |
 | --- | --- | --- |

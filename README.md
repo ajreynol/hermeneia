@@ -218,10 +218,12 @@ The full inventory, with an axiom report for each claim:
   trusted. Building Kairos peaks at about 20 GB of memory. This is a
   distribution problem for anyone adopting the tactics, including lean-smt
   ([`docs/lean-smt.md`](docs/lean-smt.md) §5.4).
-- **Two Logos pins.** Telos and Kairos pin different Logos commits (`926cb3a`
-  and `0fddfb6`), so there are two instance projects and the bridge is compiled
-  twice. A single tactic offering both routes would need one shared Logos pin
-  ([`docs/replay.md`](docs/replay.md) §5).
+- **One Logos, two projects.** Telos and Kairos are pinned only at revisions
+  whose Logos is the same (now `c88e4c2`, for Telos `24ef7bf` and Kairos
+  `f129cb1`), so both routes rest on one semantics. There are still two
+  instance projects, and the bridge is compiled twice: they began when the
+  pins differed ([`docs/replay.md`](docs/replay.md) §5), and merging them is
+  now possible.
 - **Maintenance grows with what is certified, not with CPC.** The bridge
   depends on 45 declarations of the SMT-LIB semantics, 5 of the calculus, and no
   proof rules. A new CPC rule costs nothing, and a new `SmtTerm` constructor
@@ -250,7 +252,7 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
    the measured gains (S3). A person carries any such proposal.
 4. **Coverage:** on lean-smt's own test suite the tactics prove 185–186 of 236
    goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)).
-   Next: a resource limit in Telos, then bit-vectors.
+   Next: bit-vectors.
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 
@@ -260,8 +262,8 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | --- | --- |
 | [`Hermeneia/`](Hermeneia/) | The generic contract library: no Logos, no external dependencies |
 | [`Instances/HermeneiaCpc/`](Instances/HermeneiaCpc/) | The bridge for Logos's CPC semantics: models, evaluator, reflection, coverage classifier |
-| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `926cb3a`, Telos `11f2d74`) |
-| [`Instances/Kairos/`](Instances/Kairos/) | The `kairos` tactic, in a separate Lake project (Logos `0fddfb6`, Kairos `e98c461`) |
+| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `c88e4c2`, Telos `24ef7bf`) |
+| [`Instances/Kairos/`](Instances/Kairos/) | The `kairos` tactic, in a separate Lake project (Logos `c88e4c2`, Kairos `f129cb1`) |
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |

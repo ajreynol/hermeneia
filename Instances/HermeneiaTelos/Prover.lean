@@ -86,16 +86,47 @@ def lkT (s : native_String) : Nat :=
 def nmT (f : Nat) : native_String := native_string_lit s!"@u.{constId s!"f{f}"}"
 
 /-- Telos's options: enumerative instantiation, as a last resort for
-quantifiers E-matching cannot instantiate (its soundness holds for any). -/
-def optsT : Preprocess.UserOptions := { enumInst := true }
+quantifiers E-matching cannot instantiate, and a resource limit `rl` (SAT
+iterations and theory rounds; `0`: none), past which Telos answers `unknown`.
+Telos's soundness holds for any options. The limit is deterministic, so the
+tactic's run and the kernel's evaluation of `checkT` agree. -/
+def optsT (rl : Nat) : Preprocess.UserOptions := { enumInst := true, rlimit := rl }
 
-def checkT (hyps : List BForm) : Bool :=
-  decide (Frontend.solve (script hyps) optsT = .ok .unsat) &&
+/-- Telos's resource limit for `telos`, for every query (`0`: none). -/
+register_option telos.rlimit : Nat := {
+  defValue := 0
+  descr := "Telos's resource limit for `telos`, in SAT iterations and theory rounds (0: none)"
+}
+
+/-- Telos's resource limit for a query with a quantifier, unless `telos.rlimit`
+is set. Quantified queries can make Telos instantiate forever (over an infinite
+term universe), each round dearer than the last; inside `native_decide`
+nothing else could stop it. A query without quantifiers always ends. -/
+register_option telos.rlimitQuant : Nat := {
+  defValue := 200
+  descr := "Telos's resource limit for `telos` on queries with quantifiers, unless telos.rlimit is set (0: none)"
+}
+
+/-- Why Telos did not answer `unsat`: run again outside the check, on failure
+only, to say so. -/
+def whyNotT (rl : Nat) (hyps : List BForm) : String :=
+  match Frontend.solveScript (script hyps) (optsT rl) (events := false) (models := false) with
+  | .ok (_, r) =>
+    if r.why.any Solver.Unknown.isResourceOut then
+      s!"Telos ran out of resources (limit {rl}: options `telos.rlimit`, or `telos.rlimitQuant` for a query with quantifiers)"
+    else match r.answer with
+      | .sat => "Telos found the hypotheses satisfiable (in its reading of them)"
+      | .unsat => "Telos answered unsat, but its refutation does not match the hypotheses"
+      | _ => "Telos answered unknown"
+  | .error e => s!"Telos could not read the query: {e}"
+
+def checkT (rl : Nat) (hyps : List BForm) : Bool :=
+  decide (Frontend.solve (script hyps) (optsT rl) = .ok .unsat) &&
   match Frontend.inputAssertions (script hyps) with
   | .ok as => checkCore lkT lkT nmT (__eo_to_smt (Preprocess.inputNode as).toEo) hyps
   | .error _ => false
 
-theorem refuteT (hyps : List BForm) (hc : checkT hyps = true) :
+theorem refuteT (rl : Nat) (hyps : List BForm) (hc : checkT rl hyps = true) :
     ∀ V : Val, AllHold V hyps → False := by
   intro V hh
   unfold checkT at hc
@@ -116,10 +147,13 @@ open Lean Elab Tactic in
   let hints : Array Lean.Term :=
     if stx[1].getNumArgs == 0 then #[] else stx[1][1].getSepArgs.map (⟨·⟩)
   reflectWith (hints := hints) fun g => do
-    let c := mkApp (mkConst ``checkT) g.hypsE
-    let ok ← try nativeDecide c catch e =>
-      throwError "telos: Telos did not refute the hypotheses (or they are outside its fragment)\n{e.toMessageData}"
-    return (mkApp2 (mkConst ``refuteT [g.lvl]) g.hypsE ok, g)
+    let o ← getOptions
+    let rl := if telos.rlimit.get o != 0 then telos.rlimit.get o
+      else if g.hyps.any (·.hasAll) then telos.rlimitQuant.get o else 0
+    let c := mkApp2 (mkConst ``checkT) (mkNatLit rl) g.hypsE
+    let ok ← try nativeDecide c catch _ =>
+      throwError "telos: {whyNotT rl g.hyps}"
+    return (mkApp3 (mkConst ``refuteT [g.lvl]) (mkNatLit rl) g.hypsE ok, g)
 
 end Hermeneia.Telos.Prover
 

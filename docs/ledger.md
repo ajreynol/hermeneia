@@ -1,7 +1,8 @@
 # Initial correspondence ledger
 
-**Current baseline: [Rebuilt 2026-12-05](#rebuilt-2026-12-05)**, rechecked
-against the lockfiles on 2026-12-06. The rows' *status* column is kept
+**Current baseline: [Rebuilt 2026-12-05](#rebuilt-2026-12-05)**, with the pins
+moved on 2026-12-06. **Pin discipline:** Telos and Kairos are pinned only at
+revisions whose Logos pin is the same commit. The rows' *status* column is kept
 current; the September inspection below is the historical starting point.
 
 Inspected 2026-09-16. These are source findings and planned proof obligations,
@@ -82,16 +83,15 @@ status now refers to these, not to the September baseline above.
 | tree | revision |
 | --- | --- |
 | Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
-| Logos, `Instances/` (with Telos) | `926cb3a112b288b417981f1ae2f8a4a64ef3d8d0` |
-| Telos, `Instances/` | `11f2d74176ab2bf01a9f22a37f743153b8ec5ec3` |
-| Logos, `Instances/Kairos/` | `0fddfb6b9a5a1deb6fd931b68c32ec10b69e30da` |
-| Kairos, `Instances/Kairos/` | `e98c461a77e70c17565c6d4e1727e72ad931522e` |
+| Logos, `Instances/` and `Instances/Kairos/` (one commit) | `c88e4c2d16e9e5da9c5a234552a259092a669219` (from 2026-12-06; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
+| Telos, `Instances/` | `24ef7bf7fe9fb9afa47da348655de2734d2a2062` (from 2026-12-06; before, `11f2d74`) |
+| Kairos, `Instances/Kairos/` (package `KairosVerification`, `verification/`) | `f129cb1f941928ee9a73122de262ddc2e7eda607` (from 2026-12-06; before, `e98c461`, package `KairosSoundness`, `soundness/`) |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
 | cvc5 that produced `p-not-p.cpc`, and that `kairos` runs | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
 
-Rechecked 2026-12-06: these are still the revisions in
+Rebuilt 2026-12-06 at the new pins; these are the revisions in
 `Instances/lake-manifest.json`, `Instances/Kairos/lake-manifest.json` and
 `bench/lean-smt/lake-manifest.json`.
 

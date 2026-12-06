@@ -709,6 +709,21 @@ def hypsToExpr (hs : List BForm) : Expr :=
   hs.foldr (fun f acc => mkApp3 (mkConst ``List.cons [Level.zero]) bf f.toExpr acc)
     (mkApp (mkConst ``List.nil [Level.zero]) bf)
 
+mutual
+/-- Whether a goal term has a binder. -/
+def Tm.hasAll : {s : GS} → Tm s → Bool
+  | _, .all _ _ => true
+  | _, .not f | _, .neg _ f | _, .toReal f => f.hasAll
+  | _, .and f g | _, .or f g | _, .imp f g | _, .iff f g | _, .eq _ f g | _, .ueq _ f g
+  | _, .lt _ f g | _, .le _ f g | _, .add _ f g | _, .sub _ f g | _, .mul _ f g =>
+    f.hasAll || g.hasAll
+  | _, .app _ _ args => args.hasAll
+  | _, _ => false
+def Args.hasAll : Args → Bool
+  | .nil => false
+  | .cons _ a rest => a.hasAll || rest.hasAll
+end
+
 /-! ## The tactic skeleton -/
 
 /-- What the front end hands a producer: the reified hypotheses and their

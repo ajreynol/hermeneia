@@ -470,6 +470,34 @@ decoder and Logos are unchanged.
   `Int/Binders` 3 and `Nat/Max` 2 (`@[smt_normalize]`), `Rat/linarith` 2,
   `EUF/Issue126` 1.
 
+**C15. One Logos, and Telos's resource limit. Done 2026-12-06.**
+- **Pin discipline.** Telos and Kairos are pinned only at revisions whose Logos
+  pin is the same commit. Both now pin Logos `c88e4c2`: Telos `24ef7bf`
+  (from `11f2d74`, Logos `926cb3a`) and Kairos `f129cb1` (from `e98c461`,
+  Logos `0fddfb6`). Kairos's soundness package moved into `verification/`
+  (`KairosVerification.Soundness`). Logos CI's published proof build for
+  `c88e4c2` is fetched as before. Both projects build, both test suites
+  pass, every theorem reports standard axioms only, and `Coverage.lean` is
+  unchanged.
+- **Telos's resource limit.** Telos now counts SAT iterations and theory
+  rounds and answers `unknown` (`resource-out`) past a limit. The count is
+  deterministic, so the tactic's run and the kernel's evaluation of `checkT`
+  agree, and the limit is an argument of `checkT`. There are two options:
+  `telos.rlimit` (every query, default none) and `telos.rlimitQuant` (queries
+  with a quantifier, default 200). Quantifier-free queries always end, and the
+  large families need many SAT iterations, so they get no default limit.
+  Instantiation rounds grow dearer as terms accumulate: the commuting-functions
+  query runs out in 4 s at 100, 17 s at 300, 189 s at 1000. Our tests need
+  between 60 and 100. On failure the tactic reruns Telos outside the check
+  and says why: out of resources, `sat`, or `unknown`.
+- **Checked.** A `#guard_msgs` test pins the resource-out message (116 tests
+  for `telos`).
+- **Measured** on lean-smt's suite: `telos` 185, `kairos` 186, unchanged.
+  `EUF/Issue126` and `Int/DvdTimeout` now fail under `telos` by running out
+  of resources, in seconds, instead of by a 180 s timeout or Lean's heartbeat
+  limit. A higher limit does not prove `Int/DvdTimeout`: at 1000 and 5000 the
+  heartbeat limit stops it after about 95 s.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -496,8 +524,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C14:** done (§4). Next: a resource limit in Telos (upstream),
-   then bit-vectors.
+3. **C1–C4, C6–C15:** done (§4). Next: bit-vectors; merging the two instance
+   projects now that they share one Logos.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

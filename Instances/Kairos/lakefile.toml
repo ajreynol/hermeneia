@@ -8,27 +8,29 @@ weakLeanArgs = [
   "-Dweak.linter.unreachableTactic=false",
 ]
 
-# The Kairos path (docs/replay.md §3, step R3). A separate project because
-# Kairos pins a different Logos commit (0fddfb6) from Telos (926cb3a), and one
-# Lake project resolves one `Cpc`.
+# The Kairos path (docs/replay.md §3, step R3). A separate project: it began
+# because Kairos and Telos pinned different Logos commits, and one Lake project
+# resolves one `Cpc`. Since 2026-12-06 both are pinned only at revisions whose
+# Logos is the same (here and in ../lakefile.toml: c88e4c2).
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
-# Kairos's soundness project: `correct___kairos_check` and friends. It brings
-# Kairos, its verification, and Logos's verification at Kairos's pin.
+# Kairos's verification project: `correct___kairos_check` and friends
+# (KairosVerification.Soundness). It brings Kairos and Logos's verification at
+# Kairos's pin.
 [[require]]
-name = "KairosSoundness"
+name = "KairosVerification"
 git = "https://github.com/ajreynol/kairos"
-rev = "e98c461a77e70c17565c6d4e1727e72ad931522e"
-subDir = "soundness"
+rev = "f129cb1f941928ee9a73122de262ddc2e7eda607"
+subDir = "verification"
 
 [[require]]
 name = "LogosVerification"
 git = "https://github.com/cvc5/logos"
-rev = "0fddfb6b9a5a1deb6fd931b68c32ec10b69e30da"
+rev = "c88e4c2d16e9e5da9c5a234552a259092a669219"
 subDir = "verification"
 
 # The same bridge source as the Telos-pinned project, compiled against this

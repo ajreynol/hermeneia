@@ -1,5 +1,5 @@
 import HermeneiaCpc.Bridge
-import KairosSoundness
+import KairosVerification.Soundness
 
 /-!
 # The Kairos path: a cvc5 proof, checked inside Lean, carried into Lean

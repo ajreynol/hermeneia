@@ -21,7 +21,7 @@ rev = "v4.36.0"
 [[require]]
 name = "LogosVerification"
 git = "https://github.com/cvc5/logos"
-rev = "926cb3a112b288b417981f1ae2f8a4a64ef3d8d0"
+rev = "c88e4c2d16e9e5da9c5a234552a259092a669219"
 subDir = "verification"
 
 # The bridge and the conditional example: the semantics and its
@@ -42,7 +42,7 @@ roots = ["HermeneiaCpc.Refutation"]
 [[require]]
 name = "TelosVerification"
 git = "https://github.com/ajreynol/telos"
-rev = "11f2d74176ab2bf01a9f22a37f743153b8ec5ec3"
+rev = "24ef7bf7fe9fb9afa47da348655de2734d2a2062"
 subDir = "verification"
 
 # The Telos path: not a default target, it imports Telos's verification.
