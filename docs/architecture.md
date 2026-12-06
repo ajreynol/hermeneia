@@ -12,13 +12,14 @@ Both tactics share everything except the producer.
 
 1. **Read the goal.** [`Reify.lean`](../Instances/HermeneiaCpc/Reify.lean),
    Hermeneia's own reifier (`MetaM`), negates a goal that is not `False`,
-   preprocesses it (`Nat`, `Bool`, `if`, division facts:
+   preprocesses it (`Nat`, `Bool`, `if`, division facts, Skolemization:
    [`tactics-roadmap.md`](tactics-roadmap.md) §4), and reads each hypothesis
-   into a `BForm`. A `BForm`'s denotation is by definition the hypothesis, and
+   into a `BForm`, universals as binders. A `BForm`'s denotation is by definition the hypothesis, and
    the kernel checks that `AllHold V hyps` unfolds to the hypotheses.
 2. **Produce and check.** The producer refutes some term, and one Boolean
    check, evaluated by `native_decide`, confirms the refutation and that the
-   refuted term consists of conjuncts of the hypotheses (`checkCore` in
+   refuted term consists of conjuncts of the hypotheses, and that each
+   hypothesis's quantifiers are ones its encoding is sound for (`checkCore` in
    [`Reflect.lean`](../Instances/HermeneiaCpc/Reflect.lean)).
 3. **Close the goal.** The producer's soundness theorem gives
    `eo_satisfiability t false`; the generic theorem `refute` turns that and a
@@ -34,10 +35,12 @@ functions are evaluated by `native_decide`.
 
 - `nodeT` builds each `BForm` directly as a Telos `Node`, Telos's term data
   structure (a function symbol's Telos type comes from its argument sorts;
-  uninterpreted sort `j` is Telos's `.sort j`), and `script` packages the nodes as a
-  `Frontend.Script`. No SMT-LIB is printed or parsed.
+  uninterpreted sort `j` is Telos's `.sort j`; a universal is a `FORALL` over a
+  `boundVar`, binder `k` from the outside named `b{k}`), and `script` packages
+  the nodes as a `Frontend.Script`. No SMT-LIB is printed or parsed.
 - `checkT` evaluates `Frontend.solve` on that script, which is Telos's solver
-  as a Lean function, and requires `.ok .unsat`. It then takes the term
+  as a Lean function, with enumerative instantiation enabled (`optsT`), and
+  requires `.ok .unsat`. It then takes the term
   Telos's theorem is about (`Preprocess.inputNode … |>.toEo`) and runs
   `checkCore` on its SMT translation.
 - `refuteT` applies `Telos.solve_unsat_correct`, then `refute`.
@@ -52,11 +55,12 @@ installed.
 - **The query.** `smtT` prints the `BForm`s as an SMT-LIB query with
   declarations (`p{i}`, `x{i}`, `r{i}`, `u{i}`, and `f{j}` with
   `Bool`/`Int`/`Real`/`U{k}` argument sorts; an `Int → ℝ` cast is printed as
-  `to_real`; uninterpreted sort `k` is `(declare-sort U{k} 0)`),
+  `to_real`; uninterpreted sort `k` is `(declare-sort U{k} 0)`; a universal
+  is `(forall ((b{k} S)) …)`, binder `k` from the outside),
   written to a temporary file.
 - **cvc5, at elaboration time.** The tactic runs the `cvc5` binary found on
   `PATH` with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
-  --dag-thresh=0 --proof-granularity=dsl-rewrite` among its options, and reads
+  --dag-thresh=0 --proof-granularity=dsl-rewrite --enum-inst` among its options, and reads
   `unsat` and the CPC proof from stdout. `--dag-thresh=0` is required by
   Logos's parser.
 - **Into the proof term.** The proof text is embedded in the proof term as a

@@ -7,7 +7,7 @@ import Cpc.SmtSyntax
 
 One arm per constructor and **no wildcard**: if Logos adds a constructor, this
 match is no longer exhaustive and the instance stops compiling, rather than the
-new constructor passing unnoticed. 149 constructors, 21
+new constructor passing unnoticed. 149 constructors, 23
 supported.
 -/
 
@@ -28,7 +28,7 @@ def coverage : SmtTerm → Coverage
   | .String .. => .unsupported "no law yet"
   | .Binary .. => .unsupported "no law yet"
   | .Apply .. => .supported
-  | .Var .. => .unsupported "bound variables: quantifiers are outside the fragment"
+  | .Var .. => .supported
   | .DtCons .. => .unsupported "no law yet"
   | .DtSel .. => .unsupported "no law yet"
   | .DtTester .. => .unsupported "no law yet"
@@ -164,8 +164,8 @@ def coverage : SmtTerm → Coverage
   | .set_subset .. => .unsupported "no law yet"
   | .qdiv .. => .unsupported "a zero divisor's value is a model-chosen function; the reader names `x / k` instead"
   | .qdiv_total .. => .unsupported "no law yet"
-  | .forall .. => .unsupported "no law yet"
-  | .exists .. => .unsupported "no law yet"
+  | .forall .. => .unsupported "Logos's translation writes `∀ x, φ` as `¬∃ x, ¬φ`; never produced"
+  | .exists .. => .supported
   | .bind .. => .unsupported "no law yet"
   | .int_to_bv .. => .unsupported "no law yet"
   | .ubv_to_int .. => .unsupported "no law yet"

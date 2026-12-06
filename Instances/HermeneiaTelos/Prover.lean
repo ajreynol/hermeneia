@@ -29,40 +29,45 @@ def fnType : Args → TypeNode → TypeNode
   | .cons s _ rest, r => .function (tyOf s) (fnType rest r)
 
 mutual
-def nodeT : {s : GS} → Tm s → Node
+/-- A goal term as a Telos node, under `d` binders: binder `k` (outermost
+`0`) is the bound variable `b{k}`. -/
+def nodeT (d : Nat) : {s : GS} → Tm s → Node
+  | _, .bvar s i => .boundVar s!"b{d - 1 - i}" (tyOf s)
+  | _, .all s f =>
+    Node.mkNode .FORALL #[Node.mkNode .BOUND_VAR_LIST #[.boundVar s!"b{d}" (tyOf s)], nodeT (d + 1) f]
   | _, .atom .prop i => Node.mkVar s!"p{i}" .boolean
   | _, .atom (.num .int) i => Node.mkVar s!"x{i}" .integer
   | _, .atom (.num .real) i => Node.mkVar s!"r{i}" .real
   | _, .atom (.usort j) i => Node.mkVar s!"u{i}" (.sort j)
   | _, .tt => Node.mkTrue
   | _, .ff => Node.mkFalse
-  | _, .not f => Node.mkNode .NOT #[nodeT f]
-  | _, .and f g => Node.mkNode .AND #[nodeT f, nodeT g]
-  | _, .or f g => Node.mkNode .OR #[nodeT f, nodeT g]
-  | _, .imp f g => Node.mkNode .IMPLIES #[nodeT f, nodeT g]
-  | _, .iff f g => Node.mkNode .EQUAL #[nodeT f, nodeT g]
-  | _, .eq _ a b => Node.mkNode .EQUAL #[nodeT a, nodeT b]
-  | _, .ueq _ a b => Node.mkNode .EQUAL #[nodeT a, nodeT b]
-  | _, .lt _ a b => Node.mkNode .LT #[nodeT a, nodeT b]
-  | _, .le _ a b => Node.mkNode .LEQ #[nodeT a, nodeT b]
+  | _, .not f => Node.mkNode .NOT #[nodeT d f]
+  | _, .and f g => Node.mkNode .AND #[nodeT d f, nodeT d g]
+  | _, .or f g => Node.mkNode .OR #[nodeT d f, nodeT d g]
+  | _, .imp f g => Node.mkNode .IMPLIES #[nodeT d f, nodeT d g]
+  | _, .iff f g => Node.mkNode .EQUAL #[nodeT d f, nodeT d g]
+  | _, .eq _ a b => Node.mkNode .EQUAL #[nodeT d a, nodeT d b]
+  | _, .ueq _ a b => Node.mkNode .EQUAL #[nodeT d a, nodeT d b]
+  | _, .lt _ a b => Node.mkNode .LT #[nodeT d a, nodeT d b]
+  | _, .le _ a b => Node.mkNode .LEQ #[nodeT d a, nodeT d b]
   | _, .num .int k => .const (.integer k)
   | _, .num .real k => .const (.rational k)
-  | _, .add _ a b => Node.mkNode .ADD #[nodeT a, nodeT b]
-  | _, .sub _ a b => Node.mkNode .SUB #[nodeT a, nodeT b]
-  | _, .mul _ a b => Node.mkNode .MULT #[nodeT a, nodeT b]
-  | _, .neg _ a => Node.mkNode .NEG #[nodeT a]
-  | _, .toReal a => Node.mkNode .TO_REAL #[nodeT a]
+  | _, .add _ a b => Node.mkNode .ADD #[nodeT d a, nodeT d b]
+  | _, .sub _ a b => Node.mkNode .SUB #[nodeT d a, nodeT d b]
+  | _, .mul _ a b => Node.mkNode .MULT #[nodeT d a, nodeT d b]
+  | _, .neg _ a => Node.mkNode .NEG #[nodeT d a]
+  | _, .toReal a => Node.mkNode .TO_REAL #[nodeT d a]
   | _, .app f s args =>
-    Node.applyUF (Node.mkVar s!"f{f}" (fnType args (tyOf s))) (nodeArgs args).toArray
+    Node.applyUF (Node.mkVar s!"f{f}" (fnType args (tyOf s))) (nodeArgs d args).toArray
 
-def nodeArgs : Args → List Node
+def nodeArgs (d : Nat) : Args → List Node
   | .nil => []
-  | .cons _ a rest => nodeT a :: nodeArgs rest
+  | .cons _ a rest => nodeT d a :: nodeArgs d rest
 end
 
 def script (hyps : List BForm) : Frontend.Script :=
   { decls := [], names := {}, queries := [],
-    assertions := hyps.map fun f => ⟨"", .ok (nodeT f)⟩ }
+    assertions := hyps.map fun f => ⟨"", .ok (nodeT 0 f)⟩ }
 
 /-- Base-128 digits, most significant first. -/
 def digits128 (m : Nat) : List Nat :=
@@ -80,8 +85,12 @@ def lkT (s : native_String) : Nat :=
 /-- The name Telos gives function `f`: `@u.N`, `N = constId "f{f}"`. -/
 def nmT (f : Nat) : native_String := native_string_lit s!"@u.{constId s!"f{f}"}"
 
+/-- Telos's options: enumerative instantiation, as a last resort for
+quantifiers E-matching cannot instantiate (its soundness holds for any). -/
+def optsT : Preprocess.UserOptions := { enumInst := true }
+
 def checkT (hyps : List BForm) : Bool :=
-  decide (Frontend.solve (script hyps) = .ok .unsat) &&
+  decide (Frontend.solve (script hyps) optsT = .ok .unsat) &&
   match Frontend.inputAssertions (script hyps) with
   | .ok as => checkCore lkT lkT nmT (__eo_to_smt (Preprocess.inputNode as).toEo) hyps
   | .error _ => false

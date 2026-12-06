@@ -29,6 +29,8 @@ SUPPORTED = {
     "not", "and", "or", "imp", "xor", "eq", "ite",
     "plus", "neg", "mult", "uneg", "lt", "leq", "gt", "geq",
     "Rational", "to_real",
+    # quantifiers: Logos writes `∀` as `¬∃¬`, so `exists` and bound variables
+    "Var", "exists",
 }
 
 # Why a constructor a reader might expect is excluded.
@@ -38,7 +40,7 @@ REASONS = {
     "div_total": "not a public SMT-LIB operator; not yet needed",
     "mod_total": "not a public SMT-LIB operator; not yet needed",
     "qdiv": "a zero divisor's value is a model-chosen function; the reader names `x / k` instead",
-    "Var": "bound variables: quantifiers are outside the fragment",
+    "forall": "Logos's translation writes `∀ x, φ` as `¬∃ x, ¬φ`; never produced",
 }
 
 

@@ -161,7 +161,7 @@ native-to-model direction this project needs.
 | narrowing | effect on a Lean bridge | status |
 | --- | --- | --- |
 | `Real` is `Rat` — *removed by Logos since* | In September an assignment sending a variable to an irrational had **no** corresponding model. | Decision withdrawn 2026-12-05: `Real` is `ℝ` in current Logos. |
-| uninterpreted sorts are countably infinite — *December: capped at the size of the reals* | An assignment over an arbitrary Lean type needs an injection into the model's domain, now real-valued `ModelId`s: any type of at most continuum cardinality realises. Quantifier-free goals can still encode only the finitely many elements the assumptions denote. | Deferred; much smaller than in September. |
+| uninterpreted sorts are countably infinite — *December: capped at the size of the reals* | An assignment over an arbitrary Lean type needs an injection into the model's domain, now real-valued `ModelId`s: any type of at most continuum cardinality realises. Goals encode only the values their terms reach: finitely many without quantifiers, countably many with them (C12), as long as no bound real flows into a function into the sort. A universal over such a sort is therefore sound at positive polarity only, which the check enforces. | Deferred; much smaller than in September. |
 | arrays are almost-constant maps | Only almost-constant Lean functions are realisable. | Deferred. |
 
 [conf]: https://github.com/cvc5/logos/blob/main/docs/smt-lib-conformance.md

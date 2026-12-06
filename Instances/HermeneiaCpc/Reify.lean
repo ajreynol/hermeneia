@@ -1,5 +1,7 @@
 import Lean
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.CasesM
+import Mathlib.Tactic.Choose
 import HermeneiaCpc.Reflect
 
 /-!
@@ -86,11 +88,33 @@ structure Atoms where
   /-- Uninterpreted sorts: the Lean type of sort `j`, and a term of it. -/
   utys : Array Expr := #[]
   uwit : Array Expr := #[]
+  /-- The binders being read, outermost first: each one's local and sort. -/
+  bound : Array (Expr × GS) := #[]
 
 abbrev ReifyM := StateRefT Atoms MetaM
 
+/-- Whether `e` mentions a variable bound by a binder being read. -/
+def hasBound (e : Expr) : ReifyM Bool := do
+  return (← get).bound.any fun (x, _) => e.containsFVar x.fvarId!
+
+/-- Terms that name an atom, a function symbol or a fact must be closed: under
+a binder, one that mentions the bound variable fails the reading of the
+quantified formula, which is then an atom as a whole. -/
+def ensureClosed (e : Expr) : ReifyM Unit := do
+  if ← hasBound e then throwError "reify: a bound variable outside the fragment"
+
+/-- `e` as bound variable of sort `s`: its de Bruijn index. -/
+def boundIdx? (e : Expr) (s : GS) : ReifyM (Option Nat) := do
+  unless e.isFVar do return none
+  let b := (← get).bound
+  for k in [:b.size] do
+    let (x, t) := b[b.size - 1 - k]!
+    if x == e then return if t == s then some k else none
+  return none
+
 /-- The atom of `e`, and whether it is new. -/
 def atomIdx' (e : Expr) (srt : GS) : ReifyM (Nat × Bool) := do
+  ensureClosed e
   let s ← get
   for h : i in [:s.exprs.size] do
     if s.sorts[i]! == srt then
@@ -102,6 +126,7 @@ def atomIdx' (e : Expr) (srt : GS) : ReifyM (Nat × Bool) := do
 def atomIdx (e : Expr) (srt : GS) : ReifyM Nat := return (← atomIdx' e srt).1
 
 def funIdx (g : Expr) (ks : Array ArgKind) (r : ResKind) : ReifyM Nat := do
+  ensureClosed g
   let s ← get
   for h : i in [:s.funcs.size] do
     if s.funRes[i]! == r && s.funArgs[i]! == ks then
@@ -122,13 +147,27 @@ def isUserTy (t : Expr) : MetaM Bool := do
   | .sort (.succ .zero) => return true
   | _ => return false
 
+/-- A closed term of `ty`: a local of that type, or its `Nonempty` instance's
+choice. -/
+def closedWitness (ty : Expr) : ReifyM Expr := do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if ← hasBound d.toExpr then continue
+    if ← withReducible (isDefEq d.type ty) then return d.toExpr
+  try mkAppOptM ``Classical.ofNonempty #[ty, none]
+  catch _ => throwError "reify: no term of {ty}"
+
 /-- The index of uninterpreted sort `ty`, registering it, with `wit` a term of
 it. -/
 def sortIdx (ty wit : Expr) : ReifyM Nat := do
+  ensureClosed ty
   let s ← get
   for h : j in [:s.utys.size] do
     if s.utys[j] == ty then return j
     if ← withReducible (isDefEq s.utys[j] ty) then return j
+  -- a witness must be closed; failing one, the type's `Nonempty` instance
+  let wit ← if ← hasBound wit then closedWitness ty else pure wit
+  let s ← get
   set { s with utys := s.utys.push ty, uwit := s.uwit.push wit }
   return s.utys.size
 
@@ -207,7 +246,9 @@ def appHead? (e : Expr) (want : List ResKind) :
 def userSort? (ty wit : Expr) : ReifyM (Option Nat) := do
   if ← isUserTy ty then return some (← sortIdx (← whnfR ty) wit) else return none
 
-def addFact (pf : Expr) : ReifyM Unit := modify fun s => { s with facts := s.facts.push pf }
+def addFact (pf : Expr) : ReifyM Unit := do
+  ensureClosed pf
+  modify fun s => { s with facts := s.facts.push pf }
 
 /-- Truncated subtraction, as two cases over `Int`. -/
 theorem natSub_cases (a b : Nat) :
@@ -292,6 +333,8 @@ so no proof step is needed; a `Nat`-valued function symbol is cast; anything
 else is an integer atom with `0 ≤ ↑e`. -/
 partial def reifyN (e castE : Expr) : ReifyM ITm := do
   let e := e.consumeMData
+  if ← hasBound e then
+    if e.isFVar then throwError "reify: a bound natural number"
   match e.getAppFnArgs with
   | (``HAdd.hAdd, #[ty, _, _, _, a, b]) =>
     if isNatTy ty then return .add .int (← reifyN a (natCast a)) (← reifyN b (natCast b))
@@ -328,6 +371,7 @@ partial def reifyN (e castE : Expr) : ReifyM ITm := do
 
 partial def reifyI (e : Expr) : ReifyM ITm := do
   let e := e.consumeMData
+  if let some i ← boundIdx? e (.num .int) then return .bvar (.num .int) i
   match e.getAppFnArgs with
   | (``Nat.cast, #[ty, _, n]) => if isIntTy ty then return ← reifyN n e
   | (``Int.ofNat, #[n]) => if (intLit? e).isNone then return ← reifyN n e
@@ -370,6 +414,7 @@ partial def reifyI (e : Expr) : ReifyM ITm := do
 /-- A real term. -/
 partial def reifyR (e : Expr) : ReifyM RTm := do
   let e := e.consumeMData
+  if let some i ← boundIdx? e (.num .real) then return .bvar (.num .real) i
   if let some q := realLit? e then
     let (i, new) ← atomIdx' e (.num .real)
     if new then
@@ -423,6 +468,7 @@ partial def reifyR (e : Expr) : ReifyM RTm := do
 /-- A term of uninterpreted sort `j`. -/
 partial def reifyU (j : Nat) (e : Expr) : ReifyM (Tm (.usort j)) := do
   let e := e.consumeMData
+  if let some i ← boundIdx? e (.usort j) then return .bvar (.usort j) i
   match e.getAppFnArgs with
   | (``ite, #[ty, c, inst, a, b]) =>
     let (i, new) ← atomIdx' e (.usort j)
@@ -450,12 +496,42 @@ partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := 
       | .usort j => pure (.cons (.usort j) (← reifyU j a) out)
   return out
 
+/-- The sort of a binder's type: `Prop`, `Int`, `ℝ`, or an uninterpreted sort. -/
+partial def binderSort? (d : Expr) (x : Expr) : ReifyM (Option GS) := do
+  let d ← whnfR d
+  if d.isProp then return some .prop
+  -- a proof binder is not a quantifier of the fragment
+  if ← isProp d then return none
+  if isIntTy d then return some (.num .int)
+  if isRealTy d then return some (.num .real)
+  if ← hasBound d then return none
+  if ← isUserTy d then return some (.usort (← sortIdx d x))
+  return none
+
+/-- `∀ x : d, b` as a binder, or `none` if it is outside the fragment (then it
+is an atom: nothing is lost but completeness). -/
+partial def reifyAll (n : Name) (d b : Expr) : ReifyM (Option BForm) := do
+  let saved ← get
+  try
+    withLocalDeclD n d fun x => do
+      -- `x` is bound before its sort is read, so it is never a sort's witness
+      modify fun st => { st with bound := st.bound.push (x, .prop) }
+      let some s ← binderSort? d x | throwError "reify: binder sort"
+      modify fun st => { st with bound := st.bound.pop.push (x, s) }
+      let f ← reifyB (b.instantiate1 x)
+      modify fun st => { st with bound := st.bound.pop }
+      return some (.all s f)
+  catch _ =>
+    set saved
+    return none
+
 partial def divFact (a k : Expr) : ReifyM Expr := do
   let pos ← mkDecideProof (← mkAppM ``LT.lt #[mkIntLit 0, k])
   return mkApp3 (mkConst ``divmod_facts) a k pos
 
 partial def reifyB (e : Expr) : ReifyM BForm := do
   let e := e.consumeMData
+  if let some i ← boundIdx? e .prop then return .bvar .prop i
   match e.getAppFnArgs with
   | (``And, #[a, b]) => return .and (← reifyB a) (← reifyB b)
   | (``Or, #[a, b]) => return .or (← reifyB a) (← reifyB b)
@@ -491,6 +567,8 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
     let a := e.bindingDomain!
     let b := e.bindingBody!
     if (← isProp a) && (← isProp b) then return .imp (← reifyB a) (← reifyB b)
+  if let .forallE n d b _ := e then
+    if let some f ← reifyAll n d b then return f
   match ← appHead? e [.prop] with
   | some (f, ks, _, args) => return .app f .prop (← reifyArgs ks args)
   | none => return .atom .prop (← atomIdx e .prop)
@@ -511,6 +589,8 @@ def GS.toExpr : GS → Expr
 mutual
 def Tm.toExpr : {s : GS} → Tm s → Expr
   | _, .atom s i => mkApp2 (mkConst ``Tm.atom) s.toExpr (mkNatLit i)
+  | _, .bvar s i => mkApp2 (mkConst ``Tm.bvar) s.toExpr (mkNatLit i)
+  | _, .all s f => mkApp2 (mkConst ``Tm.all) s.toExpr f.toExpr
   | _, .tt => mkConst ``Tm.tt
   | _, .ff => mkConst ``Tm.ff
   | _, .not f => mkApp (mkConst ``Tm.not) f.toExpr
@@ -585,6 +665,8 @@ def GS.renameSorts (π : Nat → Nat) : GS → GS
 mutual
 def Tm.renameSorts (π : Nat → Nat) : {s : GS} → Tm s → Tm (s.renameSorts π)
   | _, .atom s i => .atom (s.renameSorts π) i
+  | _, .bvar s i => .bvar (s.renameSorts π) i
+  | _, .all s f => .all (s.renameSorts π) (f.renameSorts π)
   | _, .tt => .tt
   | _, .ff => .ff
   | _, .not f => .not (f.renameSorts π)
@@ -634,6 +716,26 @@ def Goal.renameSorts (g : Goal) (π : Nat → Nat) (size : Nat) : Goal :=
       utys := place a.utys (mkConst ``PUnit [Level.one])
       uwit := place a.uwit (mkConst ``PUnit.unit [Level.one]) } }
 
+/-- A hypothesis `∀ x…, ∃ y, …` to Skolemize, by its user name. -/
+def skolemTarget? : TacticM (Option Name) := do
+  let g ← getMainGoal
+  g.withContext do
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let ty ← instantiateMVars d.type
+      unless ty.isForall do continue
+      unless ← isProp ty do continue
+      let found ← forallTelescopeReducing ty fun xs body => do
+        return xs.size > 0 && (← whnfR body).isAppOf ``Exists
+      if found && !d.userName.hasMacroScopes then return some d.userName
+      if found then
+        -- an inaccessible name: give it one first
+        let n ← mkFreshUserName `hq
+        let g' ← (← getMainGoal).rename d.fvarId n
+        replaceMainGoal [g']
+        return some n
+    return none
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
 itself, or `g` with its uninterpreted sorts renumbered. -/
@@ -650,6 +752,21 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
       Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
       ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
   catch _ => pure ()
+  -- quantifiers: negations pushed through them, existential hypotheses taken
+  -- apart, and `∀ … ∃` Skolemized (by `Classical.choose`), so that only
+  -- universals are left, as binders
+  if !(← getGoals).isEmpty then
+    try evalTactic (← `(tactic| simp only [not_exists, not_forall, exists_prop] at *))
+    catch _ => pure ()
+  if !(← getGoals).isEmpty then
+    try evalTactic (← `(tactic| casesm* ∃ _, _)) catch _ => pure ()
+    for _ in [:16] do
+      let some h ← skolemTarget? | break
+      let f : TSyntax `Mathlib.Tactic.Choose.chooseBinder := ⟨mkIdent (← mkFreshUserName `sk)⟩
+      let hf : TSyntax `Mathlib.Tactic.Choose.chooseBinder := ⟨mkIdent (← mkFreshUserName `hsk)⟩
+      let hId := mkIdent h
+      try evalTactic (← `(tactic| choose $f $hf using $hId)) catch _ => break
+      try evalTactic (← `(tactic| casesm* ∃ _, _)) catch _ => pure ()
   -- `ℚ` facts to `ℝ` facts, casts pushed to the atoms: the reader reads `ℝ`
   if !(← getGoals).isEmpty then
     try evalTactic (← `(tactic| (

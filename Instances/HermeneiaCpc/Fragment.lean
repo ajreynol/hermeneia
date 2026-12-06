@@ -115,6 +115,15 @@ def Scalar.srt : Scalar → Srt
   | .real _ => .real
   | .usort i _ => .usort i
 
+/-- A scalar's value, at its sort. -/
+def Scalar.val : (x : Scalar) → x.srt.carrier
+  | .bool b => b
+  | .int z => z
+  | .real r => r
+  | .usort _ r => r
+
+@[simp] theorem Scalar.mk_val (x : Scalar) : Scalar.mk x.srt x.val = x := by cases x <;> rfl
+
 def Scalar.toSmt : Scalar → SmtValue
   | .bool b => .Boolean b
   | .int z => .Numeral z
@@ -132,14 +141,70 @@ def Scalar.ofSmt : SmtValue → Scalar
 @[simp] theorem Scalar.ofSmt_toSmt (v : Scalar) : Scalar.ofSmt v.toSmt = v := by
   cases v <;> rfl
 
-/-- The default model's domain of every uninterpreted sort is every real. -/
-theorem default_usortDom : default_typed_model.usortDom = default_usort_dom := rfl
+/-- A value of sort `s` the domains `dom` admit: any, but at an uninterpreted
+sort, an identifier in its domain. -/
+def Srt.inDom (dom : Nat → Set ℝ) : (s : Srt) → s.carrier → Prop
+  | .usort i, r => r ∈ dom i
+  | _, _ => True
 
-theorem Scalar.mk_typed (s : Srt) (x : s.carrier) :
+theorem Scalar.mk_typed (dom : Nat → Set ℝ) (s : Srt) (x : s.carrier) (h : s.inDom dom x) :
     __smtx_typeof_value (Scalar.mk s x).toSmt = s.ty ∧
-      __smtx_value_canonical default_typed_model.usortDom (Scalar.mk s x).toSmt = true := by
-  cases s <;> simp [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical,
-    default_usortDom, native_usort_mem, default_usort_dom]
+      __smtx_value_canonical dom (Scalar.mk s x).toSmt = true := by
+  cases s <;> simp_all [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value,
+    __smtx_value_canonical, native_usort_mem, Srt.inDom]
+
+/-- A value of uninterpreted sort `i` is an identifier. -/
+theorem usort_value_inv {v : SmtValue} {i : Nat} (h : __smtx_typeof_value v = SmtType.USort i) :
+    ∃ r, v = SmtValue.UValue i r := by
+  cases v with
+  | UValue j r => simp [__smtx_typeof_value] at h; exact ⟨r, by rw [h]⟩
+  | NotValue | Boolean _ | Numeral _ | Real _ | Fun _ _ _ | RegLan _ =>
+    simp [__smtx_typeof_value] at h
+  | Binary w n =>
+    cases hWidth : native_zleq 0 w <;>
+      cases hMod : native_zeq n (native_mod_total n (native_int_pow2 w)) <;>
+        simp [__smtx_typeof_value, native_ite, SmtEval.native_and, hWidth, hMod] at h
+  | Map m =>
+    exfalso
+    cases typeof_map_value_shape m with
+    | inl hMap => rcases hMap with ⟨A, B, hMap⟩; simp [__smtx_typeof_value, hMap] at h
+    | inr hNone => simp [__smtx_typeof_value, hNone] at h
+  | Set m =>
+    exfalso
+    cases typeof_map_value_shape m with
+    | inl hMap =>
+      rcases hMap with ⟨A, B, hMap⟩
+      cases B <;> simp [__smtx_typeof_value, __smtx_map_to_set_type, hMap] at h
+    | inr hNone => simp [__smtx_typeof_value, __smtx_map_to_set_type, hNone] at h
+  | Seq ss =>
+    exfalso
+    cases typeof_seq_value_shape ss with
+    | inl hSeq => rcases hSeq with ⟨A, hSeq⟩; simp [__smtx_typeof_value, hSeq] at h
+    | inr hNone => simp [__smtx_typeof_value, hNone] at h
+  | Char c =>
+    cases hValid : native_char_valid c <;>
+      simp [__smtx_typeof_value, SmtEval.native_ite, hValid] at h
+  | DtCons s d k =>
+    exfalso
+    simpa [dt_cons_chain_result] using dt_cons_chain_result_of_dt_cons_value_type h
+  | Apply f x =>
+    exfalso
+    exact apply_value_non_chain_result_impossible
+      (U := SmtType.USort i) (by simp [dt_cons_chain_result]) h
+
+/-- A canonical value of a fragment sort is a scalar the domains admit: what an
+SMT quantifier ranges over. -/
+theorem Srt.value_inv (dom : Nat → Set ℝ) (s : Srt) {v : SmtValue}
+    (ht : __smtx_typeof_value v = s.ty) (hc : __smtx_value_canonical dom v = true) :
+    ∃ (x : s.carrier) (_ : s.inDom dom x), v = (Scalar.mk s x).toSmt := by
+  cases s with
+  | bool => obtain ⟨b, rfl⟩ := bool_value_canonical ht; exact ⟨b, trivial, rfl⟩
+  | int => obtain ⟨z, rfl⟩ := int_value_canonical ht; exact ⟨z, trivial, rfl⟩
+  | real => obtain ⟨r, rfl⟩ := real_value_canonical ht; exact ⟨r, trivial, rfl⟩
+  | usort i =>
+    obtain ⟨r, rfl⟩ := usort_value_inv ht
+    refine ⟨r, ?_, rfl⟩
+    simpa [__smtx_value_canonical, native_usort_mem, Srt.inDom] using hc
 
 def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ ⊕ (Nat × ℝ) where
   toFun | .bool b => .inl b | .int z => .inr (.inl z) | .real r => .inr (.inr (.inl r))
@@ -179,6 +244,18 @@ its result. -/
 structure Env where
   c : (s : Srt) → native_String → s.carrier
   f : native_String → List Scalar → (s : Srt) → s.carrier
+  /-- Bound variables, by name and type. -/
+  v : native_String → SmtType → Option Scalar
+  /-- The identifiers of each uninterpreted sort, as Logos's `usortDom`. -/
+  dom : Nat → Set ℝ
+  dom_wf : usort_dom_wf dom
+  c_dom : ∀ (s : Srt) (n : native_String), s.inDom dom (c s n)
+  f_dom : ∀ (n : native_String) (l : List Scalar) (s : Srt), s.inDom dom (f n l s)
+  v_dom : ∀ (n : native_String) (T : SmtType) (x : Scalar), v n T = some x →
+    x.srt.ty = T ∧ x.srt.inDom dom (Scalar.val x)
+
+theorem Srt.dflt_inDom (s : Srt) : s.inDom default_usort_dom s.dflt := by
+  cases s <;> simp [Srt.inDom, Srt.dflt, default_usort_dom]
 
 /-- An assignment of Boolean and integer constants only; function symbols
 take default values. -/
@@ -188,6 +265,24 @@ def Env.ofConsts (cb : native_String → Bool) (cz : native_String → Int) : En
     | .real, _ => 0
     | .usort _, _ => 0
   f _ _ s := s.dflt
+  v _ _ := none
+  dom := default_usort_dom
+  dom_wf := default_usort_dom_wf
+  c_dom s _ := by cases s <;> simp [Srt.inDom, default_usort_dom]
+  f_dom _ _ s := s.dflt_inDom
+  v_dom _ _ _ h := by simp at h
+
+/-- Bind the variable `n` of sort `σ` to `x`. -/
+def Env.bind (ρ : Env) (n : native_String) (σ : Srt) (x : σ.carrier) (h : σ.inDom ρ.dom x) :
+    Env :=
+  { ρ with
+    v := fun n' T => if n' = n ∧ T = σ.ty then some (Scalar.mk σ x) else ρ.v n' T
+    v_dom := fun n' T y hy => by
+      by_cases e : n' = n ∧ T = σ.ty
+      · simp only [e, and_self, ite_true, Option.some.injEq] at hy
+        subst hy; obtain ⟨-, rfl⟩ := e
+        cases σ <;> exact ⟨rfl, h⟩
+      · simp only [e, ite_false] at hy; exact ρ.v_dom n' T y hy }
 
 /-! ## Layer 1: the model, for every assignment at once -/
 
@@ -221,62 +316,120 @@ noncomputable def valAt (sc : (s : Srt) → s.carrier) (code : ModelId) (T : Smt
     | .FunType A B => .Fun code A B
     | _ => fallback
 
-theorem valAt_typed (sc : (s : Srt) → s.carrier) (code : ModelId) (T : SmtType)
+theorem valAt_typed (dom : Nat → Set ℝ) (sc : (s : Srt) → s.carrier) (hsc : ∀ s : Srt, s.inDom dom (sc s))
+    (code : ModelId) (T : SmtType)
     (fallback : SmtValue) (h : __smtx_typeof_value fallback = T ∧
-      __smtx_value_canonical default_typed_model.usortDom fallback = true) :
+      __smtx_value_canonical dom fallback = true) :
     __smtx_typeof_value (valAt sc code T fallback) = T ∧
-      __smtx_value_canonical default_typed_model.usortDom (valAt sc code T fallback) = true := by
+      __smtx_value_canonical dom (valAt sc code T fallback) = true := by
   unfold valAt
   split
   · rename_i s hs
-    rw [← Srt.ty_of_ofTy hs]; exact Scalar.mk_typed s (sc s)
+    rw [← Srt.ty_of_ofTy hs]; exact Scalar.mk_typed dom s (sc s) (hsc s)
   · split
     · simp [__smtx_typeof_value, __smtx_value_canonical]
     · exact h
+
+/-- The model the native one falls back on, for the domains `dom`: Logos's
+choice-based model, typed and canonical at every type. -/
+noncomputable def baseModel (dom : Nat → Set ℝ) (hdom : usort_dom_wf dom) : SmtModel :=
+  default_typed_model_of (uc := dom) (canonical_type_inhabited_of_type_wf hdom)
+
+theorem baseModel_values (dom : Nat → Set ℝ) (hdom : usort_dom_wf dom) (k : SmtModelKey)
+    (hT : __smtx_type_wf k.ty = true) :
+    __smtx_typeof_value ((baseModel dom hdom).values k) = k.ty ∧
+      __smtx_value_canonical dom ((baseModel dom hdom).values k) = true := by
+  classical
+  have hSpec := Classical.choose_spec (canonical_type_inhabited_of_type_wf hdom k.ty hT)
+  simp only [baseModel, default_typed_model_of, hT, dite_true]
+  exact ⟨hSpec.1, by simpa [value_canonical] using hSpec.2⟩
+
+theorem baseModel_funs (dom : Nat → Set ℝ) (hdom : usort_dom_wf dom) (fid : ModelId)
+    (A B : SmtType) (i : SmtValue) (hB : __smtx_type_wf B = true) :
+    __smtx_typeof_value ((baseModel dom hdom).nativeFuns fid A B i) = B ∧
+      __smtx_value_canonical dom ((baseModel dom hdom).nativeFuns fid A B i) = true := by
+  have hd := type_default_typed_canonical_of_type_wf hdom B hB
+  simp only [baseModel, default_typed_model_of]
+  exact ⟨hd.1, by simpa [value_canonical] using hd.2⟩
 
 open Classical in
 noncomputable def funApply (ρ : Env) (fid : ModelId) (A B : SmtType) (i : SmtValue) : SmtValue :=
   if h : ∃ p, funCode p = fid then
     let p := Classical.choose h
     let args := p.2 ++ [Scalar.ofSmt i]
-    valAt (ρ.f p.1 args) (funCode (p.1, args)) B (default_typed_model.nativeFuns fid A B i)
-  else default_typed_model.nativeFuns fid A B i
+    valAt (ρ.f p.1 args) (funCode (p.1, args)) B ((baseModel ρ.dom ρ.dom_wf).nativeFuns fid A B i)
+  else (baseModel ρ.dom ρ.dom_wf).nativeFuns fid A B i
 
 theorem funApply_code (ρ : Env) (p : native_String × List Scalar) (A B : SmtType) (i : SmtValue) :
     funApply ρ (funCode p) A B i =
       valAt (ρ.f p.1 (p.2 ++ [Scalar.ofSmt i])) (funCode (p.1, p.2 ++ [Scalar.ofSmt i])) B
-        (default_typed_model.nativeFuns (funCode p) A B i) := by
+        ((baseModel ρ.dom ρ.dom_wf).nativeFuns (funCode p) A B i) := by
   have h : ∃ q, funCode q = funCode p := ⟨p, rfl⟩
   have hq : Classical.choose h = p := funCode_inj (Classical.choose_spec h)
   simp only [funApply, h, dite_true, hq]
 
-/-- The model of a native assignment. -/
-noncomputable def nativeModel (ρ : Env) : SmtModel :=
-  { default_typed_model with
-    values := fun k => valAt (fun s => ρ.c s k.name) (funCode (k.name, [])) k.ty
-      (default_typed_model.values k)
-    nativeFuns := funApply ρ }
+/-- The model of a native assignment: constants and function symbols from
+`ρ`, bound variables from `ρ.v`, the domains `ρ.dom`. -/
+noncomputable def nativeModel (ρ : Env) : SmtModel where
+  values k :=
+    if k.isVar then
+      match ρ.v k.name k.ty with
+      | some x => x.toSmt
+      | none => (baseModel ρ.dom ρ.dom_wf).values k
+    else valAt (fun s => ρ.c s k.name) (funCode (k.name, [])) k.ty
+      ((baseModel ρ.dom ρ.dom_wf).values k)
+  nativeFuns := funApply ρ
+  usortDom := ρ.dom
+
+theorem Scalar.typed_of (dom : Nat → Set ℝ) (x : Scalar) (h : x.srt.inDom dom x.val) :
+    __smtx_typeof_value x.toSmt = x.srt.ty ∧ __smtx_value_canonical dom x.toSmt = true := by
+  have := Scalar.mk_typed dom x.srt x.val h
+  rwa [Scalar.mk_val] at this
 
 theorem nativeModel_wf (ρ : Env) : model_wf (nativeModel ρ) := by
-  obtain ⟨h1, h2, h3, h4⟩ := default_typed_model_total_typed
-  refine ⟨?_, ?_, ?_, h4⟩
-  · intro isVar s T hT
-    exact (valAt_typed _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).1
-  · intro isVar s T hT
-    exact (valAt_typed _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).2
-  · intro fid A B i hwf hi
-    have hd := h3 fid A B i hwf hi
-    by_cases h0 : fid = native_default_fun_id
-    · simpa [native_eval_fun_apply, h0, nativeModel] using hd
-    · have hd' : __smtx_typeof_value (default_typed_model.nativeFuns fid A B i) = B ∧
-          __smtx_value_canonical default_typed_model.usortDom
-            (default_typed_model.nativeFuns fid A B i) = true := by
-        simpa [native_eval_fun_apply, h0, model_fun_lookup] using hd
-      simp only [native_eval_fun_apply, h0, ite_false, model_fun_lookup, nativeModel]
-      unfold funApply
-      split
-      · exact valAt_typed _ _ _ _ hd'
-      · exact hd'
+  have hval : ∀ (k : SmtModelKey), __smtx_type_wf k.ty = true →
+      __smtx_typeof_value ((nativeModel ρ).values k) = k.ty ∧
+        __smtx_value_canonical ρ.dom ((nativeModel ρ).values k) = true := by
+    intro k hT
+    have hb := baseModel_values ρ.dom ρ.dom_wf k hT
+    simp only [nativeModel]
+    split
+    · split
+      · rename_i x hx
+        obtain ⟨hty, hin⟩ := ρ.v_dom _ _ _ hx
+        rw [← hty]; exact Scalar.typed_of ρ.dom x hin
+      · exact hb
+    · exact valAt_typed ρ.dom _ (fun s => ρ.c_dom s _) _ _ _ hb
+  refine ⟨fun isVar s T hT => (hval ⟨isVar, s, T⟩ hT).1,
+    fun isVar s T hT => (hval ⟨isVar, s, T⟩ hT).2, ?_, ρ.dom_wf⟩
+  intro fid A B i hwf hi
+  have hB : __smtx_type_wf B = true := (fun_type_wf_components_of_wf hwf).2
+  have hd := baseModel_funs ρ.dom ρ.dom_wf fid A B i hB
+  by_cases h0 : fid = native_default_fun_id
+  · have hd0 := type_default_typed_canonical_of_type_wf ρ.dom_wf B hB
+    simp only [native_eval_fun_apply, h0, ite_true]
+    exact ⟨hd0.1, by simpa [value_canonical, nativeModel] using hd0.2⟩
+  · simp only [native_eval_fun_apply, h0, ite_false, model_fun_lookup, nativeModel]
+    unfold funApply
+    split
+    · exact valAt_typed ρ.dom _ (fun s => ρ.f_dom _ _ s) _ _ _ hd
+    · exact hd
+
+/-- Binding a variable is Logos's `push`. -/
+theorem push_bind (ρ : Env) (n : native_String) (σ : Srt) (x : σ.carrier) (h : σ.inDom ρ.dom x) :
+    native_model_push (nativeModel ρ) n σ.ty (Scalar.mk σ x).toSmt = nativeModel (ρ.bind n σ x h) := by
+  simp only [native_model_push, nativeModel, Env.bind]
+  congr 1
+  funext k
+  by_cases e : k = { isVar := true, name := n, ty := σ.ty }
+  · subst e; simp
+  · simp only [e, ↓reduceIte]
+    split
+    · rename_i hv
+      have : ¬ (k.name = n ∧ k.ty = σ.ty) := by
+        rintro ⟨h1, h2⟩; apply e; cases k; simp_all
+      simp [this]
+    · rfl
 
 /-! ## Layer 3: the evaluator -/
 
@@ -315,8 +468,21 @@ def argOf (A : SmtType) : FVal → Option Scalar
   | .fn .. => none
 
 /-- The native evaluator. `none` is Hermeneia's `incomplete`: the term, or a
-subterm, is outside the fragment, and no conclusion is drawn. -/
+subterm, is outside the fragment, and no conclusion is drawn.
+
+`∃ x : σ, φ` ranges over the values of `σ` the domains admit, as Logos's
+does, and is evaluated only if `φ` is Boolean at every one of them. Its value
+is classical: `nEval` is a specification, never run. -/
 noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
+  | .Var s T => (ρ.v s T).map .sc
+  | .exists s T body => match Srt.ofTy T with
+    | some σ =>
+      haveI := Classical.propDecidable
+      if ∀ x (hx : σ.inDom ρ.dom x), ∃ b, nEval (ρ.bind s σ x hx) body = some (.sc (.bool b)) then
+        some (.sc (.bool (decide (∃ x, ∃ hx : σ.inDom ρ.dom x,
+          nEval (ρ.bind s σ x hx) body = some (.sc (.bool true))))))
+      else none
+    | none => none
   | .Boolean b => some (.sc (.bool b))
   | .Numeral z => some (.sc (.int z))
   | .Rational q => some (.sc (.real (native_rat_to_real q)))
@@ -396,7 +562,8 @@ noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
 
 theorem nativeModel_lookup (ρ : Env) (s : native_String) (T : SmtType) :
     native_model_lookup (nativeModel ρ) s T =
-      valAt (fun σ => ρ.c σ s) (funCode (s, [])) T (default_typed_model.values (model_key s T)) := by
+      valAt (fun σ => ρ.c σ s) (funCode (s, [])) T
+        ((baseModel ρ.dom ρ.dom_wf).values (model_key s T)) := by
   simp [native_model_lookup, nativeModel, model_key]
 
 set_option linter.unusedSimpArgs false in
@@ -431,12 +598,39 @@ theorem nEval_sound (ρ : Env) (t : SmtTerm) :
       __smtx_model_eval_to_real,
       native_not, native_and, native_or, native_veq, native_zplus, native_zneg,
       native_zmult, native_zlt, native_zleq, Int.sub_eq_add_neg])
+  -- a bound variable
+  · obtain ⟨a, ha, rfl⟩ := hv
+    simp only [native_model_var_lookup, nativeModel, ha]
+    cases a <;> rfl
+  -- `∃`: Logos's ranges over typed canonical values, which are the scalars
+  -- the domains admit
+  · rename_i ρ s T body σ hσ hall ih
+    obtain rfl := Srt.ty_of_ofTy hσ
+    have key : (∃ v, __smtx_typeof_value v = σ.ty ∧
+        __smtx_value_canonical (nativeModel ρ).usortDom v = true ∧
+        __smtx_model_eval (native_model_push (nativeModel ρ) s σ.ty v) body = SmtValue.Boolean true) ↔
+        ∃ x, ∃ hx : σ.inDom ρ.dom x, nEval (ρ.bind s σ x hx) body = some (.sc (.bool true)) := by
+      constructor
+      · rintro ⟨v, ht, hc, he⟩
+        obtain ⟨x, hx, rfl⟩ := Srt.value_inv ρ.dom σ ht hc
+        rw [push_bind ρ s σ x hx] at he
+        refine ⟨x, hx, ?_⟩
+        rcases hall x hx with h | h
+        · rw [ih x hx _ h] at he; simp at he
+        · exact h
+      · rintro ⟨x, hx, h⟩
+        have ht := Scalar.mk_typed ρ.dom σ x hx
+        refine ⟨(Scalar.mk σ x).toSmt, ht.1, ht.2, ?_⟩
+        rw [push_bind ρ s σ x hx, ih x hx _ h]
+    split
+    · rename_i hp; simp [key.1 hp]
+    · rename_i hp; simp [mt key.2 hp]
   -- a constant
-  · rename_i s T
+  · rename_i ρ s T
     simp only [__smtx_model_eval, nativeModel_lookup]
     exact valOf_sound _ _ _ _ _ _ hv
   -- application of a function symbol
-  · rename_i f x s args A B w _ hf a ha ihf ihx
+  · rename_i ρ f x s args A B w _ hf a ha ihf ihx
     have h := apply_fun_sound ρ s args A B w a ha v hv
     simp only [FVal.toSmt] at h ihx
     rw [__smtx_model_eval, ihf, ihx]
@@ -475,7 +669,7 @@ formula uses it is not carried into Lean, rather than carried wrongly. -/
 example : coverage (SmtTerm.div (.Numeral 1) (.Numeral 0))
     = .unsupported "a zero divisor's value is a model-chosen function" := rfl
 
-example : nEval ⟨fun s _ => s.dflt, fun _ _ s => s.dflt⟩
+example : nEval (Env.ofConsts (fun _ => false) (fun _ => 0))
     (SmtTerm.lt (SmtTerm.div (.Numeral 1) (.Numeral 0)) (.Numeral 0)) = none := rfl
 
 end Hermeneia.Cpc

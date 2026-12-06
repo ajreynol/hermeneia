@@ -115,3 +115,26 @@ example {U : Type} (c : Prop) [Decidable c] (a b : U) (f : U → Int) (h1 : f a 
 example (x y : List Nat) (f : List Nat → Nat) (h : x = y) : f x = f y := by telos
 example {U : Type} (a b : U) (f : U → U) (h : f a ≠ f b) : a ≠ b := by telos
 example {U V : Type} (v : V) (a b : U) (g : V → U) (f : U → V) (h : a = g v) (h2 : b = g (f a)) (h3 : f a = v) : a = b := by telos
+
+/-! ## C12: quantifiers -/
+
+example (α : Type) (f : α → α) (a : α) (h : ∀ x, f x = x) : f (f a) = a := by telos
+example (p : Int → Int → Prop) (a b c : Int) (h : ∀ x y z, p x y → p y z → p x z)
+    (h1 : p a b) (h2 : p b c) : p a c := by telos
+example (f : Int → Int) (h : ∀ x, f x > x) : f 3 > 3 := by telos
+example (P : Int → Prop) (h : ∀ x, P x) : ∃ y, P y := by telos
+example (α : Type) (P : α → Prop) (a : α) (h : ∀ x, P x) : P a := by telos
+example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 2 * x) : f 1 ≤ 2 := by telos
+example (α : Type) [Nonempty α] (P Q : α → Prop) (h1 : ∀ x, P x → Q x) (h2 : ∃ x, P x) :
+    ∃ x, Q x := by telos
+example (h : ∀ p : Prop, p) : False := by telos
+example (f : Int → Int) (h : ∀ x : Int, ∃ y, y > f x) : ∃ z : Int, z > f 5 := by telos
+example {U : Type} (P : U → Prop) (h : ¬ ∀ x, P x) (h2 : ∀ x, P x) : False := by telos
+example (P : Int → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : q) (a : Int) : P a := by telos
+example {U : Type} (e : U) (op : U → U → U) (assoc : ∀ x y z, op (op x y) z = op x (op y z))
+    (lid : ∀ x, op e x = x) (a b : U) : op (op e a) b = op a b := by telos
+-- a universal over a user sort in negative position is outside the fragment
+example {U : Type} [Nonempty U] (P : U → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : ¬ q)
+    (h2 : ∀ x, P x) : False := by
+  fail_if_success telos
+  exact hq (h.1 h2)

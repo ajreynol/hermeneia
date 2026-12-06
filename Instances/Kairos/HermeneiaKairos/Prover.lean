@@ -58,38 +58,42 @@ def sortOf : GS → String
   | .usort j => s!"U{j}"
 
 mutual
-def smtT : {s : GS} → Tm s → String
+/-- A goal term in SMT-LIB, under `d` binders: binder `k` (outermost `0`)
+binds `b{k}`. -/
+def smtT (d : Nat) : {s : GS} → Tm s → String
+  | _, .bvar _ i => s!"b{d - 1 - i}"
+  | _, .all s f => s!"(forall ((b{d} {sortOf s})) {smtT (d + 1) f})"
   | _, .atom .prop i => s!"p{i}"
   | _, .atom (.num .int) i => s!"x{i}"
   | _, .atom (.num .real) i => s!"r{i}"
   | _, .atom (.usort _) i => s!"u{i}"
   | _, .tt => "true"
   | _, .ff => "false"
-  | _, .not f => s!"(not {smtT f})"
-  | _, .and f g => s!"(and {smtT f} {smtT g})"
-  | _, .or f g => s!"(or {smtT f} {smtT g})"
-  | _, .imp f g => s!"(=> {smtT f} {smtT g})"
-  | _, .iff f g => s!"(= {smtT f} {smtT g})"
-  | _, .eq _ a b => s!"(= {smtT a} {smtT b})"
-  | _, .ueq _ a b => s!"(= {smtT a} {smtT b})"
-  | _, .lt _ a b => s!"(< {smtT a} {smtT b})"
-  | _, .le _ a b => s!"(<= {smtT a} {smtT b})"
+  | _, .not f => s!"(not {smtT d f})"
+  | _, .and f g => s!"(and {smtT d f} {smtT d g})"
+  | _, .or f g => s!"(or {smtT d f} {smtT d g})"
+  | _, .imp f g => s!"(=> {smtT d f} {smtT d g})"
+  | _, .iff f g => s!"(= {smtT d f} {smtT d g})"
+  | _, .eq _ a b => s!"(= {smtT d a} {smtT d b})"
+  | _, .ueq _ a b => s!"(= {smtT d a} {smtT d b})"
+  | _, .lt _ a b => s!"(< {smtT d a} {smtT d b})"
+  | _, .le _ a b => s!"(<= {smtT d a} {smtT d b})"
   | _, .num .int k => if k < 0 then s!"(- {-k})" else toString k
   | _, .num .real k => if k < 0 then s!"(- {-k}.0)" else s!"{k}.0"
-  | _, .add _ a b => s!"(+ {smtT a} {smtT b})"
-  | _, .sub _ a b => s!"(- {smtT a} {smtT b})"
-  | _, .mul _ a b => s!"(* {smtT a} {smtT b})"
-  | _, .neg _ a => s!"(- {smtT a})"
-  | _, .toReal a => s!"(to_real {smtT a})"
-  | _, .app f _ args => s!"(f{f}{smtArgs args})"
+  | _, .add _ a b => s!"(+ {smtT d a} {smtT d b})"
+  | _, .sub _ a b => s!"(- {smtT d a} {smtT d b})"
+  | _, .mul _ a b => s!"(* {smtT d a} {smtT d b})"
+  | _, .neg _ a => s!"(- {smtT d a})"
+  | _, .toReal a => s!"(to_real {smtT d a})"
+  | _, .app f _ args => s!"(f{f}{smtArgs d args})"
 
-def smtArgs : Args → String
+def smtArgs (d : Nat) : Args → String
   | .nil => ""
-  | .cons _ a rest => s!" {smtT a}{smtArgs rest}"
+  | .cons _ a rest => s!" {smtT d a}{smtArgs d rest}"
 end
 
 def cvc5Opts : Array String :=
-  #["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes",
+  #["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes", "--enum-inst",
     "--proof-granularity=dsl-rewrite", "--no-proof-chain-m-res",
     "--dump-proofs", "--proof-format=cpc"]
 
@@ -108,7 +112,7 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
     let dom := funArgs[j]!.toList.map fun k => sortOf k.gs
     s!"(declare-fun f{j} ({" ".intercalate dom}) {sortOf funRes[j]!.gs})"
   let decls := sdecls ++ decls ++ fdecls
-  let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT ·})") ++ ["(check-sat)", ""])
+  let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT 0 ·})") ++ ["(check-sat)", ""])
   IO.FS.withTempFile fun h path => do
     h.putStr q; h.flush
     let out ← IO.Process.output { cmd := "cvc5", args := cvc5Opts.push path.toString }

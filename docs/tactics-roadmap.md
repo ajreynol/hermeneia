@@ -330,6 +330,48 @@ trusted side since C8.
   ([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)); the
   user-sort goals there also quantify, which is the next step.
 
+**C12. Quantifiers. Done 2026-12-05.** The producers' own quantifier
+reasoning (Telos's E-matching and enumerative instantiation; cvc5's, checked
+by Kairos's `instantiate` and `skolemize` rules) is used as it is: a goal's
+universals reach them as binders, not as instances chosen in Lean. The second
+change to the trusted side since C8.
+- **Fragment.** `nEval` gains bound variables and `exists` (Logos writes `∀`
+  as `¬∃¬`); `Env` carries the bound variables and the domains of the
+  uninterpreted sorts, and `nativeModel` keeps them apart from the constants
+  (Logos's `isVar` keys). A Logos quantifier ranges over the typed canonical
+  values of its sort: `Srt.value_inv` shows those are exactly the scalars the
+  domains admit, and `push_bind` that binding a variable is Logos's
+  `native_model_push`. `nEval_sound` is unchanged in form.
+- **Goal side.** `Tm.bvar` (de Bruijn) and `Tm.all`, denoted under an
+  environment; `AllHold` is still the hypotheses by definition. Logos's
+  domain of an uninterpreted sort must now be chosen, since a quantifier
+  ranges over it: it is the values goal terms reach with bound variables
+  valued in it (`Val.domN`, a countable union of countable sets), coded
+  injectively by naturals from `0` (`usort_dom_wf`). Over such a domain a
+  universal is preserved downwards, not upwards, so the check
+  (`Tm.okF`) accepts a universal over an uninterpreted sort at positive
+  polarity only; over `Bool`, `Int` and `ℝ` the domains are full and either
+  polarity is exact. One more condition keeps the domain countable: no bound
+  real flows into a function into an uninterpreted sort (`Tm.okQ`). The
+  theorem is two-sided (`Tm.toRT_pol`): at positive polarity the formula
+  implies its encoding, at negative its encoding implies it. Standard axioms.
+- **Decoder.** `decode` reads `Var` by its de Bruijn index in the binders
+  above it and `exists` as a binder, so names do not matter;
+  `decode_sound` holds for any binding of the variables.
+- **Reader.** `∀ x : T` with `T` one of `Prop`, `Int`, `ℝ` or a user sort is a
+  binder; a quantified formula that the reader cannot read whole (a bound
+  variable in a term that would otherwise be an atom, a `Nat` binder) is a
+  Boolean atom as a whole, which is sound. Before reading: `¬∃` and `¬∀` are
+  pushed inwards, existential hypotheses taken apart, and `∀ … ∃`
+  Skolemized by `choose`, so only universals remain.
+- **Producers.** Telos gets `FORALL` nodes over `boundVar`s, and enumerative
+  instantiation as a last resort (`optsT`; Telos's soundness holds for any
+  options). cvc5 gets `forall` and `--enum-inst`. Kairos parses, checks and
+  translates the quantified proofs unchanged.
+- **Checked.** 13 new tests on each tactic (90 in all, both pass), among
+  them a negative-polarity universal over a user sort, which the check
+  rejects. MEASUREMENT
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -344,7 +386,7 @@ The plan, as written before measuring:
 | arrays | yes | yes | almost-constant maps: only such Lean functions realise |
 | bit-vectors | no solver | yes | Lean's `bv_decide` already gives a kernel-checked route |
 | strings | partial | yes | out-of-range operations need explicit side conditions |
-| quantifiers | Boolean only | yes | needs coverage proofs, which are coupled across sorts ([`ledger.md`](ledger.md#sorts-two-directions-and-how-each-scales)) |
+| quantifiers | yes | yes | done (C12); a universal over a user sort only at positive polarity |
 
 **Every addition keeps the trusted core the same.** Each fact the reader adds
 is a proof term the kernel checks. Each rewrite is `simp` with a proof. The one
