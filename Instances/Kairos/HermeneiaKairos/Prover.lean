@@ -55,12 +55,14 @@ def sortOf : GS → String
   | .prop => "Bool"
   | .num .int => "Int"
   | .num .real => "Real"
+  | .usort j => s!"U{j}"
 
 mutual
 def smtT : {s : GS} → Tm s → String
   | _, .atom .prop i => s!"p{i}"
   | _, .atom (.num .int) i => s!"x{i}"
   | _, .atom (.num .real) i => s!"r{i}"
+  | _, .atom (.usort _) i => s!"u{i}"
   | _, .tt => "true"
   | _, .ff => "false"
   | _, .not f => s!"(not {smtT f})"
@@ -69,6 +71,7 @@ def smtT : {s : GS} → Tm s → String
   | _, .imp f g => s!"(=> {smtT f} {smtT g})"
   | _, .iff f g => s!"(= {smtT f} {smtT g})"
   | _, .eq _ a b => s!"(= {smtT a} {smtT b})"
+  | _, .ueq _ a b => s!"(= {smtT a} {smtT b})"
   | _, .lt _ a b => s!"(< {smtT a} {smtT b})"
   | _, .le _ a b => s!"(<= {smtT a} {smtT b})"
   | _, .num .int k => if k < 0 then s!"(- {-k})" else toString k
@@ -91,17 +94,20 @@ def cvc5Opts : Array String :=
     "--dump-proofs", "--proof-format=cpc"]
 
 /-- Run cvc5; return the proof text, the constant table (Logos number → atom
-or function) and the function table (function → Logos number). -/
-def solve (sorts : Array GS) (funArgs : Array (Array ArgKind)) (funRes : Array ResKind)
-    (hyps : List BForm) :
-    IO (String × List Nat × List Nat) := do
+or function), the function table (function → Logos number), and the
+uninterpreted sorts in the order the proof declares them. -/
+def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
+    (funRes : Array ResKind) (hyps : List BForm) :
+    IO (String × List Nat × List Nat × List Nat) := do
+  let sdecls := (List.range nsorts).map fun j => s!"(declare-sort U{j} 0)"
   let decls := (List.range sorts.size).map fun i =>
-    let pre := match sorts[i]! with | .prop => "p" | .num .int => "x" | .num .real => "r"
+    let pre := match sorts[i]! with
+      | .prop => "p" | .num .int => "x" | .num .real => "r" | .usort _ => "u"
     s!"(declare-const {pre}{i} {sortOf sorts[i]!})"
   let fdecls := (List.range funArgs.size).map fun j =>
     let dom := funArgs[j]!.toList.map fun k => sortOf k.gs
     s!"(declare-fun f{j} ({" ".intercalate dom}) {sortOf funRes[j]!.gs})"
-  let decls := decls ++ fdecls
+  let decls := sdecls ++ decls ++ fdecls
   let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT ·})") ++ ["(check-sat)", ""])
   IO.FS.withTempFile fun h path => do
     h.putStr q; h.flush
@@ -117,18 +123,30 @@ def solve (sorts : Array GS) (funArgs : Array (Array ArgKind)) (funRes : Array R
       let tbl := names.map fun n => (n.drop 1).toString.toNat!
       let ftbl := (List.range funArgs.size).map fun j =>
         (names.findIdx? (· == s!"f{j}")).map (· + 1) |>.getD 0
-      return ("\n".intercalate body ++ "\n", tbl, ftbl)
+      let usorts := body.filterMap fun l =>
+        if l.startsWith "(declare-sort U" then
+          ((l.drop 15).takeWhile (· ≠ ' ')).toString.toNat?
+        else none
+      return ("\n".intercalate body ++ "\n", tbl, ftbl, usorts)
     | ans :: _ => throw <| IO.userError s!"cvc5 answered {ans}{out.stderr}"
     | [] => throw <| IO.userError s!"cvc5 printed nothing: {out.stderr}"
 
 open Lean Elab Tactic in
 /-- Close the goal by a cvc5 proof, checked by Kairos inside Lean. -/
 elab "kairos" : tactic => reflectWith fun g => do
-  let (txt, tbl, ftbl) ← solve g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
+  let k := g.atoms.utys.size
+  let (txt, tbl, ftbl, usorts) ←
+    solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
+  -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
+  -- renumber the goal's to match (the rest after them; `0` is unused)
+  let rest := (List.range k).filter (!usorts.contains ·)
+  let order := usorts ++ rest
+  let g := if k == 0 then g else
+    g.renameSorts (fun j => (order.idxOf j) + 1) (k + 1)
   let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
   let ok ← try nativeDecide c catch e =>
     throwError "kairos: the proof was not accepted\n{e.toMessageData}"
-  return mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok
+  return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
 
 end Hermeneia.Kairos.Prover
 

@@ -102,3 +102,16 @@ example (p q : Prop) : (p ↔ q) → p = q := by telos
 example (x : ℚ) (h : x = 2) (h2 : x = 1) : False := by telos
 example (x : ℚ) (h : |x| < 1) (h2 : x = 1) : False := by telos
 example (x y : ℚ) : max x y ≥ y := by telos
+
+/-! ## C11: uninterpreted sorts -/
+
+example {U : Type} (a b : U) (f : U → U) (h : a = b) : f a = f b := by telos
+example {U : Type} [Nonempty U] (a b c : U) (h1 : a = b) (h2 : b = c) : a = c := by telos
+example {U : Type} (a b : U) (p : U → Prop) (h : a = b) (h2 : p a) : p b := by telos
+example {U V : Type} (a b : U) (g : U → V) (f : V → Int) (h : a = b) : f (g a) = f (g b) := by telos
+example {U : Type} (x y : U) (f : U → Int) (h : f x < f y) : x ≠ y := by telos
+example {U : Type} (f : U → U) (a : U) (h : f (f (f a)) = a) (h2 : f (f (f (f (f a)))) = a) : f a = a := by telos
+example {U : Type} (c : Prop) [Decidable c] (a b : U) (f : U → Int) (h1 : f a = 1) (h2 : f b = 1) : f (if c then a else b) = 1 := by telos
+example (x y : List Nat) (f : List Nat → Nat) (h : x = y) : f x = f y := by telos
+example {U : Type} (a b : U) (f : U → U) (h : f a ≠ f b) : a ≠ b := by telos
+example {U V : Type} (v : V) (a b : U) (g : V → U) (f : U → V) (h : a = g v) (h2 : b = g (f a)) (h3 : f a = v) : a = b := by telos

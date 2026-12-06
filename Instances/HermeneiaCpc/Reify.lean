@@ -40,6 +40,7 @@ inductive ArgKind where
   | int
   | nat
   | real
+  | usort (j : Nat)
 deriving BEq, Inhabited
 
 /-- The Lean type of a function symbol's result. -/
@@ -49,17 +50,20 @@ inductive ResKind where
   | int
   | nat
   | real
+  | usort (j : Nat)
 deriving BEq, Inhabited
 
 def ArgKind.gs : ArgKind → GS
   | .prop => .prop
   | .int | .nat => .num .int
   | .real => .num .real
+  | .usort j => .usort j
 
 def ResKind.gs : ResKind → GS
   | .prop | .bool => .prop
   | .int | .nat => .num .int
   | .real => .num .real
+  | .usort j => .usort j
 
 structure Atoms where
   exprs : Array Expr := #[]
@@ -74,6 +78,9 @@ structure Atoms where
   funRes : Array ResKind := #[]
   /-- `Nat`-valued applications whose `0 ≤` fact has been added. -/
   natApps : Array Expr := #[]
+  /-- Uninterpreted sorts: the Lean type of sort `j`, and a term of it. -/
+  utys : Array Expr := #[]
+  uwit : Array Expr := #[]
 
 abbrev ReifyM := StateRefT Atoms MetaM
 
@@ -98,26 +105,54 @@ def funIdx (g : Expr) (ks : Array ArgKind) (r : ResKind) : ReifyM Nat := do
   set { s with funcs := s.funcs.push g, funArgs := s.funArgs.push ks, funRes := s.funRes.push r }
   return s.funcs.size
 
-def argKind? (t : Expr) : MetaM (Option ArgKind) := do
+/-- A type read as an uninterpreted sort: a closed type in `Type` that is not
+a proposition, a function type, or one of the types the reader interprets. -/
+def isUserTy (t : Expr) : MetaM Bool := do
   let t ← whnfR t
-  if t.isProp then return some .prop
-  if t.isConstOf ``Int then return some .int
-  if t.isConstOf ``Nat then return some .nat
-  if t.isConstOf ``Real then return some .real
+  if t.hasLooseBVars || t.hasMVar || t.isForall || t.isProp then return false
+  if t.isConstOf ``Int || t.isConstOf ``Nat || t.isConstOf ``Real then return false
+  match ← whnfR (← inferType t) with
+  | .sort (.succ .zero) => return true
+  | _ => return false
+
+/-- The index of uninterpreted sort `ty`, registering it, with `wit` a term of
+it. -/
+def sortIdx (ty wit : Expr) : ReifyM Nat := do
+  let s ← get
+  for h : j in [:s.utys.size] do
+    if s.utys[j] == ty then return j
+    if ← withReducible (isDefEq s.utys[j] ty) then return j
+  set { s with utys := s.utys.push ty, uwit := s.uwit.push wit }
+  return s.utys.size
+
+/-- A kind before its uninterpreted sort, if any, is registered. -/
+inductive RawKind where
+  | arg (k : ArgKind)
+  | res (k : ResKind)
+  | user (ty : Expr)
+
+def argKind? (t : Expr) : MetaM (Option RawKind) := do
+  let t ← whnfR t
+  if t.isProp then return some (.arg .prop)
+  if t.isConstOf ``Int then return some (.arg .int)
+  if t.isConstOf ``Nat then return some (.arg .nat)
+  if t.isConstOf ``Real then return some (.arg .real)
+  if ← isUserTy t then return some (.user t)
   return none
 
-def resKind? (t : Expr) : MetaM (Option ResKind) := do
+def resKind? (t : Expr) : MetaM (Option RawKind) := do
   let t ← whnfR t
-  if t.isProp then return some .prop
-  if t.isConstOf ``Bool then return some .bool
-  if t.isConstOf ``Int then return some .int
-  if t.isConstOf ``Nat then return some .nat
-  if t.isConstOf ``Real then return some .real
+  if t.isProp then return some (.res .prop)
+  if t.isConstOf ``Bool then return some (.res .bool)
+  if t.isConstOf ``Int then return some (.res .int)
+  if t.isConstOf ``Nat then return some (.res .nat)
+  if t.isConstOf ``Real then return some (.res .real)
+  if ← isUserTy t then return some (.user t)
   return none
 
 /-- The argument kinds and result kind of a type that is `k` non-dependent
 arrows. -/
-def arrowKinds? (ty : Expr) (k : Nat) : MetaM (Option (Array ArgKind × ResKind)) := do
+def arrowKinds? (ty : Expr) (k : Nat) : MetaM (Option (Array RawKind × RawKind)) := do
   let mut t ← whnfR ty
   let mut ks := #[]
   for _ in [:k] do
@@ -143,11 +178,27 @@ def appHead? (e : Expr) (want : List ResKind) :
     let g := mkAppN fn (args.extract 0 (args.size - k))
     let ty ← try inferType g catch _ => continue
     match ← arrowKinds? ty k with
-    | some (ks, r) =>
-      if want.contains r then
-        return some (← funIdx g ks r, ks, r, args.extract (args.size - k) args.size)
+    | some (rks, rr) =>
+      let r? : Option ResKind ← match rr with
+        | .res r => pure (some r)
+        | .user t => do pure (some (.usort (← sortIdx t e)))
+        | .arg _ => pure none
+      let some r := r? | continue
+      unless want.contains r do continue
+      let fargs := args.extract (args.size - k) args.size
+      let mut ks := #[]
+      for h : i in [:rks.size] do
+        match rks[i] with
+        | .arg a => ks := ks.push a
+        | .user t => ks := ks.push (.usort (← sortIdx t fargs[i]!))
+        | .res _ => pure ()
+      return some (← funIdx g ks r, ks, r, fargs)
     | none => pure ()
   return none
+
+/-- The uninterpreted sort of `ty`, if it is one, with `wit` a term of it. -/
+def userSort? (ty wit : Expr) : ReifyM (Option Nat) := do
+  if ← isUserTy ty then return some (← sortIdx (← whnfR ty) wit) else return none
 
 def addFact (pf : Expr) : ReifyM Unit := modify fun s => { s with facts := s.facts.push pf }
 
@@ -362,6 +413,23 @@ partial def reifyR (e : Expr) : ReifyM RTm := do
   | some (f, ks, _, args) => return .app f (.num .real) (← reifyArgs ks args)
   | none => return .atom (.num .real) (← atomIdx e (.num .real))
 
+/-- A term of uninterpreted sort `j`. -/
+partial def reifyU (j : Nat) (e : Expr) : ReifyM (Tm (.usort j)) := do
+  let e := e.consumeMData
+  match e.getAppFnArgs with
+  | (``ite, #[ty, c, inst, a, b]) =>
+    let (i, new) ← atomIdx' e (.usort j)
+    if new then
+      addFact (← withLocalDeclD `h c fun h => do
+        mkLambdaFVars #[h] (← mkAppOptM ``ite_eq_left #[c, inst, h, ty, a, b]))
+      addFact (← withLocalDeclD `h (mkNot c) fun h => do
+        mkLambdaFVars #[h] (← mkAppOptM ``ite_eq_right #[c, inst, h, ty, a, b]))
+    return .atom (.usort j) i
+  | _ => pure ()
+  match ← appHead? e [.usort j] with
+  | some (f, ks, _, args) => return .app f (.usort j) (← reifyArgs ks args)
+  | none => return .atom (.usort j) (← atomIdx e (.usort j))
+
 partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := do
   let mut out := Args.nil
   for i' in [:args.size] do
@@ -372,6 +440,7 @@ partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := 
       | .int => pure (.cons (.num .int) (← reifyI a) out)
       | .nat => pure (.cons (.num .int) (← reifyN a (natCast a)) out)
       | .real => pure (.cons (.num .real) (← reifyR a) out)
+      | .usort j => pure (.cons (.usort j) (← reifyU j a) out)
   return out
 
 partial def divFact (a k : Expr) : ReifyM Expr := do
@@ -393,9 +462,11 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
     if ty.isConstOf ``Bool && b.isConstOf ``Bool.true then
       if let some (f, ks, _, args) ← appHead? a [.bool] then
         return .app f .prop (← reifyArgs ks args)
+    if let some j ← userSort? ty a then return .ueq j (← reifyU j a) (← reifyU j b)
   | (``Ne, #[ty, a, b]) =>
     if isIntTy ty then return .not (.eq .int (← reifyI a) (← reifyI b))
     if isRealTy ty then return .not (.eq .real (← reifyR a) (← reifyR b))
+    if let some j ← userSort? ty a then return .not (.ueq j (← reifyU j a) (← reifyU j b))
   | (``LT.lt, #[ty, _, a, b]) =>
     if isIntTy ty then return .lt .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .lt .real (← reifyR a) (← reifyR b)
@@ -428,6 +499,7 @@ def NS.toExpr : NS → Expr
 def GS.toExpr : GS → Expr
   | .prop => mkConst ``GS.prop
   | .num n => mkApp (mkConst ``GS.num) n.toExpr
+  | .usort j => mkApp (mkConst ``GS.usort) (mkNatLit j)
 
 mutual
 def Tm.toExpr : {s : GS} → Tm s → Expr
@@ -440,6 +512,7 @@ def Tm.toExpr : {s : GS} → Tm s → Expr
   | _, .imp f g => mkApp2 (mkConst ``Tm.imp) f.toExpr g.toExpr
   | _, .iff f g => mkApp2 (mkConst ``Tm.iff) f.toExpr g.toExpr
   | _, .eq n a b => mkApp3 (mkConst ``Tm.eq) n.toExpr a.toExpr b.toExpr
+  | _, .ueq j a b => mkApp3 (mkConst ``Tm.ueq) (mkNatLit j) a.toExpr b.toExpr
   | _, .lt n a b => mkApp3 (mkConst ``Tm.lt) n.toExpr a.toExpr b.toExpr
   | _, .le n a b => mkApp3 (mkConst ``Tm.le) n.toExpr a.toExpr b.toExpr
   | _, .num n k => mkApp2 (mkConst ``Tm.num) n.toExpr (Lean.toExpr k)
@@ -479,26 +552,85 @@ def nativeDecide (c : Expr) : TacticM Expr := do
 
 /-- Function `j` as a function of its argument list: `fun l => g (l[0] …) …`,
 with each argument read back at its kind and the result wrapped at its. -/
-def funLambda (g : Expr) (ks : Array ArgKind) (r : ResKind) : Expr :=
-  let gval := mkConst ``GVal
-  let dflt := mkApp (mkConst ``GVal.int) (Lean.toExpr (0 : Int))
+def funLambda (U : Expr) (wit : Array Expr) (g : Expr) (ks : Array ArgKind) (r : ResKind) :
+    Expr :=
+  let gval := mkApp (mkConst ``GVal) U
+  let dflt := mkApp2 (mkConst ``GVal.int) U (Lean.toExpr (0 : Int))
   let nth (k : Nat) : Expr :=
     mkAppN (mkConst ``List.getD [Level.zero]) #[gval, .bvar 0, mkNatLit k, dflt]
   let arg (k : Nat) : Expr := match ks[k]! with
-    | .prop => mkApp (mkConst ``GVal.toProp) (nth k)
-    | .int => mkApp (mkConst ``GVal.toInt) (nth k)
-    | .nat => mkApp (mkConst ``Int.toNat) (mkApp (mkConst ``GVal.toInt) (nth k))
-    | .real => mkApp (mkConst ``GVal.toReal) (nth k)
+    | .prop => mkApp2 (mkConst ``GVal.toProp) U (nth k)
+    | .int => mkApp2 (mkConst ``GVal.toInt) U (nth k)
+    | .nat => mkApp (mkConst ``Int.toNat) (mkApp2 (mkConst ``GVal.toInt) U (nth k))
+    | .real => mkApp2 (mkConst ``GVal.toReal) U (nth k)
+    | .usort j => mkApp4 (mkConst ``GVal.toU) U (mkNatLit j) wit[j]! (nth k)
   let body := mkAppN g ((List.range ks.size).map arg).toArray
   let body := match r with
-    | .prop | .int | .real => body
+    | .prop | .int | .real | .usort _ => body
     | .nat => natCast body
     | .bool => mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``Bool) body (mkConst ``Bool.true)
   mkLambda `l .default (mkApp (mkConst ``List [Level.zero]) gval) body
 
+def GS.renameSorts (π : Nat → Nat) : GS → GS
+  | .usort j => .usort (π j)
+  | s => s
+
+mutual
+def Tm.renameSorts (π : Nat → Nat) : {s : GS} → Tm s → Tm (s.renameSorts π)
+  | _, .atom s i => .atom (s.renameSorts π) i
+  | _, .tt => .tt
+  | _, .ff => .ff
+  | _, .not f => .not (f.renameSorts π)
+  | _, .and f g => .and (f.renameSorts π) (g.renameSorts π)
+  | _, .or f g => .or (f.renameSorts π) (g.renameSorts π)
+  | _, .imp f g => .imp (f.renameSorts π) (g.renameSorts π)
+  | _, .iff f g => .iff (f.renameSorts π) (g.renameSorts π)
+  | _, .eq n a b => .eq n (a.renameSorts π) (b.renameSorts π)
+  | _, .ueq j a b => .ueq (π j) (a.renameSorts π) (b.renameSorts π)
+  | _, .lt n a b => .lt n (a.renameSorts π) (b.renameSorts π)
+  | _, .le n a b => .le n (a.renameSorts π) (b.renameSorts π)
+  | _, .num n k => .num n k
+  | _, .add n a b => .add n (a.renameSorts π) (b.renameSorts π)
+  | _, .sub n a b => .sub n (a.renameSorts π) (b.renameSorts π)
+  | _, .mul n a b => .mul n (a.renameSorts π) (b.renameSorts π)
+  | _, .neg n a => .neg n (a.renameSorts π)
+  | _, .toReal a => .toReal (a.renameSorts π)
+  | _, .app f s args => .app f (s.renameSorts π) (args.renameSorts π)
+
+def Args.renameSorts (π : Nat → Nat) : Args → Args
+  | .nil => .nil
+  | .cons s a rest => .cons (s.renameSorts π) (a.renameSorts π) (rest.renameSorts π)
+end
+
+def ArgKind.renameSorts (π : Nat → Nat) : ArgKind → ArgKind
+  | .usort j => .usort (π j)
+  | k => k
+
+def ResKind.renameSorts (π : Nat → Nat) : ResKind → ResKind
+  | .usort j => .usort (π j)
+  | k => k
+
+/-- Renumber the uninterpreted sorts: sort `j` becomes `π j`, for `π`
+injective with values below `size`. Unused numbers get a placeholder sort. -/
+def Goal.renameSorts (g : Goal) (π : Nat → Nat) (size : Nat) : Goal :=
+  let hyps := g.hyps.map (Tm.renameSorts π)
+  let a := g.atoms
+  let place (xs : Array Expr) (dflt : Expr) : Array Expr := Id.run do
+    let mut out := Array.replicate size dflt
+    for h : j in [:xs.size] do out := out.set! (π j) xs[j]
+    return out
+  { hyps, hypsE := hypsToExpr hyps
+    atoms := { a with
+      sorts := a.sorts.map (·.renameSorts π)
+      funArgs := a.funArgs.map (·.map (·.renameSorts π))
+      funRes := a.funRes.map (·.renameSorts π)
+      utys := place a.utys (mkConst ``PUnit [Level.one])
+      uwit := place a.uwit (mkConst ``PUnit.unit [Level.one]) } }
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
-of `∀ V, AllHold V g.hyps → False`. -/
-def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
+of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
+itself, or `g` with its uninterpreted sorts renumbered. -/
+def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
   evalTactic (← `(tactic| intros))
   unless (← getMainTarget).isConstOf ``False do
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
@@ -544,7 +676,9 @@ def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
       k := k + 1
     let hyps := hs.toList.map (·.2)
     let hypsE := hypsToExpr hyps
-    let refuter ← produce { hyps, hypsE, atoms := st }
+    let (refuter, g') ← produce { hyps, hypsE, atoms := st }
+    let hypsE := g'.hypsE
+    st := g'.atoms
     -- the assignment: atom `i` is the `i`-th term read from the goal
     let n := st.exprs.size
     let real0 ← realOfInt 0
@@ -556,10 +690,13 @@ def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
     let vp ← table .prop (mkSort Level.zero) (mkConst ``True)
     let vz ← table (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let vr ← table (.num .real) (mkConst ``Real) real0
+    -- the uninterpreted sorts' types, and their table
+    let L ← mkListLit (mkSort Level.one) st.utys.toList
+    let U := mkApp (mkConst ``tyAt) L
     -- function `j`, in the table of its result's sort
-    let listG := mkApp (mkConst ``List [Level.zero]) (mkConst ``GVal)
+    let listG := mkApp (mkConst ``List [Level.zero]) (mkApp (mkConst ``GVal) U)
     let nf := st.funcs.size
-    let lam (j : Nat) : Expr := funLambda st.funcs[j]! st.funArgs[j]! st.funRes[j]!
+    let lam (j : Nat) : Expr := funLambda U st.uwit st.funcs[j]! st.funArgs[j]! st.funRes[j]!
     let ftable (srt : GS) (ty dflt : Expr) : MetaM Expr := do
       let fty := Expr.forallE `l listG ty .default
       let f0 := mkLambda `l .default listG dflt
@@ -570,7 +707,19 @@ def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
     let fp ← ftable .prop (mkSort Level.zero) (mkConst ``False)
     let fz ← ftable (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let fr ← ftable (.num .real) (mkConst ``Real) real0
-    let V := mkAppN (mkConst ``Val.ofTables) #[vp, vz, vr, fp, fz, fr]
+    let mut tab := mkApp (mkConst ``UTab.nil) L
+    for j' in [:st.utys.size] do
+      let j := st.utys.size - 1 - j'
+      let T := st.utys[j]!
+      let d := st.uwit[j]!
+      let rest ← mkListLit (mkSort Level.one) (st.utys.toList.drop (j + 1))
+      let atoms ← mkListLit T ((List.range n).map fun i =>
+        if st.sorts[i]! == .usort j then st.exprs[i]! else d)
+      let fty := Expr.forallE `l listG T .default
+      let fns ← mkListLit fty ((List.range nf).map fun f =>
+        if st.funRes[f]!.gs == .usort j then lam f else mkLambda `l .default listG d)
+      tab := mkAppN (mkConst ``UTab.cons) #[L, T, rest, d, atoms, fns, tab]
+    let V := mkAppN (mkConst ``Val.ofTables) #[L, tab, vp, vz, vr, fp, fz, fr]
     -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
     let mut pty := mkConst ``True

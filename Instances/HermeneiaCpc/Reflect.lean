@@ -1,4 +1,5 @@
 import HermeneiaCpc.Fragment
+import Mathlib.Tactic.DeriveCountable
 
 /-!
 # Reflection: a solver's refutation as a decision procedure for Lean goals
@@ -43,7 +44,7 @@ namespace Hermeneia.Cpc.Reflect
 inductive NS where
   | int
   | real
-deriving DecidableEq, Repr, Inhabited
+deriving DecidableEq, Repr, Inhabited, Countable
 
 abbrev NS.carrier : NS → Type
   | .int => Int
@@ -75,44 +76,59 @@ def NS.le : (n : NS) → n.carrier → n.carrier → Prop
   | .int, x, y => x ≤ y
   | .real, x, y => x ≤ y
 
-/-- The sorts of a goal's terms: propositions, and the numeric sorts. -/
+/-- The sorts of a goal's terms: propositions, the numeric sorts, and
+uninterpreted sorts, each a Lean type of the goal (`usort j` is the SMT sort
+`USort j`). -/
 inductive GS where
   | prop
   | num (n : NS)
-deriving DecidableEq, Repr, Inhabited
+  | usort (j : Nat)
+deriving DecidableEq, Repr, Inhabited, Countable
 
-abbrev GS.carrier : GS → Type
+/-- A sort's carrier, given the types `U` of the uninterpreted sorts. -/
+abbrev GS.carrier (U : Nat → Type) : GS → Type
   | .prop => Prop
   | .num n => n.carrier
+  | .usort j => U j
 
 def GS.srt : GS → Srt
   | .prop => .bool
   | .num n => n.srt
+  | .usort j => .usort j
 
 /-- A function argument on the goal side. -/
-inductive GVal where
+inductive GVal (U : Nat → Type) where
   | prop (p : Prop)
   | int (z : Int)
   | real (r : ℝ)
+  | u (j : Nat) (x : U j)
 
-instance : Inhabited GVal := ⟨.int 0⟩
+instance {U : Nat → Type} : Inhabited (GVal U) := ⟨.int 0⟩
 
-def GVal.toProp : GVal → Prop
+variable {U : Nat → Type}
+
+def GVal.toProp : GVal U → Prop
   | .prop p => p
   | _ => False
 
-def GVal.toInt : GVal → Int
+def GVal.toInt : GVal U → Int
   | .int z => z
   | _ => 0
 
-def GVal.toReal : GVal → ℝ
+def GVal.toReal : GVal U → ℝ
   | .real r => r
   | _ => 0
 
-def GVal.of : (s : GS) → s.carrier → GVal
+/-- A value of uninterpreted sort `j`, or the default `d`. -/
+def GVal.toU (j : Nat) (d : U j) : GVal U → U j
+  | .u k x => if h : k = j then h ▸ x else d
+  | _ => d
+
+def GVal.of : (s : GS) → s.carrier U → GVal U
   | .prop, p => .prop p
   | .num .int, z => .int z
   | .num .real, r => .real r
+  | .usort j, x => .u j x
 
 mutual
 /-- A goal's terms, indexed by their sort. An atom is any term the reader does
@@ -127,6 +143,8 @@ inductive Tm : GS → Type where
   | imp (f g : Tm .prop) : Tm .prop
   | iff (f g : Tm .prop) : Tm .prop
   | eq (n : NS) (a b : Tm (.num n)) : Tm .prop
+  /-- Equality at an uninterpreted sort. -/
+  | ueq (j : Nat) (a b : Tm (.usort j)) : Tm .prop
   | lt (n : NS) (a b : Tm (.num n)) : Tm .prop
   | le (n : NS) (a b : Tm (.num n)) : Tm .prop
   | num (n : NS) (k : Int) : Tm (.num n)
@@ -145,29 +163,70 @@ inductive Args where
   | cons (s : GS) (a : Tm s) (rest : Args)
 end
 
+-- Goal terms are countably many: so are the values a goal's terms denote at
+-- an uninterpreted sort, which is how they are told apart by reals.
+deriving instance Countable for Tm
+
 /-- Formulas: the hypotheses of a goal. -/
 abbrev BForm := Tm .prop
 
-/-- An assignment of a goal's atoms and function symbols, at every sort. -/
+/-- An assignment of a goal's atoms and function symbols, at every sort: `U j`
+is the Lean type of uninterpreted sort `j`, and `ud j` one of its values. -/
 structure Val where
-  atom : (s : GS) → Nat → s.carrier
-  fn : Nat → (s : GS) → List GVal → s.carrier
+  U : Nat → Type
+  ud : (j : Nat) → U j
+  atom : (s : GS) → Nat → s.carrier U
+  fn : Nat → (s : GS) → List (GVal U) → s.carrier U
+
+/-- The type at place `j` of a list of types. -/
+def tyAt : List Type → Nat → Type
+  | [], _ => PUnit
+  | T :: _, 0 => T
+  | _ :: l, n + 1 => tyAt l n
+
+/-- For each uninterpreted sort of `l`: a default value, its atoms and its
+function symbols (by global index; other indices hold the default). -/
+inductive UTab (L : List Type) : List Type → Type 1 where
+  | nil : UTab L []
+  | cons {T : Type} {l : List Type} (d : T) (atoms : List T)
+      (fns : List (List (GVal (tyAt L)) → T)) (rest : UTab L l) : UTab L (T :: l)
+
+def UTab.dflt {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → tyAt l j
+  | _, .nil, _ => PUnit.unit
+  | _, .cons d _ _ _, 0 => d
+  | _, .cons _ _ _ r, n + 1 => r.dflt n
+
+def UTab.atom {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → Nat → tyAt l j
+  | _, .nil, _, _ => PUnit.unit
+  | _, .cons d as _ _, 0, i => as.getD i d
+  | _, .cons _ _ _ r, n + 1, i => r.atom n i
+
+def UTab.fn {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → Nat →
+    List (GVal (tyAt L)) → tyAt l j
+  | _, .nil, _, _, _ => PUnit.unit
+  | _, .cons d _ fs _, 0, f, args => (fs.getD f fun _ => d) args
+  | _, .cons _ _ _ r, n + 1, f, args => r.fn n f args
 
 /-- A `Val` from one table per sort: what the reader builds. -/
-def Val.ofTables (vp : Nat → Prop) (vz : Nat → Int) (vr : Nat → ℝ)
-    (fp : Nat → List GVal → Prop) (fz : Nat → List GVal → Int) (fr : Nat → List GVal → ℝ) :
+def Val.ofTables (L : List Type) (tab : UTab L L) (vp : Nat → Prop) (vz : Nat → Int)
+    (vr : Nat → ℝ) (fp : Nat → List (GVal (tyAt L)) → Prop)
+    (fz : Nat → List (GVal (tyAt L)) → Int) (fr : Nat → List (GVal (tyAt L)) → ℝ) :
     Val where
+  U := tyAt L
+  ud := tab.dflt
   atom
     | .prop, i => vp i
     | .num .int, i => vz i
     | .num .real, i => vr i
+    | .usort j, i => tab.atom j i
   fn f
     | .prop, l => fp f l
     | .num .int, l => fz f l
     | .num .real, l => fr f l
+    | .usort j, l => tab.fn j f l
 
 mutual
-def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
+def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier V.U
   | _, .atom s i => V.atom s i
   | _, .tt => True
   | _, .ff => False
@@ -177,6 +236,7 @@ def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
   | _, .imp f g => f.denote V → g.denote V
   | _, .iff f g => (f.denote V ↔ g.denote V)
   | _, .eq _ a b => a.denote V = b.denote V
+  | _, .ueq _ a b => a.denote V = b.denote V
   | _, .lt n a b => NS.lt n (a.denote V) (b.denote V)
   | _, .le n a b => NS.le n (a.denote V) (b.denote V)
   | _, .num n k => NS.ofInt n k
@@ -187,7 +247,7 @@ def Tm.denote (V : Val) : {s : GS} → Tm s → s.carrier
   | _, .toReal a => ((a.denote V : Int) : ℝ)
   | _, .app f s args => V.fn f s (args.denote V)
 
-def Args.denote (V : Val) : Args → List GVal
+def Args.denote (V : Val) : Args → List (GVal V.U)
   | .nil => []
   | .cons s a rest => GVal.of s (a.denote V) :: rest.denote V
 end
@@ -262,6 +322,8 @@ noncomputable def RT.eval : RT → Option FVal
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
     | some (.sc (.real a)), some (.sc (.real b)) =>
       some (.sc (.bool (native_veq (.Real a) (.Real b))))
+    | some (.sc (.usort i a)), some (.sc (.usort j b)) =>
+      some (.sc (.bool (native_veq (.UValue i a) (.UValue j b))))
     | _, _ => none
   | .ite c x y => match c.eval with
     | some (.sc (.bool true)) => match x.eval with
@@ -437,6 +499,7 @@ def Tm.toRT : {s : GS} → Tm s → RT
   | _, .imp f g => .imp f.toRT g.toRT
   | _, .iff f g => .eq f.toRT g.toRT
   | _, .eq _ a b => .eq a.toRT b.toRT
+  | _, .ueq _ a b => .eq a.toRT b.toRT
   | _, .lt _ a b => .lt a.toRT b.toRT
   | _, .le _ a b => .leq a.toRT b.toRT
   | _, .num n k => n.litRT k
@@ -463,6 +526,7 @@ def Tm.funsOk : {s : GS} → Tm s → Bool
   | _, .toReal a => a.funsOk
   | _, .and f g | _, .or f g | _, .imp f g | _, .iff f g => f.funsOk && g.funsOk
   | _, .eq _ a b | _, .lt _ a b | _, .le _ a b => a.funsOk && b.funsOk
+  | _, .ueq _ a b => a.funsOk && b.funsOk
   | _, .add _ a b | _, .sub _ a b | _, .mul _ a b => a.funsOk && b.funsOk
   | _, .app f _ args => lkF (nm f) == f && !args.isNil && args.funsOk
 
@@ -473,20 +537,64 @@ end
 
 end
 
+/-! ## Uninterpreted sorts, as reals
+
+A value of uninterpreted sort `j` is, for the producers, a real (Logos's
+`UValue j r`). A Lean type may be larger than the reals, but the values the
+goal's terms denote are countably many, since the terms are: on those, `enc`
+is injective and `dec` inverts it. Nothing else is ever compared or decoded. -/
+
+/-- The values of sort `j` that some goal term denotes. -/
+def Val.dom (V : Val) (j : Nat) : Set (V.U j) := Set.range fun t : Tm (.usort j) => t.denote V
+
+theorem Tm.mem_dom (V : Val) {j : Nat} (t : Tm (.usort j)) : t.denote V ∈ V.dom j := ⟨t, rfl⟩
+
+instance (V : Val) (j : Nat) : Countable (V.dom j) := (Set.countable_range _).to_subtype
+
+noncomputable def Val.code (V : Val) (j : Nat) : V.dom j → ℕ :=
+  Classical.choose (exists_injective_nat (V.dom j))
+
+theorem Val.code_inj (V : Val) (j : Nat) : Function.Injective (V.code j) :=
+  Classical.choose_spec (exists_injective_nat (V.dom j))
+
+open Classical in
+/-- A value of sort `j` as a real: injective on the values terms denote. -/
+noncomputable def Val.enc (V : Val) (j : Nat) (x : V.U j) : ℝ :=
+  if h : x ∈ V.dom j then (V.code j ⟨x, h⟩ : ℝ) else 0
+
+theorem Val.enc_inj (V : Val) {j : Nat} {x y : V.U j} (hx : x ∈ V.dom j) (hy : y ∈ V.dom j)
+    (h : V.enc j x = V.enc j y) : x = y := by
+  simp only [Val.enc, hx, hy, dite_true, Nat.cast_inj] at h
+  exact congrArg Subtype.val (V.code_inj j h)
+
+open Classical in
+/-- A real as a value of sort `j`: the inverse of `enc` on its domain. -/
+noncomputable def Val.dec (V : Val) (j : Nat) (r : ℝ) : V.U j :=
+  if h : ∃ x ∈ V.dom j, V.enc j x = r then Classical.choose h else V.ud j
+
+theorem Val.dec_enc (V : Val) {j : Nat} {x : V.U j} (hx : x ∈ V.dom j) :
+    V.dec j (V.enc j x) = x := by
+  have h : ∃ y ∈ V.dom j, V.enc j y = V.enc j x := ⟨x, hx, rfl⟩
+  simp only [Val.dec, h, ↓reduceDIte]
+  obtain ⟨hy, he⟩ := Classical.choose_spec h
+  exact V.enc_inj hy hx he
+
 /-! ## The goal's assignment, at every sort -/
 
 /-- A goal-side function argument from a producer's. -/
-def _root_.Hermeneia.Cpc.Scalar.toG : Scalar → GVal
+noncomputable def Val.toG (V : Val) : Scalar → GVal V.U
   | .bool b => .prop (b = true)
   | .int z => .int z
   | .real r => .real r
+  | .usort j r => .u j (V.dec j r)
 
 open Classical in
 /-- A goal value, as the producers' scalar. -/
-noncomputable def GS.enc : (s : GS) → s.carrier → Scalar
+noncomputable def GS.enc (V : Val) : (s : GS) → s.carrier V.U → Scalar
   | .prop, p => .bool (decide p)
   | .num .int, z => .int z
   | .num .real, r => .real r
+  | .usort j, x => .usort j (V.enc j x)
 
 open Classical in
 /-- The goal's atoms, at each producer sort. -/
@@ -494,52 +602,60 @@ noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
   | .bool, i => decide (V.atom .prop i)
   | .int, i => V.atom (.num .int) i
   | .real, i => V.atom (.num .real) i
+  | .usort j, i => V.enc j (V.atom (.usort j) i)
 
 open Classical in
 /-- The goal's function symbols, at each producer sort, under the producers'
 names read back by `lkF`. -/
 noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
     native_String → List Scalar → (s : Srt) → s.carrier
-  | s, l, .bool => decide (V.fn (lkF s) .prop (l.map Scalar.toG))
-  | s, l, .int => V.fn (lkF s) (.num .int) (l.map Scalar.toG)
-  | s, l, .real => V.fn (lkF s) (.num .real) (l.map Scalar.toG)
+  | s, l, .bool => decide (V.fn (lkF s) .prop (l.map V.toG))
+  | s, l, .int => V.fn (lkF s) (.num .int) (l.map V.toG)
+  | s, l, .real => V.fn (lkF s) (.num .real) (l.map V.toG)
+  | s, l, .usort j => V.enc j (V.fn (lkF s) (.usort j) (l.map V.toG))
 
 /-- The arguments, as the producers' scalars. -/
 noncomputable def Args.encs (V : Val) : Args → List Scalar
   | .nil => []
-  | .cons s a rest => GS.enc s (a.denote V) :: rest.encs V
+  | .cons s a rest => GS.enc V s (a.denote V) :: rest.encs V
 
-theorem GS.enc_toG (s : GS) (x : s.carrier) : (GS.enc s x).toG = GVal.of s x := by
-  cases s with
-  | prop => simp [GS.enc, Scalar.toG, GVal.of]
-  | num n => cases n <;> rfl
+theorem Tm.enc_toG (V : Val) : ∀ {s : GS} (t : Tm s),
+    V.toG (GS.enc V s (t.denote V)) = GVal.of s (t.denote V)
+  | .prop, _ => by simp [GS.enc, Val.toG, GVal.of]
+  | .num .int, _ => rfl
+  | .num .real, _ => rfl
+  | .usort _, t => by simp only [GS.enc, Val.toG, GVal.of, V.dec_enc (Tm.mem_dom V t)]
 
-theorem Args.encs_toG (V : Val) : (args : Args) → (args.encs V).map Scalar.toG = args.denote V
+theorem Args.encs_toG (V : Val) : (args : Args) → (args.encs V).map V.toG = args.denote V
   | .nil => rfl
-  | .cons s a rest => by simp [Args.encs, Args.denote, GS.enc_toG, Args.encs_toG V rest]
+  | .cons s a rest => by simp [Args.encs, Args.denote, Tm.enc_toG, Args.encs_toG V rest]
 
-theorem GS.enc_srt (s : GS) (x : s.carrier) : (GS.enc s x).srt = s.srt := by
+theorem GS.enc_srt (V : Val) (s : GS) (x : s.carrier V.U) : (GS.enc V s x).srt = s.srt := by
   cases s with
   | prop => rfl
   | num n => cases n <;> rfl
+  | usort => rfl
 
 theorem GS.ofTy_srt (s : GS) : Srt.ofTy s.srt.ty = some s.srt := by
   cases s with
   | prop => rfl
   | num n => cases n <;> rfl
+  | usort => rfl
 
 theorem GS.mk_funs (V : Val) (lkF : native_String → Nat) (s : GS) (name : native_String)
     (l : List Scalar) :
-    Scalar.mk s.srt (V.funs lkF name l s.srt) = GS.enc s (V.fn (lkF name) s (l.map Scalar.toG)) := by
+    Scalar.mk s.srt (V.funs lkF name l s.srt) = GS.enc V s (V.fn (lkF name) s (l.map V.toG)) := by
   cases s with
   | prop => rfl
   | num n => cases n <;> rfl
+  | usort => rfl
 
 theorem GS.mk_atoms (V : Val) (s : GS) (i : Nat) :
-    Scalar.mk s.srt (V.atoms s.srt i) = GS.enc s (V.atom s i) := by
+    Scalar.mk s.srt (V.atoms s.srt i) = GS.enc V s (V.atom s i) := by
   cases s with
   | prop => rfl
   | num n => cases n <;> rfl
+  | usort => rfl
 
 /-- Two decisions of equivalent propositions agree, whatever their instances. -/
 theorem dec_congr {p q : Prop} {i : Decidable p} {j : Decidable q} (h : p ↔ q) :
@@ -573,7 +689,7 @@ theorem Args.ty_fun (args : Args) (B : SmtType) (h : args.isNil = false) :
 set_option linter.unusedSimpArgs false in
 mutual
 theorem Tm.toRT_eval : ∀ {s : GS} (t : Tm s), t.funsOk nm lkF = true →
-    (t.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (GS.enc s (t.denote V)))
+    (t.toRT nm).eval V.atoms (V.funs lkF) = some (.sc (GS.enc V s (t.denote V)))
   | _, .atom s i, _ => by simp [Tm.toRT, RT.eval, Tm.denote, GS.mk_atoms]
   | _, .tt, _ => by simp only [Tm.toRT, RT.eval, GS.enc]; dec_finish
   | _, .ff, _ => by simp only [Tm.toRT, RT.eval, GS.enc]; dec_finish
@@ -601,6 +717,20 @@ theorem Tm.toRT_eval : ∀ {s : GS} (t : Tm s), t.funsOk nm lkF = true →
     have ha := Tm.toRT_eval a h.1
     have hb := Tm.toRT_eval b h.2
     cases n <;> simp only [Tm.toRT, RT.eval, GS.enc, ha, hb] <;> dec_finish
+  | _, .ueq j a b, h => by
+    simp only [Tm.funsOk, Bool.and_eq_true] at h
+    have ha := Tm.toRT_eval a h.1
+    have hb := Tm.toRT_eval b h.2
+    simp only [Tm.toRT, RT.eval, GS.enc, ha, hb, Option.some.injEq, FVal.sc.injEq,
+      Scalar.bool.injEq, native_veq, Tm.denote]
+    rw [Bool.eq_iff_iff]
+    simp only [decide_eq_true_eq, SmtValue.UValue.injEq, true_and]
+    classical
+    constructor
+    · intro e; exact decide_eq_true (V.enc_inj (Tm.mem_dom V a) (Tm.mem_dom V b) e)
+    · intro e
+      have e' : a.denote V = b.denote V := of_decide_eq_true e
+      rw [e']
   | _, .lt n a b, h => by
     simp only [Tm.funsOk, Bool.and_eq_true] at h
     have ha := Tm.toRT_eval a h.1
@@ -664,8 +794,8 @@ theorem Args.toRT_eval : ∀ (args : Args) (g : RT) (name : native_String) (pre 
     have hg' : g.eval V.atoms (V.funs lkF) = some (.fn name pre s.srt.ty (rest.ty B)) := by
       rw [hg]; simp [Args.ty, valOf, Srt.ofTy]
     have hstep : (RT.apply g (a.toRT nm)).eval V.atoms (V.funs lkF) =
-        valOf (V.funs lkF name (pre ++ [GS.enc s (a.denote V)])) name
-          (pre ++ [GS.enc s (a.denote V)]) (rest.ty B) := by
+        valOf (V.funs lkF name (pre ++ [GS.enc V s (a.denote V)])) name
+          (pre ++ [GS.enc V s (a.denote V)]) (rest.ty B) := by
       simp [RT.eval, hg', ha, argOf, GS.enc_srt, GS.ofTy_srt]
     have := Args.toRT_eval rest _ name _ B h.2 hstep
     simpa [Args.toRT, Args.encs, List.append_assoc] using this

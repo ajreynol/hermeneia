@@ -21,6 +21,7 @@ def tyOf : GS → TypeNode
   | .prop => .boolean
   | .num .int => .integer
   | .num .real => .real
+  | .usort j => .sort j
 
 /-- The Telos type of a function with these arguments and range `r`. -/
 def fnType : Args → TypeNode → TypeNode
@@ -32,6 +33,7 @@ def nodeT : {s : GS} → Tm s → Node
   | _, .atom .prop i => Node.mkVar s!"p{i}" .boolean
   | _, .atom (.num .int) i => Node.mkVar s!"x{i}" .integer
   | _, .atom (.num .real) i => Node.mkVar s!"r{i}" .real
+  | _, .atom (.usort j) i => Node.mkVar s!"u{i}" (.sort j)
   | _, .tt => Node.mkTrue
   | _, .ff => Node.mkFalse
   | _, .not f => Node.mkNode .NOT #[nodeT f]
@@ -40,6 +42,7 @@ def nodeT : {s : GS} → Tm s → Node
   | _, .imp f g => Node.mkNode .IMPLIES #[nodeT f, nodeT g]
   | _, .iff f g => Node.mkNode .EQUAL #[nodeT f, nodeT g]
   | _, .eq _ a b => Node.mkNode .EQUAL #[nodeT a, nodeT b]
+  | _, .ueq _ a b => Node.mkNode .EQUAL #[nodeT a, nodeT b]
   | _, .lt _ a b => Node.mkNode .LT #[nodeT a, nodeT b]
   | _, .le _ a b => Node.mkNode .LEQ #[nodeT a, nodeT b]
   | _, .num .int k => .const (.integer k)
@@ -99,7 +102,7 @@ elab "telos" : tactic => reflectWith fun g => do
   let c := mkApp (mkConst ``checkT) g.hypsE
   let ok ← try nativeDecide c catch e =>
     throwError "telos: Telos did not refute the hypotheses (or they are outside its fragment)\n{e.toMessageData}"
-  return mkApp2 (mkConst ``refuteT) g.hypsE ok
+  return (mkApp2 (mkConst ``refuteT) g.hypsE ok, g)
 
 end Hermeneia.Telos.Prover
 

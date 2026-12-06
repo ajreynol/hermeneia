@@ -35,7 +35,7 @@ native functions. Here `fid` encodes the symbol's name and the arguments it has
 received so far (`funCode`), so a curried application of any arity is one
 table.
 
-The fragment today is `Bool`, `Int` and `Real`: `true`/`false`, integer and
+The fragment today is `Bool`, `Int`, `Real` and uninterpreted sorts: `true`/`false`, integer and
 rational literals, constants and function symbols of those sorts, `not`, `and`,
 `or`, `=>`, `xor`, `=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`,
 `>=` (integer and real), and `to_real`. Excluded, with the reason recorded in
@@ -58,6 +58,9 @@ inductive Srt where
   | bool
   | int
   | real
+  /-- Uninterpreted sort `i` (Logos's `USort i`). Its values are identifiers,
+  and the model's domain for it is every real, so the carrier is `ℝ`. -/
+  | usort (i : Nat)
 deriving DecidableEq, Repr, Inhabited
 
 /-- A sort's SMT type. -/
@@ -65,12 +68,14 @@ def Srt.ty : Srt → SmtType
   | .bool => .Bool
   | .int => .Int
   | .real => .Real
+  | .usort i => .USort i
 
 /-- The fragment sort of an SMT type, if it has one. -/
 def Srt.ofTy : SmtType → Option Srt
   | .Bool => some .bool
   | .Int => some .int
   | .Real => some .real
+  | .USort i => some (.usort i)
   | _ => none
 
 theorem Srt.ty_of_ofTy {T : SmtType} {s : Srt} (h : Srt.ofTy T = some s) : s.ty = T := by
@@ -81,55 +86,68 @@ abbrev Srt.carrier : Srt → Type
   | .bool => Bool
   | .int => Int
   | .real => ℝ
+  | .usort _ => ℝ
 
 /-- A carrier's default value. -/
 def Srt.dflt : (s : Srt) → s.carrier
   | .bool => false
   | .int => 0
   | .real => 0
+  | .usort _ => 0
 
 /-- A native value of some fragment sort. -/
 inductive Scalar where
   | bool (b : Bool)
   | int (z : Int)
   | real (r : ℝ)
+  | usort (i : Nat) (r : ℝ)
 deriving Inhabited
 
 def Scalar.mk : (s : Srt) → s.carrier → Scalar
   | .bool, b => .bool b
   | .int, z => .int z
   | .real, r => .real r
+  | .usort i, r => .usort i r
 
 def Scalar.srt : Scalar → Srt
   | .bool _ => .bool
   | .int _ => .int
   | .real _ => .real
+  | .usort i _ => .usort i
 
 def Scalar.toSmt : Scalar → SmtValue
   | .bool b => .Boolean b
   | .int z => .Numeral z
   | .real r => .Real r
+  | .usort i r => .UValue i r
 
 /-- A function argument, as the model's function table receives it. -/
 def Scalar.ofSmt : SmtValue → Scalar
   | .Boolean b => .bool b
   | .Numeral z => .int z
   | .Real r => .real r
+  | .UValue i r => .usort i r
   | _ => .bool false
 
 @[simp] theorem Scalar.ofSmt_toSmt (v : Scalar) : Scalar.ofSmt v.toSmt = v := by
   cases v <;> rfl
 
-theorem Scalar.mk_typed (U) (s : Srt) (x : s.carrier) :
-    __smtx_typeof_value (Scalar.mk s x).toSmt = s.ty ∧
-      __smtx_value_canonical U (Scalar.mk s x).toSmt = true := by
-  cases s <;> simp [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical]
+/-- The default model's domain of every uninterpreted sort is every real. -/
+theorem default_usortDom : default_typed_model.usortDom = default_usort_dom := rfl
 
-def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ where
-  toFun | .bool b => .inl b | .int z => .inr (.inl z) | .real r => .inr (.inr r)
-  invFun | .inl b => .bool b | .inr (.inl z) => .int z | .inr (.inr r) => .real r
+theorem Scalar.mk_typed (s : Srt) (x : s.carrier) :
+    __smtx_typeof_value (Scalar.mk s x).toSmt = s.ty ∧
+      __smtx_value_canonical default_typed_model.usortDom (Scalar.mk s x).toSmt = true := by
+  cases s <;> simp [Scalar.mk, Scalar.toSmt, Srt.ty, __smtx_typeof_value, __smtx_value_canonical,
+    default_usortDom, native_usort_mem, default_usort_dom]
+
+def Scalar.equiv : Scalar ≃ Bool ⊕ Int ⊕ ℝ ⊕ (Nat × ℝ) where
+  toFun | .bool b => .inl b | .int z => .inr (.inl z) | .real r => .inr (.inr (.inl r))
+        | .usort i r => .inr (.inr (.inr (i, r)))
+  invFun | .inl b => .bool b | .inr (.inl z) => .int z | .inr (.inr (.inl r)) => .real r
+         | .inr (.inr (.inr (i, r))) => .usort i r
   left_inv v := by cases v <;> rfl
-  right_inv v := by rcases v with _ | _ | _ <;> rfl
+  right_inv v := by rcases v with _ | _ | _ | ⟨_, _⟩ <;> rfl
 
 open Cardinal in
 /-- A function symbol's name and arguments, with real arguments among them,
@@ -137,9 +155,11 @@ are no more than the reals: so table entries can be told apart by a real. -/
 theorem funKey_card : #(native_String × List Scalar) ≤ #ℝ := by
   have hs : #Scalar ≤ 𝔠 := by
     rw [Cardinal.mk_congr Scalar.equiv]
-    simp only [mk_sum, mk_fintype, Fintype.card_bool, mk_int, mk_real, lift_id]
+    simp only [mk_sum, mk_prod, mk_fintype, Fintype.card_bool, mk_int, mk_nat, mk_real, lift_id]
+    have hnr : ℵ₀ * 𝔠 ≤ 𝔠 := by rw [aleph0_mul_continuum]
     exact add_le_of_le aleph0_le_continuum ((nat_lt_continuum 2).le)
-      (add_le_of_le aleph0_le_continuum aleph0_lt_continuum.le le_rfl)
+      (add_le_of_le aleph0_le_continuum aleph0_lt_continuum.le
+        (add_le_of_le aleph0_le_continuum le_rfl hnr))
   rw [mk_real, mk_prod, lift_id, lift_id]
   calc #native_String * #(List Scalar) ≤ 𝔠 * 𝔠 := by
         apply mul_le_mul'
@@ -166,6 +186,7 @@ def Env.ofConsts (cb : native_String → Bool) (cz : native_String → Int) : En
   c | .bool, s => cb s
     | .int, s => cz s
     | .real, _ => 0
+    | .usort _, _ => 0
   f _ _ s := s.dflt
 
 /-! ## Layer 1: the model, for every assignment at once -/
@@ -200,15 +221,15 @@ noncomputable def valAt (sc : (s : Srt) → s.carrier) (code : ModelId) (T : Smt
     | .FunType A B => .Fun code A B
     | _ => fallback
 
-theorem valAt_typed (U) (sc : (s : Srt) → s.carrier) (code : ModelId) (T : SmtType)
+theorem valAt_typed (sc : (s : Srt) → s.carrier) (code : ModelId) (T : SmtType)
     (fallback : SmtValue) (h : __smtx_typeof_value fallback = T ∧
-      __smtx_value_canonical U fallback = true) :
+      __smtx_value_canonical default_typed_model.usortDom fallback = true) :
     __smtx_typeof_value (valAt sc code T fallback) = T ∧
-      __smtx_value_canonical U (valAt sc code T fallback) = true := by
+      __smtx_value_canonical default_typed_model.usortDom (valAt sc code T fallback) = true := by
   unfold valAt
   split
   · rename_i s hs
-    rw [← Srt.ty_of_ofTy hs]; exact Scalar.mk_typed U s (sc s)
+    rw [← Srt.ty_of_ofTy hs]; exact Scalar.mk_typed s (sc s)
   · split
     · simp [__smtx_typeof_value, __smtx_value_canonical]
     · exact h
@@ -240,9 +261,9 @@ theorem nativeModel_wf (ρ : Env) : model_wf (nativeModel ρ) := by
   obtain ⟨h1, h2, h3, h4⟩ := default_typed_model_total_typed
   refine ⟨?_, ?_, ?_, h4⟩
   · intro isVar s T hT
-    exact (valAt_typed default_typed_model.usortDom _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).1
+    exact (valAt_typed _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).1
   · intro isVar s T hT
-    exact (valAt_typed default_typed_model.usortDom _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).2
+    exact (valAt_typed _ _ _ _ ⟨h1 isVar s T hT, h2 isVar s T hT⟩).2
   · intro fid A B i hwf hi
     have hd := h3 fid A B i hwf hi
     by_cases h0 : fid = native_default_fun_id
@@ -254,7 +275,7 @@ theorem nativeModel_wf (ρ : Env) : model_wf (nativeModel ρ) := by
       simp only [native_eval_fun_apply, h0, ite_false, model_fun_lookup, nativeModel]
       unfold funApply
       split
-      · exact valAt_typed _ _ _ _ _ hd'
+      · exact valAt_typed _ _ _ _ hd'
       · exact hd'
 
 /-! ## Layer 3: the evaluator -/
@@ -325,6 +346,8 @@ noncomputable def nEval (ρ : Env) : SmtTerm → Option FVal
     | some (.sc (.int a)), some (.sc (.int b)) => some (.sc (.bool (decide (a = b))))
     | some (.sc (.real a)), some (.sc (.real b)) =>
       some (.sc (.bool (native_veq (.Real a) (.Real b))))
+    | some (.sc (.usort i a)), some (.sc (.usort j b)) =>
+      some (.sc (.bool (native_veq (.UValue i a) (.UValue j b))))
     | _, _ => none
   | .ite c x y => match nEval ρ c with
     | some (.sc (.bool true)) => match nEval ρ x with
