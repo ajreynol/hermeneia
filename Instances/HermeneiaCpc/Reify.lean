@@ -111,6 +111,8 @@ def isUserTy (t : Expr) : MetaM Bool := do
   let t ← whnfR t
   if t.hasLooseBVars || t.hasMVar || t.isForall || t.isProp then return false
   if t.isConstOf ``Int || t.isConstOf ``Nat || t.isConstOf ``Real then return false
+  -- an instance argument is not a term of the goal
+  if (← isClass? t).isSome then return false
   match ← whnfR (← inferType t) with
   | .sort (.succ .zero) => return true
   | _ => return false
