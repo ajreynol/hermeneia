@@ -167,6 +167,7 @@ def natCast (e : Expr) : Expr :=
 def isNatTy (ty : Expr) : Bool := ty.isConstOf ``Nat
 
 def natLit? (e : Expr) : Option Nat :=
+  let e := e.consumeMData
   match e.getAppFnArgs with
   | (``OfNat.ofNat, #[ty, n, _]) => if isNatTy ty then n.rawNatLit? <|> n.nat? else none
   | _ => e.rawNatLit?
@@ -175,6 +176,7 @@ def isIntTy (ty : Expr) : Bool := ty.isConstOf ``Int
 
 /-- A literal `n : Int` (`OfNat.ofNat Int n _`, or `Int.ofNat n`). -/
 def intLit? (e : Expr) : Option Int :=
+  let e := e.consumeMData
   match e.getAppFnArgs with
   | (``OfNat.ofNat, #[ty, n, _]) => if isIntTy ty then (n.rawNatLit? <|> n.nat?).map Int.ofNat else none
   | (``Int.ofNat, #[n]) => (n.rawNatLit? <|> n.nat?).map Int.ofNat
@@ -193,9 +195,23 @@ def proveNormNum (ty : Expr) : MetaM Expr := do
   unless gs.isEmpty do throwError "norm_num did not prove {ty}"
   instantiateMVars mv
 
-/-- The value of a real numeral: `OfNat.ofNat ℝ n _`, or a decimal. -/
-def realLit? (e : Expr) : Option Rat :=
+/-- The value of a closed real numeral expression: numerals and decimals under
+`-`, `+`, `*` and `/` by a nonzero value. -/
+partial def realLit? (e : Expr) : Option Rat :=
+  let e := e.consumeMData
   match e.getAppFnArgs with
+  | (``Neg.neg, #[ty, _, a]) => if isRealTy ty then (realLit? a).map (- ·) else none
+  | (``HAdd.hAdd, #[ty, _, _, _, a, b]) =>
+    if isRealTy ty then do return (← realLit? a) + (← realLit? b) else none
+  | (``HSub.hSub, #[ty, _, _, _, a, b]) =>
+    if isRealTy ty then do return (← realLit? a) - (← realLit? b) else none
+  | (``HMul.hMul, #[ty, _, _, _, a, b]) =>
+    if isRealTy ty then do return (← realLit? a) * (← realLit? b) else none
+  | (``HDiv.hDiv, #[ty, _, _, _, a, b]) =>
+    if isRealTy ty then do
+      let d ← realLit? b
+      if d == 0 then none else return (← realLit? a) / d
+    else none
   | (``OfNat.ofNat, #[ty, n, _]) =>
     if isRealTy ty then (n.rawNatLit? <|> n.nat?).map (fun k => (k : Rat)) else none
   | (``OfScientific.ofScientific, #[ty, _, m, b, x]) =>
@@ -217,6 +233,7 @@ mutual
 so no proof step is needed; a `Nat`-valued function symbol is cast; anything
 else is an integer atom with `0 ≤ ↑e`. -/
 partial def reifyN (e castE : Expr) : ReifyM ITm := do
+  let e := e.consumeMData
   match e.getAppFnArgs with
   | (``HAdd.hAdd, #[ty, _, _, _, a, b]) =>
     if isNatTy ty then return .add .int (← reifyN a (natCast a)) (← reifyN b (natCast b))
@@ -252,6 +269,7 @@ partial def reifyN (e castE : Expr) : ReifyM ITm := do
       return .atom (.num .int) i
 
 partial def reifyI (e : Expr) : ReifyM ITm := do
+  let e := e.consumeMData
   match e.getAppFnArgs with
   | (``Nat.cast, #[ty, _, n]) => if isIntTy ty then return ← reifyN n e
   | (``Int.ofNat, #[n]) => if (intLit? e).isNone then return ← reifyN n e
@@ -293,6 +311,7 @@ partial def reifyI (e : Expr) : ReifyM ITm := do
 
 /-- A real term. -/
 partial def reifyR (e : Expr) : ReifyM RTm := do
+  let e := e.consumeMData
   if let some q := realLit? e then
     let (i, new) ← atomIdx' e (.num .real)
     if new then
@@ -360,6 +379,7 @@ partial def divFact (a k : Expr) : ReifyM Expr := do
   return mkApp3 (mkConst ``divmod_facts) a k pos
 
 partial def reifyB (e : Expr) : ReifyM BForm := do
+  let e := e.consumeMData
   match e.getAppFnArgs with
   | (``And, #[a, b]) => return .and (← reifyB a) (← reifyB b)
   | (``Or, #[a, b]) => return .or (← reifyB a) (← reifyB b)
@@ -488,9 +508,19 @@ def reflectWith (produce : Goal → TacticM Expr) : TacticM Unit := do
   try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
       abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
-      Int.max_def, Int.min_def, max_def, min_def, gt_iff_lt, ge_iff_le, ne_eq,
+      Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
       ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
   catch _ => pure ()
+  -- `ℚ` facts to `ℝ` facts, casts pushed to the atoms: the reader reads `ℝ`
+  if !(← getGoals).isEmpty then
+    try evalTactic (← `(tactic| (
+        simp only [← Rat.cast_lt (K := ℝ), ← Rat.cast_le (K := ℝ),
+          ← Rat.cast_inj (α := ℝ)] at *
+        -- not `push_cast`: it turns `↑x = 2` back into `x = 2` over `ℚ`
+        try simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_neg,
+          Rat.cast_ofNat, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast, Rat.cast_natCast,
+          Rat.cast_ofScientific, apply_ite (Rat.cast (K := ℝ))] at *)))
+    catch _ => pure ()
   if (← getGoals).isEmpty then return
   let g ← getMainGoal
   g.withContext do

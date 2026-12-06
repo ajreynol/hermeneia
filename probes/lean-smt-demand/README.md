@@ -67,6 +67,14 @@ declaration they are in:
 | lean-smt features: `@[smt_normalize]` definitions, `+mono` set lemmas | ~13 | out of scope |
 | uninterpreted sorts alone | 2 | a sort kind; with quantifiers, most of `Auto.lean` and `Examples/Demo.lean` |
 
-The syntactic count of section 1 overstates coverage in one place: lean-smt
-translates `ℚ` to `Real`, so the `Rat/` queries look covered, but the
-Hermeneia reader reads `ℝ` only.
+**After C10** (`ℚ`, closed numeral divisors, `p = q` on `Prop`; same sites,
+[`sites-2026-12-05-c10.json`](sites-2026-12-05-c10.json)): `telos` and
+`kairos` each prove **149** (from 116), lean-smt 217. No site was lost, and
+the two tactics still agree on every site. Gained: `Rat/` 0 → 23 of 27,
+`linarith.lean` 39 → 44 of 46, `Prop/` 18 → 22 of 25, `Int/` 28 → 29 of 40.
+What remains there: `∃` goals, functions over `ℚ` (a cast `↑(f x)` is an
+atom, so congruence is lost), `%` by a variable.
+
+The syntactic count of section 1 overstated coverage in one place before
+C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered
+while the reader read `ℝ` only.

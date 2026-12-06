@@ -282,6 +282,25 @@ such as `x / (2/3)`), lean-smt-specific features ~13, uninterpreted sorts 2
 uninterpreted sorts; then quantifiers, which most of the remaining sites need;
 bit-vectors last, since `bv_decide` already serves them in Lean.
 
+**C10. `ℚ` and the reader gaps. Done 2026-12-05**, in the reader only
+([`Reify.lean`](../Instances/HermeneiaCpc/Reify.lean)); no change to the
+fragment or the check.
+- **`ℚ` as `ℝ`.** `ℚ` comparisons are rewritten into `ℝ` comparisons
+  (`Rat.cast_lt`, `Rat.cast_le`, `Rat.cast_inj`, reversed), and the casts
+  moved onto the atoms by an explicit list of `Rat.cast_*` lemmas. Not
+  `push_cast`: it turns `↑x = 2` back into `x = 2` over `ℚ`. So `ℚ` needs no
+  sort of its own; a `ℚ` variable is the atom `↑x : ℝ`.
+- **Closed numerals** such as `-1`, `2 / 3`, `-4 / 5` are numerals, so
+  `x / (2 / 3)` is division by a constant.
+- **`p = q` on `Prop`** is read as `p ↔ q` (`eq_iff_iff`).
+- **Metadata.** `Rat.cast_ofNat` leaves its numeral under a `noindex` marker;
+  every reading function now looks through metadata.
+- **Checked.** 13 new tests on each tactic (68 in all, both pass); the integer
+  and real suites unchanged; on lean-smt's suite 116 → 149 of 236 sites
+  ([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)).
+- **Not covered:** functions with `ℚ` arguments or results (the cast of an
+  application is an atom), `Bool` arguments (C7).
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -308,8 +327,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C9:** done (§4). Next, on C9's evidence: **C10** (`ℚ` and the
-   reader gaps), **C11** (uninterpreted sorts), then quantifiers.
+3. **C1–C4, C6–C10:** done (§4). Next, on C9's evidence: **C11**
+   (uninterpreted sorts), then quantifiers.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

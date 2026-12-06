@@ -85,3 +85,19 @@ example (x : ℝ) : |x| ≥ 0 := by kairos
 example (x y : ℝ) : max x y ≥ y := by kairos
 -- division by a variable: a function symbol, so only congruence
 example (x y z : ℝ) (h : y = z) (h2 : x / y ≠ x / z) : False := by kairos
+
+/-! ## C10: `ℚ`, closed numeral divisors, equality of propositions -/
+
+example (x y : ℚ) (h1 : x < y) (h2 : y < x) : False := by kairos
+example (x : ℚ) (h : 2 * x = 1) : x = 0.5 := by kairos
+example (x y : ℚ) (h : x + y = 2) (h2 : x - y = 1) : x = 3 / 2 := by kairos
+example (x : ℚ) (h : x < 0) : 0 < x / (-4 / 5) := by kairos
+example (x : ℝ) (h : x < 0) : 0 < x / (-1) := by kairos
+example (x : ℝ) (h : 0 < x) : 0 < x / (2 / 3) := by kairos
+example (x : ℚ) (n : Int) (h : (n : ℚ) = x) (h2 : x > 1) (h3 : n ≤ 1) : False := by kairos
+example (p q : Prop) : p = q → q = p := by kairos
+example (p q : Prop) (f : Prop → Prop) : p = q → f p = f q := by kairos
+example (p q : Prop) : (p ↔ q) → p = q := by kairos
+example (x : ℚ) (h : x = 2) (h2 : x = 1) : False := by kairos
+example (x : ℚ) (h : |x| < 1) (h2 : x = 1) : False := by kairos
+example (x y : ℚ) : max x y ≥ y := by kairos

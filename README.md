@@ -18,7 +18,7 @@ as of **2026-12-05**, and the documents with the evidence.
 > **Status in one line.** Both tactics prove every one of 64 valid test goals,
 > against 48 for lean-smt, and run 2–20× faster at scale. But each proof
 > trusts the Lean compiler through one `native_decide`, where lean-smt trusts
-> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool`/`ℝ` with
+> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool`/`ℝ`/`ℚ` with
 > uninterpreted functions. This is a research prototype, not a usable
 > component.
 
@@ -242,10 +242,9 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** on lean-smt's own test suite the tactics prove 116 of 236
+4. **Coverage:** on lean-smt's own test suite the tactics prove 149 of 236
    goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)).
-   Next, by that measurement: `ℚ` and small reader gaps (C10), uninterpreted
-   sorts (C11), then quantifiers.
+   Next, by that measurement: uninterpreted sorts (C11), then quantifiers.
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 
