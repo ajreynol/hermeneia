@@ -136,21 +136,29 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
     | [] => throw <| IO.userError s!"cvc5 printed nothing: {out.stderr}"
 
 open Lean Elab Tactic in
-/-- Close the goal by a cvc5 proof, checked by Kairos inside Lean. -/
-elab "kairos" : tactic => reflectWith fun g => do
-  let k := g.atoms.utys.size
-  let (txt, tbl, ftbl, usorts) ←
-    solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
-  -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
-  -- renumber the goal's to match (the rest after them; `0` is unused)
-  let rest := (List.range k).filter (!usorts.contains ·)
-  let order := usorts ++ rest
-  let g := if k == 0 then g else
-    g.renameSorts (fun j => (order.idxOf j) + 1) (k + 1)
-  let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
-  let ok ← try nativeDecide c catch e =>
-    throwError "kairos: the proof was not accepted\n{e.toMessageData}"
-  return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
+/-- Close the goal by a cvc5 proof, checked by Kairos inside Lean.
+`kairos [h₁, …]` adds the terms `h₁, …` as hypotheses first. -/
+syntax (name := kairosTac) "kairos" (" [" term,* "]")? : tactic
+
+open Lean Elab Tactic in
+@[tactic kairosTac] def evalKairos : Tactic := fun stx => do
+  -- `[h₁, …]`, if given: the optional node holds `[`, the terms and `]`
+  let hints : Array Lean.Term :=
+    if stx[1].getNumArgs == 0 then #[] else stx[1][1].getSepArgs.map (⟨·⟩)
+  reflectWith (hints := hints) fun g => do
+    let k := g.atoms.utys.size
+    let (txt, tbl, ftbl, usorts) ←
+      solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
+    -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
+    -- renumber the goal's to match (the rest after them; `0` is unused)
+    let rest := (List.range k).filter (!usorts.contains ·)
+    let order := usorts ++ rest
+    let g := if k == 0 then g else
+      g.renameSorts (fun j => (order.idxOf j) + 1) (k + 1)
+    let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
+    let ok ← try nativeDecide c catch e =>
+      throwError "kairos: the proof was not accepted\n{e.toMessageData}"
+    return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
 
 end Hermeneia.Kairos.Prover
 

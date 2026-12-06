@@ -3,8 +3,9 @@
 
 Each test file of lean-smt (outside `Unit/` and `Playground/`) is copied into
 an instance project with its imports replaced by the tactic's, and every `smt`
-call (`smt`, `smt_show`, with options and hints) replaced by the tactic. The
-Hermeneia tactics use every hypothesis in the context, so hints are dropped.
+call (`smt`, `smt_show`, with options and hints) replaced by the tactic. Hints
+(`smt [h, lemma]`) are passed to the Hermeneia tactics, which add them as
+hypotheses (`smt [*]` is dropped: the tactics use every hypothesis anyway).
 Then each call site is classified from Lean's errors: proved, failed in the
 tactic (it names itself in the error), or the file did not elaborate around it
 (lean-smt-specific syntax, attributes or notation).
@@ -17,7 +18,9 @@ removed afterwards.
 """
 
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -37,11 +40,16 @@ CALL = re.compile(r"\bsmt(?:_show)?\b(?:\s*\+\w+)*(?:\s*\(\s*\w+\s*:=[^()]*(?:\(
 
 def run(proj: Path, dst: Path, text: str) -> str:
     dst.write_text(text)
+    # its own process group, so that a timeout stops `lean` too, not only `lake`
+    p = subprocess.Popen(["lake", "lean", str(dst.relative_to(proj))], cwd=proj,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         start_new_session=True)
     try:
-        r = subprocess.run(["lake", "lean", str(dst.relative_to(proj))], cwd=proj,
-                           capture_output=True, text=True, timeout=900)
-        return r.stdout + r.stderr
+        out, err = p.communicate(timeout=900)
+        return out + err
     except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
         return "TIMEOUT"
     finally:
         dst.unlink()
@@ -76,7 +84,14 @@ def main() -> None:
             sites.append(line)
             if m.group(0).startswith("smt_show") or "+showQuery" in m.group(0):
                 shows.add(line)
-            return m.group(0) if route == "smt" else route
+            if route == "smt":
+                return m.group(0)
+            # the hints, kept: the Hermeneia tactics take them too
+            hints = re.search(r"\[.*\]\s*$", m.group(0), re.S)
+            if hints:
+                items = [h for h in re.split(r",\s*", hints.group(0)[1:-1].strip()) if h and h != "*"]
+                return route + (" [" + ", ".join(items) + "]" if items else "")
+            return route
         probe = CALL.sub('fail "hermeneia-probe"', text)
         text = CALL.sub(sub_call, text)
         dst = work / ("T_" + re.sub(r"[^A-Za-z0-9_]", "_", str(rel.with_suffix(""))) + ".lean")

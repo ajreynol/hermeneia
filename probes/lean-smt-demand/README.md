@@ -84,6 +84,13 @@ equality needing only congruence). The goals with user-declared sorts in
 `Auto.lean` and `Examples/Demo.lean` also quantify over them, so they wait
 for quantifiers.
 
+**After C12** (quantifiers, through the producers' own instantiation;
+[`sites-2026-12-05-c12.json`](sites-2026-12-05-c12.json)): `telos` **164**,
+`kairos` **165** (from 152), none lost. Gained: `Bool/Arity6.lean` 4,
+`Int/Dvd.lean` 3, `linarith.lean` 2, one each in `Bool/Exists'`,
+`Prop/Exists'`, `Int/ForallExists` and `Int/DvdTimeout`. The tactics disagree
+on one site, `Int/DvdTimeout`: `telos` runs out of heartbeats there.
+
 The syntactic count of section 1 overstated coverage in one place before
 C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered
 while the reader read `ℝ` only.

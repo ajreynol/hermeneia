@@ -370,7 +370,17 @@ change to the trusted side since C8.
   translates the quantified proofs unchanged.
 - **Checked.** 13 new tests on each tactic (90 in all, both pass), among
   them a negative-polarity universal over a user sort, which the check
-  rejects. MEASUREMENT
+  rejects.
+- **Measured** on lean-smt's suite (same 236 sites,
+  [`sites-2026-12-05-c12.json`](../probes/lean-smt-demand/sites-2026-12-05-c12.json)):
+  `telos` **164**, `kairos` **165** (from 152 each), lean-smt 217. No site
+  was lost. Gained: `Bool/Arity6.lean` 4, `Int/Dvd.lean` 3, `linarith.lean`
+  2, and one each in `Bool/Exists'`, `Prop/Exists'`, `Int/ForallExists` and
+  `Int/DvdTimeout` (the last for `kairos` only: under `telos` it runs out of
+  heartbeats). Not yet: `∃ x : Nat` goals (a `Nat` binder makes the formula
+  an atom), most of `Auto.lean`, `Int/Binders.lean` and `Examples/Demo.lean`.
+  A heuristic branch that instantiated universals in Lean, with lean-smt's
+  hints, proved 166 on each; it is superseded.
 
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
@@ -398,7 +408,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C11:** done (§4). Next, on C9's evidence: quantifiers.
+3. **C1–C4, C6–C12:** done (§4). Next: the remaining quantifier gaps
+   (`Nat` binders, `Auto.lean`), then bit-vectors.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

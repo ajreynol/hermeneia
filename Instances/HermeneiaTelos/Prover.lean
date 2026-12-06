@@ -106,12 +106,20 @@ theorem refuteT (hyps : List BForm) (hc : checkT hyps = true) :
   exact refute hsat lkT lkT nmT hyps hc V hh
 
 open Lean Elab Tactic in
-/-- Close the goal by Telos, run inside Lean. -/
-elab "telos" : tactic => reflectWith fun g => do
-  let c := mkApp (mkConst ``checkT) g.hypsE
-  let ok ← try nativeDecide c catch e =>
-    throwError "telos: Telos did not refute the hypotheses (or they are outside its fragment)\n{e.toMessageData}"
-  return (mkApp2 (mkConst ``refuteT) g.hypsE ok, g)
+/-- Close the goal by Telos, run inside Lean. `telos [h₁, …]` adds the
+terms `h₁, …` as hypotheses first. -/
+syntax (name := telosTac) "telos" (" [" term,* "]")? : tactic
+
+open Lean Elab Tactic in
+@[tactic telosTac] def evalTelos : Tactic := fun stx => do
+  -- `[h₁, …]`, if given: the optional node holds `[`, the terms and `]`
+  let hints : Array Lean.Term :=
+    if stx[1].getNumArgs == 0 then #[] else stx[1][1].getSepArgs.map (⟨·⟩)
+  reflectWith (hints := hints) fun g => do
+    let c := mkApp (mkConst ``checkT) g.hypsE
+    let ok ← try nativeDecide c catch e =>
+      throwError "telos: Telos did not refute the hypotheses (or they are outside its fragment)\n{e.toMessageData}"
+    return (mkApp2 (mkConst ``refuteT) g.hypsE ok, g)
 
 end Hermeneia.Telos.Prover
 

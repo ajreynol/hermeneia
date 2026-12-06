@@ -4,15 +4,16 @@ import Mathlib.Analysis.Real.Cardinality
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
-# The quantifier-free fragment, once for every refutation and every sort
+# The fragment, once for every refutation and every sort
 
 [`docs/replay.md`](../../docs/replay.md) step R4, made sort-indexed by
 [`docs/tactics-roadmap.md`](../../docs/tactics-roadmap.md) C6. Three general
 pieces carry a refutation from **any** producer into Lean by computation alone:
 
 1. `nativeModel ρ`: a globally well-formed model for *every* native assignment
-   `ρ : Env` of constants and function symbols, at every sort the fragment
-   interprets.
+   `ρ : Env` of constants, function symbols and bound variables, at every sort
+   the fragment interprets, with `ρ.dom` as the domains of the uninterpreted
+   sorts.
 2. `nEval ρ`: a native evaluator, `SmtTerm → Option FVal`, which computes a
    Lean value for a term of the fragment and `none` for anything else
    (Hermeneia's `incomplete`). `nEval_sound` proves it agrees with Logos's
@@ -38,7 +39,15 @@ table.
 The fragment today is `Bool`, `Int`, `Real` and uninterpreted sorts: `true`/`false`, integer and
 rational literals, constants and function symbols of those sorts, `not`, `and`,
 `or`, `=>`, `xor`, `=`, `ite`, `+`, binary and unary `-`, `*`, `<`, `<=`, `>`,
-`>=` (integer and real), and `to_real`. Excluded, with the reason recorded in
+`>=` (integer and real), `to_real`, and **quantifiers**: bound variables and
+`exists` (Logos writes `∀` as `¬∃¬`).
+
+**Quantifiers** range, as Logos's do, over the typed canonical values of their
+sort: every Boolean, integer and real, and at uninterpreted sort `i` the
+reals of the domain `ρ.dom i`. `Srt.value_inv` shows those are exactly the
+scalars the domains admit; `push_bind` shows binding a variable is Logos's
+`native_model_push`. `nEval` evaluates `∃` classically (it is never run), and
+only when the body is Boolean at every value. Excluded, with the reason recorded in
 [`Coverage.lean`](Coverage.lean)'s generator: `div`, `mod` and real `/`, whose
 value at a zero divisor is chosen by the model.
 

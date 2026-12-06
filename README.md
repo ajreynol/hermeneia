@@ -18,8 +18,8 @@ as of **2026-12-05**, and the documents with the evidence.
 > **Status in one line.** Both tactics prove every one of 64 valid test goals,
 > against 48 for lean-smt, and run 2–20× faster at scale. But each proof
 > trusts the Lean compiler through one `native_decide`, where lean-smt trusts
-> only the kernel. Coverage is quantifier-free `Int`/`Nat`/`Bool`/`ℝ`/`ℚ` with
-> uninterpreted functions and sorts. This is a research prototype, not a usable
+> only the kernel. Coverage is `Int`/`Nat`/`Bool`/`ℝ`/`ℚ` with uninterpreted
+> functions and sorts, and quantifiers. This is a research prototype, not a usable
 > component.
 
 ## How it works
@@ -197,10 +197,11 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
   end-to-end examples for both paths
   ([`HermeneiaTelos/`](Instances/HermeneiaTelos/),
   [`Kairos/HermeneiaKairos/`](Instances/Kairos/HermeneiaKairos/)).
-- **Not covered:** bit-vectors, strings, arrays, datatypes and quantifiers,
-  where lean-smt and cvc5 are strong; on reals, `to_int`/`is_int`/floor. The
-  fragment reaches 21 of Logos's 149 `SmtTerm` constructors, including
-  function application.
+- **Not covered:** bit-vectors, strings, arrays and datatypes, where lean-smt
+  and cvc5 are strong; on reals, `to_int`/`is_int`/floor. A universal over an
+  uninterpreted sort is accepted only at positive polarity. The fragment
+  reaches 23 of Logos's 149 `SmtTerm` constructors, including function
+  application, bound variables and `exists`.
 - **Not measured:** compiled speeds at the pinned commits, interactive use
   (error messages, what happens on `sat`), and breadth beyond four goal
   families plus 42 small goals.
@@ -242,9 +243,9 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** on lean-smt's own test suite the tactics prove 152 of 236
+4. **Coverage:** on lean-smt's own test suite the tactics prove 164–165 of 236
    goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)).
-   Next, by that measurement: quantifiers.
+   Next, by that measurement: the remaining quantifier gaps, then bit-vectors.
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 

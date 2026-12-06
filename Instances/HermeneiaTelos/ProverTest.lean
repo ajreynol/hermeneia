@@ -133,8 +133,29 @@ example {U : Type} (P : U → Prop) (h : ¬ ∀ x, P x) (h2 : ∀ x, P x) : Fals
 example (P : Int → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : q) (a : Int) : P a := by telos
 example {U : Type} (e : U) (op : U → U → U) (assoc : ∀ x y z, op (op x y) z = op x (op y z))
     (lid : ∀ x, op e x = x) (a b : U) : op (op e a) b = op a b := by telos
--- a universal over a user sort in negative position is outside the fragment
-example {U : Type} [Nonempty U] (P : U → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : ¬ q)
+-- a universal over a user sort at negative polarity is outside the fragment:
+-- with no `Nonempty U`, its Skolemized form cannot be moved out of the `∨`
+example {U : Type} (P : U → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : ¬ q)
     (h2 : ∀ x, P x) : False := by
   fail_if_success telos
   exact hq (h.1 h2)
+
+/-! ## C13: hints, `let`, `Nat` binders, `Bool` as data, Skolemization under connectives -/
+
+def c13f (x : Int) : Int := x + 1
+theorem c13f_def : ∀ x, c13f x = x + 1 := fun _ => rfl
+example : c13f 2 = 3 := by telos [c13f_def]
+example (f : Int → Int) (h : f 10 = 10) : let y := 10; f y = 10 := by telos
+example (f : Int → Int) (h : let y := 10; f y = 10) : f 10 = 10 := by telos
+example : ∃ x : Nat, x = 1 := by telos
+example (f : Nat → Int) (h : ∀ n : Nat, f n ≥ 0) : f 3 + f 4 ≥ 0 := by telos
+example (p q : Bool) (f : Bool → Bool) : p == q → f p == f q := by telos
+example (p q : Bool) : (p ↔ q) → p == q := by telos
+example (f : Int → Bool) (h : ∀ x, f x = true → x > 0) (a : Int) (ha : a ≤ 0) : f a = false := by telos
+example {U : Type} [Nonempty U] (P : U → Prop) (q : Prop) (h : (∀ x, P x) ↔ q) (hq : ¬ q)
+    (h2 : ∀ x, P x) : False := by telos
+example {U : Type} [Nonempty U] {p : U → Prop} :
+    (∀ x y z, p x ∧ p y ∧ p z) = ((∀ x, p x) ∧ (∀ y, p y) ∧ (∀ z, p z)) := by telos
+example {U : Type} [Nonempty U] (e : U) (op : U → U → U) (h : ∀ x, op x e = x) :
+    ∀ e', (∀ z, op e' z = z) → e' = e := by telos
+

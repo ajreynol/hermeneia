@@ -23,15 +23,24 @@ is an atom with the proved fact `c = ↑k`, or `c * ↑d = ↑n` for a fraction
 anything else is a function symbol, so its value at zero is never assumed.
 
 **Function symbols** are heads of any arity whose type is a non-dependent arrow
-over `Prop`, `Int` and `Nat` arguments, ending in `Prop`, `Bool`, `Int` or
-`Nat`. A `Nat` argument is passed as its integer cast and read back by
-`Int.toNat`; a `Nat` result is cast to `Int`, with `0 ≤` as a fact; a `Bool`
-result is a predicate through `= true`.
+over `Prop`, `Int` and `Nat` arguments, ending in `Prop`, `Int` or `Nat`
+(or a sort below). A `Nat` argument is passed as its integer cast and read
+back by `Int.toNat`; a `Nat` result is cast to `Int`, with `0 ≤` as a fact.
 
 **Uninterpreted sorts.** Any other type `U : Type` (not a type class) met in
 an equality or in a function symbol's signature is an uninterpreted sort:
 its terms are atoms and applications, compared by `=` only. An `if` at such a
-type is an atom with its two cases as facts.
+type is an atom with its two cases as facts. `Bool` is read this way, with
+`true ≠ false` and `t = true ∨ t = false` as facts; so is `ℚ` under a function
+symbol, with the cast `ℚ → ℝ` injective as a fact.
+
+**Quantifiers.** `∀ x : T` over `Prop`, `Int`, `ℝ`, `Nat` (as a non-negative
+integer) or a user sort is a binder. Before reading, each quantified
+hypothesis is put in negation normal form, its existentials moved outwards
+and Skolemized (`casesm`, `choose`), so only universals at positive polarity
+remain. A quantified formula the reader cannot read whole is an atom.
+
+**Also:** `let` is unfolded, and `telos [h, …]` adds `h, …` as hypotheses.
 
 Nothing here is trusted: `refute`'s conclusion is checked by the kernel
 against the hypotheses themselves (`AllHold` must unfold to them).
@@ -90,8 +99,20 @@ structure Atoms where
   uwit : Array Expr := #[]
   /-- The binders being read, outermost first: each one's local and sort. -/
   bound : Array (Expr × GS) := #[]
+  /-- Closed `Bool` terms whose `t = true ∨ t = false` has been added, and
+  whether `∀ b, b = true ∨ b = false` has (for terms under binders). -/
+  boolTerms : Array Expr := #[]
+  boolAll : Bool := false
 
 abbrev ReifyM := StateRefT Atoms MetaM
+
+/-- `true` and `false` differ: a fact of the sort `Bool`. -/
+theorem bool_true_ne_false : true ≠ false := by decide
+
+/-- The cast `ℚ → ℝ` is injective: a fact of the sort `ℚ`, whose terms the
+reader meets under that cast. -/
+theorem rat_cast_inj : ∀ a b : ℚ, (a : ℝ) = (b : ℝ) → a = b :=
+  fun _ _ h => Rat.cast_injective h
 
 /-- Whether `e` mentions a variable bound by a binder being read. -/
 def hasBound (e : Expr) : ReifyM Bool := do
@@ -169,6 +190,11 @@ def sortIdx (ty wit : Expr) : ReifyM Nat := do
   let wit ← if ← hasBound wit then closedWitness ty else pure wit
   let s ← get
   set { s with utys := s.utys.push ty, uwit := s.uwit.push wit }
+  -- `Bool` is the sort with exactly the terms `true` and `false`
+  if ty.isConstOf ``Bool then
+    modify fun s => { s with facts := s.facts.push (mkConst ``bool_true_ne_false) }
+  if ty.isConstOf ``Rat then
+    modify fun s => { s with facts := s.facts.push (mkConst ``rat_cast_inj) }
   return s.utys.size
 
 /-- A kind before its uninterpreted sort, if any, is registered. -/
@@ -189,7 +215,6 @@ def argKind? (t : Expr) : MetaM (Option RawKind) := do
 def resKind? (t : Expr) : MetaM (Option RawKind) := do
   let t ← whnfR t
   if t.isProp then return some (.res .prop)
-  if t.isConstOf ``Bool then return some (.res .bool)
   if t.isConstOf ``Int then return some (.res .int)
   if t.isConstOf ``Nat then return some (.res .nat)
   if t.isConstOf ``Real then return some (.res .real)
@@ -254,6 +279,10 @@ def addFact (pf : Expr) : ReifyM Unit := do
 theorem natSub_cases (a b : Nat) :
     ((b : Int) ≤ (a : Int) ∧ ((a - b : Nat) : Int) = (a : Int) - (b : Int)) ∨
     ((a : Int) < (b : Int) ∧ ((a - b : Nat) : Int) = 0) := by omega
+
+/-- A universal over `Nat`, as one over the non-negative integers. -/
+theorem forall_nat_int {P : Nat → Prop} : (∀ n, P n) ↔ ∀ z : Int, 0 ≤ z → P z.toNat :=
+  ⟨fun h z _ => h _, fun h n => by simpa using h n (Int.natCast_nonneg n)⟩
 
 /-- Division by a positive constant, as `omega` reads it. -/
 theorem divmod_facts (a k : Int) (hk : 0 < k) :
@@ -468,6 +497,15 @@ partial def reifyR (e : Expr) : ReifyM RTm := do
 /-- A term of uninterpreted sort `j`. -/
 partial def reifyU (j : Nat) (e : Expr) : ReifyM (Tm (.usort j)) := do
   let e := e.consumeMData
+  if (← get).utys[j]!.isConstOf ``Bool then
+    if ← hasBound e then
+      unless (← get).boolAll do
+        modify fun s => { s with boolAll := true }
+        addFact (mkConst ``Bool.eq_false_or_eq_true)
+    else unless e.isConstOf ``Bool.true || e.isConstOf ``Bool.false ||
+        (← get).boolTerms.contains e do
+      modify fun s => { s with boolTerms := s.boolTerms.push e }
+      addFact (mkApp (mkConst ``Bool.eq_false_or_eq_true) e)
   if let some i ← boundIdx? e (.usort j) then return .bvar (.usort j) i
   match e.getAppFnArgs with
   | (``ite, #[ty, c, inst, a, b]) =>
@@ -491,7 +529,12 @@ partial def reifyArgs (ks : Array ArgKind) (args : Array Expr) : ReifyM Args := 
     out ← match ks[i]! with
       | .prop => pure (.cons .prop (← reifyB a) out)
       | .int => pure (.cons (.num .int) (← reifyI a) out)
-      | .nat => pure (.cons (.num .int) (← reifyN a (natCast a)) out)
+      | .nat =>
+        -- the argument is passed as an integer and read back by `Int.toNat`:
+        -- `Int.toNat z` is `z` passed
+        match a.consumeMData.getAppFnArgs with
+        | (``Int.toNat, #[z]) => pure (.cons (.num .int) (← reifyI z) out)
+        | _ => pure (.cons (.num .int) (← reifyN a (natCast a)) out)
       | .real => pure (.cons (.num .real) (← reifyR a) out)
       | .usort j => pure (.cons (.usort j) (← reifyU j a) out)
   return out
@@ -531,6 +574,7 @@ partial def divFact (a k : Expr) : ReifyM Expr := do
 
 partial def reifyB (e : Expr) : ReifyM BForm := do
   let e := e.consumeMData
+  if let .letE _ _ v b _ := e then return ← reifyB (b.instantiate1 v)
   if let some i ← boundIdx? e .prop then return .bvar .prop i
   match e.getAppFnArgs with
   | (``And, #[a, b]) => return .and (← reifyB a) (← reifyB b)
@@ -542,9 +586,6 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
   | (``Eq, #[ty, a, b]) =>
     if isIntTy ty then return .eq .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .eq .real (← reifyR a) (← reifyR b)
-    if ty.isConstOf ``Bool && b.isConstOf ``Bool.true then
-      if let some (f, ks, _, args) ← appHead? a [.bool] then
-        return .app f .prop (← reifyArgs ks args)
     if let some j ← userSort? ty a then return .ueq j (← reifyU j a) (← reifyU j b)
   | (``Ne, #[ty, a, b]) =>
     if isIntTy ty then return .not (.eq .int (← reifyI a) (← reifyI b))
@@ -716,6 +757,34 @@ def Goal.renameSorts (g : Goal) (π : Nat → Nat) (size : Nat) : Goal :=
       utys := place a.utys (mkConst ``PUnit [Level.one])
       uwit := place a.uwit (mkConst ``PUnit.unit [Level.one]) } }
 
+/-- `∃` out of a disjunction, for prenexing: the type must be inhabited. -/
+theorem or_exists_prenex {α : Sort _} [Nonempty α] {b : Prop} {p : α → Prop} :
+    (b ∨ ∃ x, p x) ↔ ∃ x, b ∨ p x :=
+  ⟨fun h => h.elim (fun hb => let ⟨a⟩ := ‹Nonempty α›; ⟨a, .inl hb⟩)
+      (fun ⟨x, hx⟩ => ⟨x, .inr hx⟩),
+    fun ⟨x, h⟩ => h.elim .inl (fun h => .inr ⟨x, h⟩)⟩
+
+theorem exists_or_prenex {α : Sort _} [Nonempty α] {b : Prop} {p : α → Prop} :
+    ((∃ x, p x) ∨ b) ↔ ∃ x, p x ∨ b := by
+  rw [or_comm, or_exists_prenex]; simp only [or_comm]
+
+/-- The hypotheses that mention a quantifier, named (an inaccessible one is
+given a name first). -/
+def quantHyps : TacticM (Array Ident) := do
+  let mut out := #[]
+  for d in ← (← getMainGoal).withContext getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ← (← getMainGoal).withContext (isProp ty) do continue
+    let q := ty.find? fun e => e.isAppOf ``Exists || (e.isForall && !e.isArrow)
+    if q.isNone && !(ty.isForall && !ty.isArrow) then continue
+    let mut n := d.userName
+    if n.hasMacroScopes then
+      n := (← (← getMainGoal).withContext getLCtx).getUnusedName `hq
+      replaceMainGoal [← (← getMainGoal).rename d.fvarId n]
+    out := out.push (mkIdent n)
+  return out
+
 /-- A hypothesis `∀ x…, ∃ y, …` to Skolemize, by its user name. -/
 def skolemTarget? : TacticM (Option Name) := do
   let g ← getMainGoal
@@ -730,7 +799,7 @@ def skolemTarget? : TacticM (Option Name) := do
       if found && !d.userName.hasMacroScopes then return some d.userName
       if found then
         -- an inaccessible name: give it one first
-        let n ← mkFreshUserName `hq
+        let n := (← getLCtx).getUnusedName `hq
         let g' ← (← getMainGoal).rename d.fvarId n
         replaceMainGoal [g']
         return some n
@@ -739,8 +808,28 @@ def skolemTarget? : TacticM (Option Name) := do
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
 itself, or `g` with its uninterpreted sorts renumbered. -/
-def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
+def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term := #[]) :
+    TacticM Unit := do
   evalTactic (← `(tactic| intros))
+  -- the hints, as hypotheses: a lemma with implicit arguments Lean cannot
+  -- fill is taken whole (`@h`); one the reader cannot use is an atom
+  for h in hints do
+    try evalTactic (← `(tactic| have := $h))
+    catch e =>
+      if h.raw.isIdent then evalTactic (← `(tactic| have := @$(⟨h.raw⟩)))
+      else throw e
+  -- local definitions (`let`) unfolded, so their values are read
+  try evalTactic (← `(tactic| simp only [] at *)) catch _ => pure ()
+  if (← getGoals).isEmpty then return
+  let g ← getMainGoal
+  let g ← g.withContext do
+    let mut g := g
+    for d in ← getLCtx do
+      if d.isImplementationDetail || d.isLet then continue
+      if ← isProp d.type then
+        g ← g.replaceLocalDeclDefEq d.fvarId (← zetaReduce (← instantiateMVars d.type))
+    g.replaceTargetDefEq (← zetaReduce (← instantiateMVars (← g.getType)))
+  replaceMainGoal [g]
   unless (← getMainTarget).isConstOf ``False do
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
   -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `abs`/`max`/`min`
@@ -752,21 +841,37 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
       Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
       ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
   catch _ => pure ()
-  -- quantifiers: negations pushed through them, existential hypotheses taken
-  -- apart, and `∀ … ∃` Skolemized (by `Classical.choose`), so that only
-  -- universals are left, as binders
+  -- quantifiers: each quantified hypothesis in negation normal form, its
+  -- existentials moved outwards through `∧` and `∨`, existential hypotheses
+  -- taken apart and `∀ … ∃` Skolemized (by `Classical.choose`): only
+  -- universals are left, all at positive polarity, as binders
   if !(← getGoals).isEmpty then
-    try evalTactic (← `(tactic| simp only [not_exists, not_forall, exists_prop] at *))
-    catch _ => pure ()
+    let hs ← quantHyps
+    unless hs.isEmpty do
+      try evalTactic (← `(tactic| simp only [iff_iff_implies_and_implies, imp_iff_not_or,
+          not_and_or, not_or, not_imp, not_not, not_forall, not_exists, exists_prop,
+          ← exists_and_left, ← exists_and_right, or_exists_prenex, exists_or_prenex]
+          at $hs*))
+      catch _ => pure ()
   if !(← getGoals).isEmpty then
     try evalTactic (← `(tactic| casesm* ∃ _, _)) catch _ => pure ()
     for _ in [:16] do
       let some h ← skolemTarget? | break
-      let f : TSyntax `Mathlib.Tactic.Choose.chooseBinder := ⟨mkIdent (← mkFreshUserName `sk)⟩
-      let hf : TSyntax `Mathlib.Tactic.Choose.chooseBinder := ⟨mkIdent (← mkFreshUserName `hsk)⟩
+      let lctx ← (← getMainGoal).withContext getLCtx
+      let fn := lctx.getUnusedName `sk
+      let f ← `(Mathlib.Tactic.Choose.chooseBinder| $(mkIdent fn):ident)
+      let hf ← `(Mathlib.Tactic.Choose.chooseBinder| $(mkIdent (lctx.getUnusedName `hsk)):ident)
       let hId := mkIdent h
       try evalTactic (← `(tactic| choose $f $hf using $hId)) catch _ => break
       try evalTactic (← `(tactic| casesm* ∃ _, _)) catch _ => pure ()
+  -- a universal over `Nat` as one over the non-negative integers; under the
+  -- guard, `↑z.toNat` is `z`
+  if !(← getGoals).isEmpty then
+    try evalTactic (← `(tactic| (
+        simp only [forall_nat_int] at *
+        try simp (config := { contextual := true }) only [Int.toNat_of_nonneg, Nat.cast_add,
+          Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero, Nat.cast_succ] at *)))
+    catch _ => pure ()
   -- `ℚ` facts to `ℝ` facts, casts pushed to the atoms: the reader reads `ℝ`
   if !(← getGoals).isEmpty then
     try evalTactic (← `(tactic| (
