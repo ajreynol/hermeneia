@@ -3,8 +3,9 @@
 
 Each test file of lean-smt (outside `Unit/` and `Playground/`) is copied into
 an instance project with its imports replaced by the tactic's, and every `smt`
-call (`smt`, `smt_show`, with options and hints) replaced by the tactic. The
-Hermeneia tactics use every hypothesis in the context, so hints are dropped.
+call (`smt`, `smt_show`, with options and hints) replaced by the tactic. Hints
+(`smt [h, lemma]`) are passed to the Hermeneia tactics, which instantiate them
+like the context's quantified hypotheses.
 Then each call site is classified from Lean's errors: proved, failed in the
 tactic (it names itself in the error), or the file did not elaborate around it
 (lean-smt-specific syntax, attributes or notation).
@@ -76,7 +77,14 @@ def main() -> None:
             sites.append(line)
             if m.group(0).startswith("smt_show") or "+showQuery" in m.group(0):
                 shows.add(line)
-            return m.group(0) if route == "smt" else route
+            if route == "smt":
+                return m.group(0)
+            # the hints, kept: the Hermeneia tactics take them too
+            hints = re.search(r"\[.*\]\s*$", m.group(0), re.S)
+            if hints:
+                items = [h for h in re.split(r",\s*", hints.group(0)[1:-1].strip()) if h and h != "*"]
+                return route + (" [" + ", ".join(items) + "]" if items else "")
+            return route
         probe = CALL.sub('fail "hermeneia-probe"', text)
         text = CALL.sub(sub_call, text)
         dst = work / ("T_" + re.sub(r"[^A-Za-z0-9_]", "_", str(rel.with_suffix(""))) + ".lean")

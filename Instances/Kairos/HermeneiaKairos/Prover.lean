@@ -133,20 +133,26 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
 
 open Lean Elab Tactic in
 /-- Close the goal by a cvc5 proof, checked by Kairos inside Lean. -/
-elab "kairos" : tactic => reflectWith fun g => do
-  let k := g.atoms.utys.size
-  let (txt, tbl, ftbl, usorts) ←
-    solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
-  -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
-  -- renumber the goal's to match (the rest after them; `0` is unused)
-  let rest := (List.range k).filter (!usorts.contains ·)
-  let order := usorts ++ rest
-  let g := if k == 0 then g else
-    g.renameSorts (fun j => (order.idxOf j) + 1) (k + 1)
-  let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
-  let ok ← try nativeDecide c catch e =>
-    throwError "kairos: the proof was not accepted\n{e.toMessageData}"
-  return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
+syntax (name := kairosTac) "kairos" (" [" term,* "]")? : tactic
+
+open Lean Elab Tactic in
+elab_rules : tactic
+  | `(tactic| kairos $[[$hs,*]]?) => do
+    let hints := (hs.map fun l => l.getElems.map (·.raw)).getD #[]
+    reflectWith (hintStx := hints) fun g => do
+      let k := g.atoms.utys.size
+      let (txt, tbl, ftbl, usorts) ←
+        solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
+      -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
+      -- renumber the goal's to match (the rest after them; `0` is unused)
+      let rest := (List.range k).filter (!usorts.contains ·)
+      let order := usorts ++ rest
+      let g := if k == 0 then g else
+        g.renameSorts (fun j => (order.idxOf j) + 1) (k + 1)
+      let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
+      let ok ← try nativeDecide c catch e =>
+        throwError "kairos: the proof was not accepted\n{e.toMessageData}"
+      return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
 
 end Hermeneia.Kairos.Prover
 

@@ -31,6 +31,13 @@ an equality or in a function symbol's signature is an uninterpreted sort:
 its terms are atoms and applications, compared by `=` only. An `if` at such a
 type is an atom with its two cases as facts.
 
+**Quantifiers** are instantiated in Lean, never sent to a producer: `∃`
+hypotheses are opened (a Skolem function under `∀`), a negated quantifier
+becomes its dual, and each `∀` hypothesis or hint lemma (`telos [h, lemma]`)
+is instantiated with the goal's terms — local constants, closed subterms of
+the facts, `0`, `1`, `true`, `false`, `True`, `False` — for up to three
+rounds, the producer tried after each. The instances are Lean proofs.
+
 Nothing here is trusted: `refute`'s conclusion is checked by the kernel
 against the hypotheses themselves (`AllHold` must unfold to them).
 -/
@@ -634,20 +641,185 @@ def Goal.renameSorts (g : Goal) (π : Nat → Nat) (size : Nat) : Goal :=
       utys := place a.utys (mkConst ``PUnit [Level.one])
       uwit := place a.uwit (mkConst ``PUnit.unit [Level.one]) } }
 
+/-! ## Quantifiers: instantiated in Lean
+
+A hypothesis `∀ x, φ x` over data is not read: it is **instantiated**, by
+terms of the goal, and each instance `h t` — a Lean proof — is read like any
+other fact. The producers see only quantifier-free formulas, and nothing about
+instantiation is trusted: a useless instance costs time, never soundness.
+Existential hypotheses are opened first (`cases`, or `choose` under `∀`), and a
+negated `∃` goal becomes a `∀` hypothesis. -/
+
+/-- Whether `ty`, a proposition, starts with a binder over data (a term, a
+type, or an instance), rather than being an implication. -/
+def isQuant (ty : Expr) (unfold : Bool := false) : MetaM Bool := do
+  let ty ← if unfold then whnfD ty else whnfR ty
+  match ty with
+  | .forallE _ d _ _ => return !(← isProp d)
+  | _ => return false
+
+/-- Closed subterms of `e` whose type is data (in `Type`, not a type class),
+or a proposition, with their types. -/
+partial def collectTerms (e : Expr) : StateRefT (Array (Expr × Expr)) MetaM Unit := do
+  match e with
+  | .mdata _ b => collectTerms b
+  | .app f a => collectTerms f; collectTerms a; visit e
+  | .lam _ d b _ | .forallE _ d b _ => collectTerms d; collectTerms b
+  | .fvar .. | .const .. | .lit .. => visit e
+  | _ => pure ()
+where
+  visit (e : Expr) : StateRefT (Array (Expr × Expr)) MetaM Unit := do
+    if e.hasLooseBVars || e.hasMVar then return
+    let ty ← try inferType e catch _ => return
+    let ty ← instantiateMVars ty
+    if ty.isForall then return
+    let ok ← if ty.isProp then pure (!(← isProp e) || false) else do
+      match ← whnfR (← inferType ty) with
+      | .sort (.succ .zero) => pure (← isClass? ty).isNone
+      | _ => pure false
+    if ok && !((← get).any (·.1 == e)) then modify (·.push (e, ty))
+
+/-- Default instances for the interpreted types: `0`, `1`, `true`, `false`,
+`True`, `False`. -/
+def defaultTerms : MetaM (Array (Expr × Expr)) := do
+  let mut out := #[(mkConst ``Bool.true, mkConst ``Bool), (mkConst ``Bool.false, mkConst ``Bool),
+    (mkConst ``True, mkSort .zero), (mkConst ``False, mkSort .zero)]
+  for T in [mkConst ``Nat, mkConst ``Int, mkConst ``Real] do
+    for k in [0, 1] do
+      out := out.push (← mkNumeral T k, T)
+  return out
+
+/-- The candidate instances: closed subterms of `es`, and the defaults. -/
+def gatherTerms (es : Array Expr) : MetaM (Array (Expr × Expr)) := do
+  let ((), out) ← (es.forM collectTerms).run (← defaultTerms)
+  return out
+
+/-- Instances of the proof `pf` of a quantified formula: every binder over data
+replaced by a term of its type among `cands`, a type among `tys`, or a
+synthesized instance; up to `cap` instances, each without metavariables. -/
+partial def instances (pf : Expr) (cands : Array (Expr × Expr)) (tys : Array Expr) (cap : Nat)
+    (unfold : Bool) : MetaM (Array Expr) := do
+  let acc ← IO.mkRef (#[] : Array Expr)
+  let rec go (pf ty : Expr) (top : Bool) : MetaM Unit := do
+    if (← acc.get).size ≥ cap then return
+    let ty ← instantiateMVars ty
+    let ty' ← if unfold then whnfD ty else whnfR ty
+    let leaf : MetaM Unit := do
+      unless top do
+        let pf ← instantiateMVars pf
+        unless pf.hasMVar || pf.hasLevelMVar do acc.modify (·.push pf)
+    match ty' with
+    | .forallE _ d b bi =>
+      if ← isProp d then leaf; return
+      if bi.isInstImplicit then
+        match ← (try synthInstance? d catch _ => pure none) with
+        | some i => go (mkApp pf i) (b.instantiate1 i) false
+        | none => pure ()
+        return
+      -- a binder over types (not `Prop`, whose instances are propositions)
+      let isTy := d.isSort && !d.isProp
+      let opts ← if isTy then tys.mapM fun T => return (T, d) else pure cands
+      for (c, cty) in opts do
+        if (← acc.get).size ≥ cap then return
+        let s ← saveState
+        try
+          let ok ← if isTy then isDefEq (← inferType c) d
+            else withReducible (isDefEq cty d)
+          if ok then go (mkApp pf c) (b.instantiate1 c) false
+        finally restoreState s
+    | _ => leaf
+  go pf (← inferType pf) true
+  acc.get
+
+/-- Skolemize `h : ∀ x̄, ∃ y, φ x̄ y`: a local definition
+`sk := fun x̄ => Classical.choose (h x̄)` and `hsk : ∀ x̄, φ x̄ (sk x̄)`. -/
+def skolemize (g : MVarId) (h : Expr) : MetaM (Option MVarId) := g.withContext do
+  let ty ← instantiateMVars (← inferType h)
+  let r ← forallTelescopeReducing ty fun xs body => do
+    let body ← whnfR body
+    unless body.isAppOfArity ``Exists 2 do return none
+    let hx := mkAppN h xs
+    let skVal ← mkLambdaFVars xs (← mkAppM ``Classical.choose #[hx])
+    return some skVal
+  let some skVal := r | return none
+  let skTy ← inferType skVal
+  let g ← g.define (← mkFreshUserName `sk) skTy skVal
+  let (sk, g) ← g.intro1P
+  g.withContext do
+    let (specTy, specVal) ← forallTelescopeReducing ty fun xs body => do
+      let body ← whnfR body
+      let p := body.appArg!
+      let specTy ← mkForallFVars xs (mkApp p (mkAppN (.fvar sk) xs)).headBeta
+      let specVal ← mkLambdaFVars xs (← mkAppM ``Classical.choose_spec #[mkAppN h xs])
+      return (specTy, specVal)
+    let g ← g.assert (← mkFreshUserName `hsk) specTy specVal
+    let (_, g) ← g.intro1P
+    return some g
+
+/-- Open existential hypotheses: `∃ x, φ` by `cases`, `∀ y, ∃ x, φ` by a
+Skolem function, and conjunctions holding either. -/
+def openExists : TacticM Unit := do
+  let mut skolemized : Array FVarId := #[]
+  for _ in [:30] do
+    if (← getGoals).isEmpty then return
+    let g ← getMainGoal
+    let mut done := true
+    for d in ← g.withContext getLCtx do
+      if d.isImplementationDetail || skolemized.contains d.fvarId then continue
+      let ty ← g.withContext do whnfR (← instantiateMVars d.type)
+      unless (ty.find? (·.isConstOf ``Exists)).isSome do continue
+      unless ← g.withContext (isProp ty) do continue
+      if ty.isAppOf ``Exists || ty.isAppOf ``And then
+        let gs ← g.cases d.fvarId
+        replaceMainGoal (gs.map (·.mvarId)).toList
+        done := false
+        break
+      if ← g.withContext (isQuant ty) then
+        if let some g' ← (try skolemize g d.toExpr catch _ => pure none) then
+          skolemized := skolemized.push d.fvarId
+          replaceMainGoal [g']
+          done := false
+          break
+    if done then return
+
+/-- The hint terms of `telos [h₁, …]`: a global constant with fresh universe
+levels (its implicit arguments are instantiated like its other binders), or
+an elaborated term. -/
+def elabHints (stx : Array Syntax) : TacticM (Array Expr) := withMainContext do
+  let mut out := #[]
+  for t in stx do
+    -- a hypothesis of the context is read anyway
+    if t.isIdent && (← getLCtx).usesUserName t.getId then continue
+    if t.isIdent then
+      if let some c ← (try some <$> realizeGlobalConstNoOverloadWithInfo t catch _ => pure none) then
+        out := out.push (← mkConstWithFreshMVarLevels c)
+        continue
+    -- a hint that does not elaborate is dropped: it could only have helped
+    try
+      let e ← Term.elabTerm t none
+      Term.synthesizeSyntheticMVarsNoPostponing
+      let e ← instantiateMVars e
+      unless e.isFVar do out := out.push e
+    catch _ => pure ()
+  return out
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
-itself, or `g` with its uninterpreted sorts renumbered. -/
-def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
+itself, or `g` with its uninterpreted sorts renumbered. `hints` are extra
+facts, typically lemmas to instantiate. -/
+def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hintStx : Array Syntax := #[]) :
+    TacticM Unit := do
   evalTactic (← `(tactic| intros))
   unless (← getMainTarget).isConstOf ``False do
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
   -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `abs`/`max`/`min`
-  -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases:
-  -- rewriting with proofs, so nothing is trusted
+  -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases, a
+  -- negated quantifier to its dual: rewriting with proofs, so nothing is trusted
   try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
       abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
       Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
+      not_exists, not_forall, exists_prop,
       ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
   catch _ => pure ()
   -- `ℚ` facts to `ℝ` facts, casts pushed to the atoms: the reader reads `ℝ`
@@ -660,32 +832,81 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
           Rat.cast_ofNat, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast, Rat.cast_natCast,
           Rat.cast_ofScientific, apply_ite (Rat.cast (K := ℝ))] at *)))
     catch _ => pure ()
+  openExists
   if (← getGoals).isEmpty then return
+  -- after the rewriting, so that a hint naming a hypothesis finds it
+  let hints ← elabHints hintStx
   let g ← getMainGoal
   g.withContext do
     let mut hs : Array (Expr × BForm) := #[]
     let mut st : Atoms := {}
+    -- quantified facts, and whether their binders show only after unfolding
+    let mut quants : Array (Expr × Bool) := #[]
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
       unless ← isProp d.type do continue
       let ty ← instantiateMVars d.type
+      if ← isQuant ty then
+        -- a `∀ …, ∃ …` has been replaced by its Skolem function
+        unless (ty.find? (·.isConstOf ``Exists)).isSome do quants := quants.push (d.toExpr, false)
+        continue
       let (f, st') ← (reifyB ty).run st
       st := st'
       hs := hs.push (d.toExpr, f)
-    -- the facts the reading added, read in turn (they may add more)
+    for h in hints do
+      let ty ← instantiateMVars (← inferType h)
+      if ← isQuant ty (unfold := true) then quants := quants.push (h, true)
+      else if !h.hasMVar && (← isProp ty) then st := { st with facts := st.facts.push h }
     let mut k := 0
-    while k < st.facts.size do
-      let pf := st.facts[k]!
-      let ty ← instantiateMVars (← inferType pf)
-      let (f, st') ← (reifyB ty).run st
-      st := st'
-      hs := hs.push (pf, f)
-      k := k + 1
+    let mut seen : Array Expr := #[]
+    for round in [:4] do
+      -- the facts the reading added, read in turn (they may add more)
+      while k < st.facts.size do
+        let pf := st.facts[k]!
+        let ty ← instantiateMVars (← inferType pf)
+        let ty := ty.headBeta
+        k := k + 1
+        if ← isQuant ty then quants := quants.push (pf, false); continue
+        let (f, st') ← (reifyB ty).run st
+        st := st'
+        hs := hs.push (pf, f)
+      -- the first round instantiates before trying, if there is anything to
+      -- instantiate; the last only tries
+      if round == 0 && !quants.isEmpty then
+        pure ()
+      else
+        try
+          -- many instances make deep terms: lift the recursion limit
+          withTheReader Core.Context
+            (fun c => { c with maxRecDepth := max c.maxRecDepth 100000 })
+            (finish g hs st produce)
+          return
+        catch e =>
+          if quants.isEmpty || round == 3 then throw e
+      -- instantiate every quantified fact with the goal's terms
+      let mut srcs := #[]
+      for (h, _) in hs do srcs := srcs.push (← instantiateMVars (← inferType h))
+      for (h, _) in quants do srcs := srcs.push (← instantiateMVars (← inferType h))
+      -- the local constants of data types, whether or not a fact mentions them
+      for d in ← getLCtx do
+        unless d.isImplementationDetail || (← isProp d.type) do srcs := srcs.push d.toExpr
+      let cands ← gatherTerms srcs
+      let tys := st.utys
+      for (q, unfold) in quants do
+        for pf in ← instances q cands tys 300 unfold do
+          let ty := (← instantiateMVars (← inferType pf)).headBeta
+          unless seen.contains ty do
+            seen := seen.push ty
+            st := { st with facts := st.facts.push pf }
+where
+  /-- Ask the producer, and close the goal with its refutation. -/
+  finish (g : MVarId) (hs : Array (Expr × BForm)) (st : Atoms)
+      (produce : Goal → TacticM (Expr × Goal)) : TacticM Unit := do
     let hyps := hs.toList.map (·.2)
     let hypsE := hypsToExpr hyps
     let (refuter, g') ← produce { hyps, hypsE, atoms := st }
     let hypsE := g'.hypsE
-    st := g'.atoms
+    let st := g'.atoms
     -- the assignment: atom `i` is the `i`-th term read from the goal
     let n := st.exprs.size
     let real0 ← realOfInt 0

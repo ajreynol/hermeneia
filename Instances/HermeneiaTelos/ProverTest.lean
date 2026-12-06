@@ -115,3 +115,18 @@ example {U : Type} (c : Prop) [Decidable c] (a b : U) (f : U → Int) (h1 : f a 
 example (x y : List Nat) (f : List Nat → Nat) (h : x = y) : f x = f y := by telos
 example {U : Type} (a b : U) (f : U → U) (h : f a ≠ f b) : a ≠ b := by telos
 example {U V : Type} (v : V) (a b : U) (g : V → U) (f : U → V) (h : a = g v) (h2 : b = g (f a)) (h3 : f a = v) : a = b := by telos
+
+/-! ## Quantifiers: instantiated in Lean -/
+
+example {α : Type} [Nonempty α] (r : α → α → α → α → α → Bool) (a b : α) (h : ∀ x y z u v, r x y z u v = true → x ≠ y) (hab : r a b a b a = true) : a ≠ b := by telos
+example {α : Type} [Nonempty α] (f : α → α → α → α → Bool → α) (a : α) (h : ∀ x y z u (b : Bool), f x y z u b = x) : f a a a a true = a := by telos
+example (dvd : Int → Int → Prop) (a b c d e : Int) (dvdax : ∀ x y z, dvd x y → dvd y z → dvd x z) (h1 : dvd a b) (h2 : dvd b c) : dvd a c := by telos
+example (dvd : Int → Int → Prop) (a b c d : Int) (dvdax : ∀ x y z, dvd x y → dvd x z → dvd x (y + z)) (h1 : dvd a b) (h2 : dvd a c) (h3 : dvd a d) : dvd a (b + c + d) := by telos
+example : ∃ x : Nat, x = 1 := by telos
+example : ∃ p : Bool, p := by telos
+example : ∃ p : Prop, p := by telos
+example : ∀ x : Nat, ∃ y : Int, x ≤ y := by telos
+example {U : Type} (f : U → U) (a : U) (h : ∀ x, f x = x) : f (f a) = a := by telos
+example {G : Type} [Group G] (a : G) : a * 1 = a := by telos [mul_one]
+example {G : Type} (op : G → G → G) (e : G) (h : ∀ x, op e x = x) (h2 : ∀ x, op x e = x) (e' : G) (h3 : ∀ z, op e' z = z) : e' = e := by telos
+example {U : Type} (p : U → Prop) (q : U → U → Prop) (h : ∀ x, ∃ y, q x y) (h2 : ∀ x y, q x y → p y) (a : U) : ∃ z, p z := by telos
