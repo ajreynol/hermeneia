@@ -430,6 +430,45 @@ fact.
   - `Rat/linarith` 2: nonlinear arithmetic under a `ℚ` binder.
   - `EUF/Issue126` 1: cvc5 answers unknown, and Telos times out.
 
+**C14. Uninterpreted sorts in any universe. Done 2026-12-06.** The third
+change to the trusted side since C8, in `Reflect.lean` only. Producers,
+decoder and Logos are unchanged.
+- **Goal side.** `Val` is universe-polymorphic: the sorts' types are
+  `U : Nat → Sort u`. Lean has no cumulativity, so the carriers are put in
+  one universe, `Type u`: `Prop`, `ℤ` and `ℝ` under `ULift`, a sort's values
+  under `Box` (one field). Every operation unwraps its arguments and wraps its
+  result, and a binder ranges over the sort's own type. The lifts reduce
+  away, so `AllHold V hyps` is still the hypotheses by definition. The domain
+  construction, the coding into reals and `refute` are unchanged in
+  structure. Standard axioms.
+- **Reader.** A user sort is any type in a universe other than `Prop`, so
+  `Sort u`, `Type u` and `Type` alike; sorts themselves (`Type`) are not.
+  All of a goal's sorts must share one universe: two (`α : Type u_1`,
+  `β : Type u_2`, or a `Sort u` sort next to `Bool`) are refused with a
+  message. The producers' theorems are applied at the sorts' level.
+- **Hints over types.** A hint that quantifies over types (`mul_assoc`) is
+  instantiated at each of the goal's types, its instance arguments found by
+  synthesis. Function symbols are now identified up to instance unfolding,
+  so `*` written through `Group G` and through `Semigroup G` is one symbol.
+- **cvc5's time limit.** `kairos` passes `--tlimit` (`kairos.timeout`,
+  default 30 s). Quantified queries over an infinite term universe, such as
+  `List α` with `cons` and `++`, can otherwise run forever. Telos has no
+  limit: `tlimit` and `rlimit` are in its option table but not
+  implemented. Inside `native_decide` such a run cannot be interrupted, so
+  `telos` hangs on those goals. The fix belongs in Telos.
+- **Checked.** 6 new tests on each tactic (115 in all, both pass).
+- **Measured** on lean-smt's suite
+  ([`sites-2026-12-06-c14.json`](../probes/lean-smt-demand/sites-2026-12-06-c14.json)):
+  `kairos` **186**, `telos` **181** (from 177/176), lean-smt 217. No site
+  was lost. Gained: `Examples/Demo` 3 and `EUF/Example` 2 on both. For
+  `kairos`, also `Auto.lean` 4 (`List.head?`, the three `Group`
+  theorems), remeasured after the hints and the time limit. `telos` proves
+  those 4 too, but `Auto.lean` hangs on its `++` example, so the whole file
+  times out. Left, outside bit-vectors (18): `Auto.lean` 5 (four `Set`
+  goals over two universes; `++`, which needs `List.append`'s definition),
+  `Int/Binders` 3 and `Nat/Max` 2 (`@[smt_normalize]`), `Rat/linarith` 2,
+  `EUF/Issue126` 1.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -456,8 +495,8 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C13:** done (§4). Next: user sorts in `Sort u` (universe
-   polymorphism: `Auto.lean`, `Examples/Demo`), then bit-vectors.
+3. **C1–C4, C6–C14:** done (§4). Next: a resource limit in Telos (upstream),
+   then bit-vectors.
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

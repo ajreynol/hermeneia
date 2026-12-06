@@ -1,4 +1,5 @@
 import HermeneiaTelos.Prover
+import Mathlib.Algebra.Group.Defs
 
 example (x y : Int) (h1 : x < y) (h2 : y < x + 1) : False := by telos
 theorem t2 : ∀ i j : Int, ¬ (i < j ∧ j < i + 1) := by telos
@@ -167,3 +168,23 @@ example (a b c : Bool) (h : (a != b) = c) (h2 : a = b) : c = false := by telos
 -- functions over `ℚ`: congruence through the injective cast
 example (f : ℚ → ℚ) (x y : ℚ) (h : x = y) : f x = f y := by telos
 example (f : ℚ → ℚ) (x y : ℚ) (h : x ≤ y) (h2 : y ≤ x) : f x = f y := by telos
+
+/-! ## C14: uninterpreted sorts in any universe (`Sort u`) -/
+
+section
+universe u v
+example {U : Sort u} (a b : U) (f : U → U) (h : a = b) : f a = f b := by telos
+example {U : Type v} (a b : U) (f : U → Int) (h : a = b) : f a ≤ f b := by telos
+example {U : Sort u} [Nonempty U] {f : U → U → U} {a b c d : U} : (a = b) → (c = d) → p1 ∧ True →
+    (¬ p1) ∨ (p2 ∧ p3) → (¬ p3) ∨ (¬ (f a c = f b d)) → False := by telos
+example {G : Sort u} [Nonempty G] (op : G → G → G) (inv : G → G) (e : G)
+    (assoc : ∀ a b c, op a (op b c) = op (op a b) c) (inverse : ∀ a, op (inv a) a = e)
+    (ident : ∀ a, op e a = a) : ∀ e', (∀ z, op e' z = z) → e' = e := by telos
+end
+
+/-! Hints quantified over types, instantiated at the goal's (`mul_assoc` over `G`) -/
+section
+variable {G : Type*} [Group G]
+example : ∀ (a : G), a * a⁻¹ = 1 := by telos [mul_assoc, one_mul, inv_mul_cancel]
+example (e : G) : (∀ z, e * z = z) → e = 1 := by telos [mul_assoc, one_mul, inv_mul_cancel]
+end

@@ -25,7 +25,9 @@ check, it does not prove anything.
 
 **Sorts.** Goal terms are indexed by a goal sort `GS`: `prop`, or a numeric
 sort `NS`. Arithmetic is written once over `NS`, so a numeric sort is one
-constructor and one case per operation.
+constructor and one case per operation. Uninterpreted sorts are any types of
+one universe `Sort u`; every carrier is lifted into `Type u` (`ULift`, `Box`),
+and the lifts reduce away in a hypothesis's reading.
 
 **Function symbols** of any arity, with arguments and result of any goal sort.
 On the solver side a function keeps the producer's name; on the goal side
@@ -36,6 +38,8 @@ check confirms `lkF (nm f) = f` before relying on it.
 open Eo Smtm SmtEval
 
 namespace Hermeneia.Cpc.Reflect
+
+universe u
 
 
 /-! ## The goal side -/
@@ -85,11 +89,22 @@ inductive GS where
   | usort (j : Nat)
 deriving DecidableEq, Repr, Inhabited, Countable
 
-/-- A sort's carrier, given the types `U` of the uninterpreted sorts. -/
-abbrev GS.carrier (U : Nat → Type) : GS → Type
-  | .prop => Prop
-  | .num n => n.carrier
-  | .usort j => U j
+/-- A value of an uninterpreted sort's type `α`, in `Type u` whatever the
+universe of `α` (`Sort u`): so that every sort's carrier lives in one universe. -/
+structure Box (α : Sort u) : Type u where
+  up ::
+  down : α
+
+theorem Box.down_inj {α : Sort u} {x y : Box α} : x.down = y.down ↔ x = y := by
+  cases x; cases y; simp
+
+/-- A sort's carrier, given the types `U` of the uninterpreted sorts: all in
+`Type u`, the universe of those types (`Sort u`), `Prop` and the numbers
+lifted into it. -/
+abbrev GS.carrier (U : Nat → Sort u) : GS → Type u
+  | .prop => ULift Prop
+  | .num n => ULift n.carrier
+  | .usort j => Box (U j)
 
 def GS.srt : GS → Srt
   | .prop => .bool
@@ -97,15 +112,15 @@ def GS.srt : GS → Srt
   | .usort j => .usort j
 
 /-- A function argument on the goal side. -/
-inductive GVal (U : Nat → Type) where
+inductive GVal (U : Nat → Sort u) : Type u where
   | prop (p : Prop)
   | int (z : Int)
   | real (r : ℝ)
-  | u (j : Nat) (x : U j)
+  | u (j : Nat) (x : Box (U j))
 
-instance {U : Nat → Type} : Inhabited (GVal U) := ⟨.int 0⟩
+instance {U : Nat → Sort u} : Inhabited (GVal U) := ⟨.int 0⟩
 
-variable {U : Nat → Type}
+variable {U : Nat → Sort u}
 
 def GVal.toProp : GVal U → Prop
   | .prop p => p
@@ -120,24 +135,24 @@ def GVal.toReal : GVal U → ℝ
   | _ => 0
 
 /-- A value of uninterpreted sort `j`, or the default `d`. -/
-def GVal.toU (j : Nat) (d : U j) : GVal U → U j
+def GVal.toU (j : Nat) (d : Box (U j)) : GVal U → Box (U j)
   | .u k x => if h : k = j then h ▸ x else d
   | _ => d
 
 def GVal.of : (s : GS) → s.carrier U → GVal U
-  | .prop, p => .prop p
-  | .num .int, z => .int z
-  | .num .real, r => .real r
+  | .prop, p => .prop p.down
+  | .num .int, z => .int z.down
+  | .num .real, r => .real r.down
   | .usort j, x => .u j x
 
 /-- A value at sort `s`, or that sort's default (`d j` at sort `usort j`). -/
-def GVal.as (d : (j : Nat) → U j) : (s : GS) → GVal U → s.carrier U
-  | .prop, g => g.toProp
-  | .num .int, g => g.toInt
-  | .num .real, g => g.toReal
+def GVal.as (d : (j : Nat) → Box (U j)) : (s : GS) → GVal U → s.carrier U
+  | .prop, g => ⟨g.toProp⟩
+  | .num .int, g => ⟨g.toInt⟩
+  | .num .real, g => ⟨g.toReal⟩
   | .usort j, g => g.toU j (d j)
 
-@[simp] theorem GVal.as_of (d : (j : Nat) → U j) (s : GS) (x : s.carrier U) :
+@[simp] theorem GVal.as_of (d : (j : Nat) → Box (U j)) (s : GS) (x : s.carrier U) :
     GVal.as d s (GVal.of s x) = x := by
   cases s with
   | prop => rfl
@@ -194,93 +209,107 @@ abbrev BForm := Tm .prop
 
 /-- An assignment of a goal's atoms and function symbols, at every sort: `U j`
 is the Lean type of uninterpreted sort `j`, and `ud j` one of its values. -/
-structure Val where
-  U : Nat → Type
-  ud : (j : Nat) → U j
+structure Val : Type (u + 1) where
+  U : Nat → Sort u
+  ud : (j : Nat) → Box (U j)
   atom : (s : GS) → Nat → s.carrier U
   fn : Nat → (s : GS) → List (GVal U) → s.carrier U
 
 /-- The type at place `j` of a list of types. -/
-def tyAt : List Type → Nat → Type
+def tyAt : List (Sort u) → Nat → Sort u
   | [], _ => PUnit
   | T :: _, 0 => T
   | _ :: l, n + 1 => tyAt l n
 
 /-- For each uninterpreted sort of `l`: a default value, its atoms and its
 function symbols (by global index; other indices hold the default). -/
-inductive UTab (L : List Type) : List Type → Type 1 where
+inductive UTab (L : List (Sort u)) : List (Sort u) → Type (u + 1) where
   | nil : UTab L []
-  | cons {T : Type} {l : List Type} (d : T) (atoms : List T)
-      (fns : List (List (GVal (tyAt L)) → T)) (rest : UTab L l) : UTab L (T :: l)
+  | cons {T : Sort u} {l : List (Sort u)} (d : T) (atoms : List (Box T))
+      (fns : List (List (GVal (tyAt L)) → Box T)) (rest : UTab L l) : UTab L (T :: l)
 
-def UTab.dflt {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → tyAt l j
-  | _, .nil, _ => PUnit.unit
-  | _, .cons d _ _ _, 0 => d
+def UTab.dflt {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Box (tyAt l j)
+  | _, .nil, _ => ⟨PUnit.unit⟩
+  | _, .cons d _ _ _, 0 => ⟨d⟩
   | _, .cons _ _ _ r, n + 1 => r.dflt n
 
-def UTab.atom {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → Nat → tyAt l j
-  | _, .nil, _, _ => PUnit.unit
-  | _, .cons d as _ _, 0, i => as.getD i d
+def UTab.atom {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Nat →
+    Box (tyAt l j)
+  | _, .nil, _, _ => ⟨PUnit.unit⟩
+  | _, .cons d as _ _, 0, i => as.getD i ⟨d⟩
   | _, .cons _ _ _ r, n + 1, i => r.atom n i
 
-def UTab.fn {L : List Type} : {l : List Type} → UTab L l → (j : Nat) → Nat →
-    List (GVal (tyAt L)) → tyAt l j
-  | _, .nil, _, _, _ => PUnit.unit
-  | _, .cons d _ fs _, 0, f, args => (fs.getD f fun _ => d) args
+def UTab.fn {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Nat →
+    List (GVal (tyAt L)) → Box (tyAt l j)
+  | _, .nil, _, _, _ => ⟨PUnit.unit⟩
+  | _, .cons d _ fs _, 0, f, args => (fs.getD f fun _ => ⟨d⟩) args
   | _, .cons _ _ _ r, n + 1, f, args => r.fn n f args
 
 /-- A `Val` from one table per sort: what the reader builds. -/
-def Val.ofTables (L : List Type) (tab : UTab L L) (vp : Nat → Prop) (vz : Nat → Int)
+def Val.ofTables (L : List (Sort u)) (tab : UTab L L) (vp : Nat → Prop) (vz : Nat → Int)
     (vr : Nat → ℝ) (fp : Nat → List (GVal (tyAt L)) → Prop)
     (fz : Nat → List (GVal (tyAt L)) → Int) (fr : Nat → List (GVal (tyAt L)) → ℝ) :
-    Val where
+    Val.{u} where
   U := tyAt L
   ud := tab.dflt
   atom
-    | .prop, i => vp i
-    | .num .int, i => vz i
-    | .num .real, i => vr i
+    | .prop, i => ⟨vp i⟩
+    | .num .int, i => ⟨vz i⟩
+    | .num .real, i => ⟨vr i⟩
     | .usort j, i => tab.atom j i
   fn f
-    | .prop, l => fp f l
-    | .num .int, l => fz f l
-    | .num .real, l => fr f l
+    | .prop, l => ⟨fp f l⟩
+    | .num .int, l => ⟨fz f l⟩
+    | .num .real, l => ⟨fr f l⟩
     | .usort j, l => tab.fn j f l
 
 mutual
-/-- A term's meaning, with `E` the values of the bound variables, innermost first. -/
-def Tm.denote (V : Val) (E : List (GVal V.U)) : {s : GS} → Tm s → s.carrier V.U
+/-- A term's meaning, with `E` the values of the bound variables, innermost
+first. Every value is lifted (`ULift`, `Box`) into `Type u`; a binder ranges
+over the sort's own type, and the lifts unfold away, so that a hypothesis's
+reading is, by definition, the hypothesis. -/
+def Tm.denote (V : Val.{u}) (E : List (GVal V.U)) : {s : GS} → Tm s → s.carrier V.U
   | _, .atom s i => V.atom s i
   | _, .bvar s i => GVal.as V.ud s (E.getD i default)
-  | _, .all s body => ∀ x : s.carrier V.U, body.denote V (GVal.of s x :: E)
-  | _, .tt => True
-  | _, .ff => False
-  | _, .not f => ¬ f.denote V E
-  | _, .and f g => f.denote V E ∧ g.denote V E
-  | _, .or f g => f.denote V E ∨ g.denote V E
-  | _, .imp f g => f.denote V E → g.denote V E
-  | _, .iff f g => (f.denote V E ↔ g.denote V E)
-  | _, .eq _ a b => a.denote V E = b.denote V E
-  | _, .ueq _ a b => a.denote V E = b.denote V E
-  | _, .lt n a b => NS.lt n (a.denote V E) (b.denote V E)
-  | _, .le n a b => NS.le n (a.denote V E) (b.denote V E)
-  | _, .num n k => NS.ofInt n k
-  | _, .add n a b => NS.add n (a.denote V E) (b.denote V E)
-  | _, .sub n a b => NS.sub n (a.denote V E) (b.denote V E)
-  | _, .mul n a b => NS.mul n (a.denote V E) (b.denote V E)
-  | _, .neg n a => NS.neg n (a.denote V E)
-  | _, .toReal a => ((a.denote V E : Int) : ℝ)
+  | _, .all .prop body => ⟨∀ x : Prop, (body.denote V (.prop x :: E)).down⟩
+  | _, .all (.num .int) body => ⟨∀ x : Int, (body.denote V (.int x :: E)).down⟩
+  | _, .all (.num .real) body => ⟨∀ x : ℝ, (body.denote V (.real x :: E)).down⟩
+  | _, .all (.usort j) body => ⟨∀ x : V.U j, (body.denote V (.u j ⟨x⟩ :: E)).down⟩
+  | _, .tt => ⟨True⟩
+  | _, .ff => ⟨False⟩
+  | _, .not f => ⟨¬ (f.denote V E).down⟩
+  | _, .and f g => ⟨(f.denote V E).down ∧ (g.denote V E).down⟩
+  | _, .or f g => ⟨(f.denote V E).down ∨ (g.denote V E).down⟩
+  | _, .imp f g => ⟨(f.denote V E).down → (g.denote V E).down⟩
+  | _, .iff f g => ⟨((f.denote V E).down ↔ (g.denote V E).down)⟩
+  | _, .eq _ a b => ⟨(a.denote V E).down = (b.denote V E).down⟩
+  | _, .ueq _ a b => ⟨(a.denote V E).down = (b.denote V E).down⟩
+  | _, .lt n a b => ⟨NS.lt n (a.denote V E).down (b.denote V E).down⟩
+  | _, .le n a b => ⟨NS.le n (a.denote V E).down (b.denote V E).down⟩
+  | _, .num n k => ⟨NS.ofInt n k⟩
+  | _, .add n a b => ⟨NS.add n (a.denote V E).down (b.denote V E).down⟩
+  | _, .sub n a b => ⟨NS.sub n (a.denote V E).down (b.denote V E).down⟩
+  | _, .mul n a b => ⟨NS.mul n (a.denote V E).down (b.denote V E).down⟩
+  | _, .neg n a => ⟨NS.neg n (a.denote V E).down⟩
+  | _, .toReal a => ⟨(((a.denote V E).down : Int) : ℝ)⟩
   | _, .app f s args => V.fn f s (args.denote V E)
 
-def Args.denote (V : Val) (E : List (GVal V.U)) : Args → List (GVal V.U)
+def Args.denote (V : Val.{u}) (E : List (GVal V.U)) : Args → List (GVal V.U)
   | .nil => []
   | .cons s a rest => GVal.of s (a.denote V E) :: rest.denote V E
 end
 
+/-- A binder's meaning, over the sort's lifted carrier. -/
+theorem Tm.denote_all (V : Val.{u}) (E : List (GVal V.U)) (s : GS) (body : Tm .prop) :
+    ((Tm.all s body).denote V E).down ↔
+      ∀ y : s.carrier V.U, (body.denote V (GVal.of s y :: E)).down := by
+  rcases s with _ | ⟨_ | _⟩ | j <;>
+    exact ⟨fun h y => h y.down, fun h x => h ⟨x⟩⟩
+
 /-- The hypotheses, as one proposition: what a tactic proves by `⟨h₁, …, trivial⟩`. -/
-def AllHold (V : Val) : List BForm → Prop
+def AllHold (V : Val.{u}) : List BForm → Prop
   | [] => True
-  | f :: fs => f.denote V [] ∧ AllHold V fs
+  | f :: fs => (f.denote V []).down ∧ AllHold V fs
 
 /-! ## The solver side: SMT terms with the constants replaced by atoms -/
 
@@ -669,12 +698,12 @@ injectively by naturals, starting at `0` as Logos requires. -/
 
 /-- The values of sort `j` that a goal term without bound reals denotes, its
 bound variables of uninterpreted sorts valued in `domN n`. -/
-def Val.domN (V : Val) : Nat → (j : Nat) → Set (V.U j)
+def Val.domN (V : Val) : Nat → (j : Nat) → Set (Box (V.U j))
   | 0, _ => ∅
   | n + 1, j => {x | ∃ (t : Tm (.usort j)) (E : List (GVal V.U)), t.noReal = true ∧
       (∀ k y, GVal.u k y ∈ E → y ∈ V.domN n k) ∧ t.denote V E = x}
 
-def Val.dom (V : Val) (j : Nat) : Set (V.U j) := ⋃ n, V.domN n j
+def Val.dom (V : Val) (j : Nat) : Set (Box (V.U j)) := ⋃ n, V.domN n j
 
 theorem Val.domN_succ (V : Val) : ∀ n j, V.domN n j ⊆ V.domN (n + 1) j
   | 0, _ => fun _ h => absurd h (Set.notMem_empty _)
@@ -688,10 +717,10 @@ theorem Val.domN_mono (V : Val) {n m : Nat} (h : n ≤ m) (j : Nat) : V.domN n j
   | step _ ih => exact ih.trans (V.domN_succ _ j)
 
 /-- Two bound values that agree at every sort but the reals. -/
-def GVal.agree (d : (j : Nat) → U j) (g h : GVal U) : Prop :=
+def GVal.agree (d : (j : Nat) → Box (U j)) (g h : GVal U) : Prop :=
   ∀ s : GS, s ≠ .num .real → GVal.as d s g = GVal.as d s h
 
-theorem GVal.agree_refl (d : (j : Nat) → U j) (g : GVal U) : GVal.agree d g g := fun _ _ => rfl
+theorem GVal.agree_refl (d : (j : Nat) → Box (U j)) (g : GVal U) : GVal.agree d g g := fun _ _ => rfl
 
 set_option linter.unusedSimpArgs false in
 mutual
@@ -708,8 +737,9 @@ theorem Tm.denote_agree (V : Val) : ∀ {s : GS} (t : Tm s) (E E' : List (GVal V
       | succ i => exact ih i
   | _, .all s body, E, E', h, hE => by
     simp only [Tm.noReal] at h
-    simp only [Tm.denote]
-    exact forall_congr fun x =>
+    refine ULift.ext (propext ?_)
+    rw [Tm.denote_all, Tm.denote_all]
+    exact forall_congr' fun x =>
       by rw [Tm.denote_agree V body _ _ h (.cons (GVal.agree_refl _ _) hE)]
   | _, .atom _ _, _, _, _, _ | _, .tt, _, _, _, _ | _, .ff, _, _, _, _
   | _, .num _ _, _, _, _, _ => rfl
@@ -832,20 +862,20 @@ theorem Val.code_zero (V : Val) (j : Nat) : ∃ x, V.code j x = 0 := by
 
 open Classical in
 /-- A value of sort `j` as a real: injective on the domain, `0` off it. -/
-noncomputable def Val.enc (V : Val) (j : Nat) (x : V.U j) : ℝ :=
+noncomputable def Val.enc (V : Val) (j : Nat) (x : Box (V.U j)) : ℝ :=
   if h : x ∈ V.dom j then (V.code j ⟨x, h⟩ : ℝ) else 0
 
-theorem Val.enc_inj (V : Val) {j : Nat} {x y : V.U j} (hx : x ∈ V.dom j) (hy : y ∈ V.dom j)
+theorem Val.enc_inj (V : Val) {j : Nat} {x y : Box (V.U j)} (hx : x ∈ V.dom j) (hy : y ∈ V.dom j)
     (h : V.enc j x = V.enc j y) : x = y := by
   simp only [Val.enc, hx, hy, dite_true, Nat.cast_inj] at h
   exact congrArg Subtype.val (V.code_inj j h)
 
 open Classical in
 /-- A real as a value of sort `j`: the inverse of `enc` on its domain. -/
-noncomputable def Val.dec (V : Val) (j : Nat) (r : ℝ) : V.U j :=
+noncomputable def Val.dec (V : Val) (j : Nat) (r : ℝ) : Box (V.U j) :=
   if h : ∃ x ∈ V.dom j, V.enc j x = r then Classical.choose h else V.ud j
 
-theorem Val.dec_enc (V : Val) {j : Nat} {x : V.U j} (hx : x ∈ V.dom j) :
+theorem Val.dec_enc (V : Val) {j : Nat} {x : Box (V.U j)} (hx : x ∈ V.dom j) :
     V.dec j (V.enc j x) = x := by
   have h : ∃ y ∈ V.dom j, V.enc j y = V.enc j x := ⟨x, hx, rfl⟩
   simp only [Val.dec, h, ↓reduceDIte]
@@ -855,7 +885,7 @@ theorem Val.dec_enc (V : Val) {j : Nat} {x : V.U j} (hx : x ∈ V.dom j) :
 /-- The model's domain of each uninterpreted sort. -/
 noncomputable def Val.sdom (V : Val) (j : Nat) : Set ℝ := V.enc j '' V.dom j
 
-theorem Val.enc_mem (V : Val) (j : Nat) (x : V.U j) : V.enc j x ∈ V.sdom j := by
+theorem Val.enc_mem (V : Val) (j : Nat) (x : Box (V.U j)) : V.enc j x ∈ V.sdom j := by
   by_cases h : x ∈ V.dom j
   · exact ⟨x, h, rfl⟩
   · obtain ⟨y, hy⟩ := V.code_zero j
@@ -886,9 +916,9 @@ noncomputable def Val.toG (V : Val) : Scalar → GVal V.U
 open Classical in
 /-- A goal value, as the producers' scalar. -/
 noncomputable def GS.enc (V : Val) : (s : GS) → s.carrier V.U → Scalar
-  | .prop, p => .bool (decide p)
-  | .num .int, z => .int z
-  | .num .real, r => .real r
+  | .prop, p => .bool (decide p.down)
+  | .num .int, z => .int z.down
+  | .num .real, r => .real r.down
   | .usort j, x => .usort j (V.enc j x)
 
 /-- A goal value in the domain of its sort. -/
@@ -908,8 +938,8 @@ values in the domain. -/
 theorem GS.enc_onto (V : Val) (s : GS) (x : s.srt.carrier) (hx : s.srt.inDom V.sdom x) :
     ∃ y, GS.inD V s y ∧ Scalar.mk s.srt x = GS.enc V s y := by
   cases s with
-  | prop => exact ⟨x = true, trivial, by cases x <;> simp [GS.enc, Scalar.mk, GS.srt]⟩
-  | num n => cases n <;> exact ⟨x, trivial, rfl⟩
+  | prop => exact ⟨⟨x = true⟩, trivial, by cases x <;> simp [GS.enc, Scalar.mk, GS.srt]⟩
+  | num n => cases n <;> exact ⟨⟨x⟩, trivial, rfl⟩
   | usort j =>
     obtain ⟨y, hy, rfl⟩ := hx
     exact ⟨y, hy, rfl⟩
@@ -918,16 +948,16 @@ theorem GS.enc_into (V : Val) (s : GS) (y : s.carrier V.U) :
     ∃ x, ∃ _ : s.srt.inDom V.sdom x, Scalar.mk s.srt x = GS.enc V s y := by
   classical
   cases s with
-  | prop => exact ⟨decide y, trivial, rfl⟩
-  | num n => cases n <;> exact ⟨y, trivial, rfl⟩
+  | prop => exact ⟨decide y.down, trivial, rfl⟩
+  | num n => cases n <;> exact ⟨y.down, trivial, rfl⟩
   | usort j => exact ⟨V.enc j y, V.enc_mem j y, rfl⟩
 
 open Classical in
 /-- The goal's atoms, at each producer sort. -/
 noncomputable def Val.atoms (V : Val) : (s : Srt) → Nat → s.carrier
-  | .bool, i => decide (V.atom .prop i)
-  | .int, i => V.atom (.num .int) i
-  | .real, i => V.atom (.num .real) i
+  | .bool, i => decide (V.atom .prop i).down
+  | .int, i => (V.atom (.num .int) i).down
+  | .real, i => (V.atom (.num .real) i).down
   | .usort j, i => V.enc j (V.atom (.usort j) i)
 
 open Classical in
@@ -935,9 +965,9 @@ open Classical in
 names read back by `lkF`. -/
 noncomputable def Val.funs (V : Val) (lkF : native_String → Nat) :
     native_String → List Scalar → (s : Srt) → s.carrier
-  | s, l, .bool => decide (V.fn (lkF s) .prop (l.map V.toG))
-  | s, l, .int => V.fn (lkF s) (.num .int) (l.map V.toG)
-  | s, l, .real => V.fn (lkF s) (.num .real) (l.map V.toG)
+  | s, l, .bool => decide (V.fn (lkF s) .prop (l.map V.toG)).down
+  | s, l, .int => (V.fn (lkF s) (.num .int) (l.map V.toG)).down
+  | s, l, .real => (V.fn (lkF s) (.num .real) (l.map V.toG)).down
   | s, l, .usort j => V.enc j (V.fn (lkF s) (.usort j) (l.map V.toG))
 
 /-- The producers' model of the goal's assignment. -/
@@ -1129,9 +1159,10 @@ theorem Tm.toRT_eval {Γ : List GS} {bv : List Scalar} (hbv : EnvOk V Γ bv) :
     simp only [decide_eq_true_eq, SmtValue.UValue.injEq, true_and]
     classical
     constructor
-    · intro e; exact decide_eq_true (V.enc_inj ma mb e)
+    · intro e; exact decide_eq_true (congrArg Box.down (V.enc_inj ma mb e))
     · intro e
-      have e' : a.denote V (bv.map V.toG) = b.denote V (bv.map V.toG) := of_decide_eq_true e
+      have e' : a.denote V (bv.map V.toG) = b.denote V (bv.map V.toG) :=
+        Box.down_inj.1 (of_decide_eq_true e)
       rw [e']
   | _, .lt n a b, h => by
     simp only [Tm.okQ, Bool.and_eq_true] at h
@@ -1227,8 +1258,8 @@ theorem RT.eval_not (v : (s : Srt) → Nat → s.carrier)
 theorem Tm.toRT_polQ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List Scalar}
     (hbv : EnvOk V Γ bv) (h : f.okQ nm lkF Γ = true) :
     ∃ b, (f.toRT nm).eval V.atoms (V.funs lkF) V.sdom bv = some (.sc (.bool b)) ∧
-      (pol = true → f.denote V (bv.map V.toG) → b = true) ∧
-      (pol = false → b = true → f.denote V (bv.map V.toG)) := by
+      (pol = true → (f.denote V (bv.map V.toG)).down → b = true) ∧
+      (pol = false → b = true → (f.denote V (bv.map V.toG)).down) := by
   have e := Tm.toRT_eval nm lkF V hbv f h
   refine ⟨_, e, ?_, ?_⟩ <;> · intro _; simp
 
@@ -1237,8 +1268,8 @@ it** (polarity `false`), under bound variables valued in the domains. -/
 theorem Tm.toRT_pol : ∀ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List Scalar},
     EnvOk V Γ bv → f.okF nm lkF Γ pol = true →
     ∃ b, (f.toRT nm).eval V.atoms (V.funs lkF) V.sdom bv = some (.sc (.bool b)) ∧
-      (pol = true → f.denote V (bv.map V.toG) → b = true) ∧
-      (pol = false → b = true → f.denote V (bv.map V.toG))
+      (pol = true → (f.denote V (bv.map V.toG)).down → b = true) ∧
+      (pol = false → b = true → (f.denote V (bv.map V.toG)).down)
   | .not f, pol, Γ, bv, hbv, h => by
     simp only [Tm.okF] at h
     obtain ⟨b, hb, h1, h2⟩ := Tm.toRT_pol f (!pol) hbv h
@@ -1288,8 +1319,8 @@ theorem Tm.toRT_pol : ∀ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List 
     obtain ⟨c', hc', -, k2⟩ := Tm.toRT_pol g false hbv hg2
     rw [hb] at hb'; cases hb'
     rw [hc] at hc'; cases hc'
-    have ef : f.denote V (bv.map V.toG) ↔ b = true := ⟨h1 rfl, h2 rfl⟩
-    have eg : g.denote V (bv.map V.toG) ↔ c = true := ⟨k1 rfl, k2 rfl⟩
+    have ef : (f.denote V (bv.map V.toG)).down ↔ b = true := ⟨h1 rfl, h2 rfl⟩
+    have eg : (g.denote V (bv.map V.toG)).down ↔ c = true := ⟨k1 rfl, k2 rfl⟩
     refine ⟨decide (b = c), by simp [Tm.toRT, RT.eval, hb, hc], ?_, ?_⟩ <;>
       · intro _; simp only [Tm.denote, ef, eg]; cases b <;> cases c <;> simp
   | .all s body, pol, Γ, bv, hbv, h => by
@@ -1299,8 +1330,8 @@ theorem Tm.toRT_pol : ∀ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List 
     -- the body, at each value of the binder
     have ih : ∀ y, GS.inD V s y → ∃ b, (body.toRT nm).eval V.atoms (V.funs lkF) V.sdom
         (GS.enc V s y :: bv) = some (.sc (.bool b)) ∧
-        (pol = true → body.denote V (GVal.of s y :: bv.map V.toG) → b = true) ∧
-        (pol = false → b = true → body.denote V (GVal.of s y :: bv.map V.toG)) := by
+        (pol = true → (body.denote V (GVal.of s y :: bv.map V.toG)).down → b = true) ∧
+        (pol = false → b = true → (body.denote V (GVal.of s y :: bv.map V.toG)).down) := by
       intro y hy
       have := Tm.toRT_pol body pol (hbv.cons s y hy) hb
       simpa [GS.toG_enc V s y hy] using this
@@ -1339,8 +1370,9 @@ theorem Tm.toRT_pol : ∀ (f : Tm .prop) (pol : Bool) {Γ : List GS} {bv : List 
         obtain ⟨y, hy, -, hf⟩ := (hval x hx).1 hx'
         obtain ⟨b, hb', h1, -⟩ := ih y hy
         rw [hb'] at hf; cases hf
-        exact absurd (h1 rfl (hall y)) (by simp)
-    · rintro rfl hnone y
+        exact absurd (h1 rfl ((Tm.denote_all V _ s body).1 hall y)) (by simp)
+    · rintro rfl hnone
+      refine (Tm.denote_all V _ s body).2 fun y => ?_
       have hd0 : d = false := by simpa using hnone
       obtain ⟨x, hx, e⟩ := GS.enc_into V s y
       have hy : GS.inD V s y := by cases s <;> simp_all [GS.isU, GS.inD]
@@ -1360,7 +1392,7 @@ end
 /-! ## The check, and its soundness, once -/
 
 theorem AllHold.mem {V : Val} :
-    ∀ {hyps : List BForm}, AllHold V hyps → ∀ f ∈ hyps, f.denote V []
+    ∀ {hyps : List BForm}, AllHold V hyps → ∀ f ∈ hyps, (f.denote V []).down
   | [], _, _, h => by simp at h
   | _ :: _, ⟨h1, h2⟩, _, h => by
     simp only [List.mem_cons] at h

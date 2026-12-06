@@ -98,6 +98,8 @@ structure Atoms where
   /-- Uninterpreted sorts: the Lean type of sort `j`, and a term of it. -/
   utys : Array Expr := #[]
   uwit : Array Expr := #[]
+  /-- The universe of the uninterpreted sorts' types (`Sort u`): one for all. -/
+  ulvl : Option Level := none
   /-- The binders being read, outermost first: each one's local and sort. -/
   bound : Array (Expr × GS) := #[]
   /-- Closed `Bool` terms whose `t = true ∨ t = false` has been added, and
@@ -182,20 +184,23 @@ def funIdx (g : Expr) (ks : Array ArgKind) (r : ResKind) : ReifyM Nat := do
   for h : i in [:s.funcs.size] do
     if s.funRes[i]! == r && s.funArgs[i]! == ks then
       if s.funcs[i] == g then return i
-      if ← withReducible (isDefEq s.funcs[i] g) then return i
+      -- instances unfolded: one function written through two instance paths
+      -- (`Group.toMul …`, `Semigroup.toMul …`) is one symbol
+      if ← withReducibleAndInstances (isDefEq s.funcs[i] g) then return i
   set { s with funcs := s.funcs.push g, funArgs := s.funArgs.push ks, funRes := s.funRes.push r }
   return s.funcs.size
 
-/-- A type read as an uninterpreted sort: a closed type in `Type` that is not
+/-- A type read as an uninterpreted sort: a closed type, in any universe but `Prop`, that is not
 a proposition, a function type, or one of the types the reader interprets. -/
 def isUserTy (t : Expr) : MetaM Bool := do
   let t ← whnfR t
-  if t.hasLooseBVars || t.hasMVar || t.isForall || t.isProp then return false
+  if t.hasLooseBVars || t.hasMVar || t.isForall || t.isSort then return false
   if t.isConstOf ``Int || t.isConstOf ``Nat || t.isConstOf ``Real then return false
   -- an instance argument is not a term of the goal
   if (← isClass? t).isSome then return false
+  -- any universe but `Prop`: all of a goal's sorts must share one (`sortIdx`)
   match ← whnfR (← inferType t) with
-  | .sort (.succ .zero) => return true
+  | .sort l => return l.normalize != .zero
   | _ => return false
 
 /-- A closed term of `ty`: a local of that type, or its `Nonempty` instance's
@@ -218,8 +223,12 @@ def sortIdx (ty wit : Expr) : ReifyM Nat := do
     if ← withReducible (isDefEq s.utys[j] ty) then return j
   -- a witness must be closed; failing one, the type's `Nonempty` instance
   let wit ← if ← hasBound wit then closedWitness ty else pure wit
+  let .sort l ← whnfR (← inferType ty) | throwError "reify: not a type: {ty}"
+  if let some l0 := s.ulvl then
+    unless ← isLevelDefEq l0 l do
+      throwError "reify: uninterpreted sorts in different universes ({l0}, {l}: {ty} after {s.utys}) are not supported"
   let s ← get
-  set { s with utys := s.utys.push ty, uwit := s.uwit.push wit }
+  set { s with utys := s.utys.push ty, uwit := s.uwit.push wit, ulvl := some l }
   -- `Bool` is the sort with exactly the terms `true` and `false`
   if ty.isConstOf ``Bool then
     modify fun s => { s with facts := s.facts.push (mkConst ``bool_true_ne_false) }
@@ -709,6 +718,10 @@ structure Goal where
   hypsE : Expr
   atoms : Atoms
 
+/-- The universe of the goal's uninterpreted sorts (`Sort u`): the level at
+which a producer's refutation theorem (`∀ V : Val.{u}, …`) is applied. -/
+def Goal.lvl (g : Goal) : Level := g.atoms.ulvl.getD Level.one
+
 /-- Prove `c = true` (a closed Boolean) by `native_decide`. -/
 def nativeDecide (c : Expr) : TacticM Expr := do
   let ty ← mkEq c (mkConst ``Bool.true)
@@ -719,24 +732,27 @@ def nativeDecide (c : Expr) : TacticM Expr := do
 
 /-- Function `j` as a function of its argument list: `fun l => g (l[0] …) …`,
 with each argument read back at its kind and the result wrapped at its. -/
-def funLambda (U : Expr) (wit : Array Expr) (g : Expr) (ks : Array ArgKind) (r : ResKind) :
-    Expr :=
-  let gval := mkApp (mkConst ``GVal) U
-  let dflt := mkApp2 (mkConst ``GVal.int) U (Lean.toExpr (0 : Int))
+def funLambda (lu : Level) (U : Expr) (tys wit : Array Expr) (g : Expr) (ks : Array ArgKind)
+    (r : ResKind) : Expr :=
+  let gval := mkApp (mkConst ``GVal [lu]) U
+  let dflt := mkApp2 (mkConst ``GVal.int [lu]) U (Lean.toExpr (0 : Int))
   let nth (k : Nat) : Expr :=
-    mkAppN (mkConst ``List.getD [Level.zero]) #[gval, .bvar 0, mkNatLit k, dflt]
+    mkAppN (mkConst ``List.getD [lu]) #[gval, .bvar 0, mkNatLit k, dflt]
   let arg (k : Nat) : Expr := match ks[k]! with
-    | .prop => mkApp2 (mkConst ``GVal.toProp) U (nth k)
-    | .int => mkApp2 (mkConst ``GVal.toInt) U (nth k)
-    | .nat => mkApp (mkConst ``Int.toNat) (mkApp2 (mkConst ``GVal.toInt) U (nth k))
-    | .real => mkApp2 (mkConst ``GVal.toReal) U (nth k)
-    | .usort j => mkApp4 (mkConst ``GVal.toU) U (mkNatLit j) wit[j]! (nth k)
+    | .prop => mkApp2 (mkConst ``GVal.toProp [lu]) U (nth k)
+    | .int => mkApp2 (mkConst ``GVal.toInt [lu]) U (nth k)
+    | .nat => mkApp (mkConst ``Int.toNat) (mkApp2 (mkConst ``GVal.toInt [lu]) U (nth k))
+    | .real => mkApp2 (mkConst ``GVal.toReal [lu]) U (nth k)
+    | .usort j => mkApp2 (mkConst ``Box.down [lu]) tys[j]!
+        (mkApp4 (mkConst ``GVal.toU [lu]) U (mkNatLit j)
+          (mkApp2 (mkConst ``Box.up [lu]) tys[j]! wit[j]!) (nth k))
   let body := mkAppN g ((List.range ks.size).map arg).toArray
   let body := match r with
-    | .prop | .int | .real | .usort _ => body
+    | .prop | .int | .real => body
+    | .usort j => mkApp2 (mkConst ``Box.up [lu]) tys[j]! body
     | .nat => natCast body
     | .bool => mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``Bool) body (mkConst ``Bool.true)
-  mkLambda `l .default (mkApp (mkConst ``List [Level.zero]) gval) body
+  mkLambda `l .default (mkApp (mkConst ``List [lu]) gval) body
 
 def GS.renameSorts (π : Nat → Nat) : GS → GS
   | .usort j => .usort (π j)
@@ -793,8 +809,8 @@ def Goal.renameSorts (g : Goal) (π : Nat → Nat) (size : Nat) : Goal :=
       sorts := a.sorts.map (·.renameSorts π)
       funArgs := a.funArgs.map (·.map (·.renameSorts π))
       funRes := a.funRes.map (·.renameSorts π)
-      utys := place a.utys (mkConst ``PUnit [Level.one])
-      uwit := place a.uwit (mkConst ``PUnit.unit [Level.one]) } }
+      utys := place a.utys (mkConst ``PUnit [g.lvl])
+      uwit := place a.uwit (mkConst ``PUnit.unit [g.lvl]) } }
 
 /-- `∃` out of a disjunction, for prenexing: the type must be inhabited. -/
 theorem or_exists_prenex {α : Sort _} [Nonempty α] {b : Prop} {p : α → Prop} :
@@ -844,6 +860,59 @@ def skolemTarget? : TacticM (Option Name) := do
         return some n
     return none
 
+/-- A lemma's instances at the goal's types: each leading type binder
+instantiated by each candidate type in turn, each instance binder by
+synthesis. A lemma without type binders is itself. Results with anything left
+uninstantiated are dropped. -/
+partial def monoInsts (cands : Array Expr) (e : Expr) (fuel : Nat := 3) : MetaM (Array Expr) := do
+  match ← whnfR (← inferType e) with
+  | .forallE _ A _ bi =>
+    if (← whnfR A).isSort && !A.isProp then
+      if fuel == 0 then return #[]
+      let mut out := #[]
+      for T in cands do
+        let saved ← saveState
+        try
+          if ← isDefEq (← inferType T) A then
+            for r in ← monoInsts cands (mkApp e T) (fuel - 1) do
+              let r ← instantiateMVars r
+              unless r.hasMVar do out := out.push r
+        catch _ => pure ()
+        saved.restore
+      return out
+    else if bi.isInstImplicit then
+      match ← trySynthInstance A with
+      | .some inst => monoInsts cands (mkApp e inst) fuel
+      | _ => return #[]
+    else return #[e]
+  | _ => return #[e]
+
+/-- Add a lemma named by a hint at the goal's types, if it quantifies over
+types (`mul_assoc`, over any semigroup); `false` if it does not. -/
+def monoHint (h : Term) : TacticM Bool := do
+  unless h.raw.isIdent do return false
+  let some c ← (try some <$> realizeGlobalConstNoOverloadWithInfo h.raw catch _ => pure none)
+    | return false
+  let g ← getMainGoal
+  g.withContext do
+    let e ← mkConstWithFreshMVarLevels c
+    let .forallE _ A _ _ ← whnfR (← inferType e) | return false
+    unless (← whnfR A).isSort && !A.isProp do return false
+    -- the candidates: the goal's types
+    let mut cands := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail || d.isLet then continue
+      if let .sort l ← whnfR d.type then
+        if l.normalize != .zero then cands := cands.push d.toExpr
+    let rs ← monoInsts cands e
+    if rs.isEmpty then return false
+    let mut g := g
+    for r in rs do
+      let (_, g') ← (← g.assert `hmono (← instantiateMVars (← inferType r)) r).intro1P
+      g := g'
+    replaceMainGoal [g]
+    return true
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
 itself, or `g` with its uninterpreted sorts renumbered. -/
@@ -853,6 +922,7 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
   -- the hints, as hypotheses: a lemma with implicit arguments Lean cannot
   -- fill is taken whole (`@h`); one the reader cannot use is an atom
   for h in hints do
+    if ← monoHint h then continue
     try evalTactic (← `(tactic| have := $h))
     catch e =>
       if h.raw.isIdent then evalTactic (← `(tactic| have := @$(⟨h.raw⟩)))
@@ -959,35 +1029,38 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
     let vz ← table (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let vr ← table (.num .real) (mkConst ``Real) real0
     -- the uninterpreted sorts' types, and their table
-    let L ← mkListLit (mkSort Level.one) st.utys.toList
-    let U := mkApp (mkConst ``tyAt) L
+    let lu := g'.lvl
+    let L ← mkListLit (mkSort lu) st.utys.toList
+    let U := mkApp (mkConst ``tyAt [lu]) L
     -- function `j`, in the table of its result's sort
-    let listG := mkApp (mkConst ``List [Level.zero]) (mkApp (mkConst ``GVal) U)
+    let listG := mkApp (mkConst ``List [lu]) (mkApp (mkConst ``GVal [lu]) U)
     let nf := st.funcs.size
-    let lam (j : Nat) : Expr := funLambda U st.uwit st.funcs[j]! st.funArgs[j]! st.funRes[j]!
+    let lam (j : Nat) : Expr :=
+      funLambda lu U st.utys st.uwit st.funcs[j]! st.funArgs[j]! st.funRes[j]!
     let ftable (srt : GS) (ty dflt : Expr) : MetaM Expr := do
       let fty := Expr.forallE `l listG ty .default
       let f0 := mkLambda `l .default listG dflt
       let l ← mkListLit fty ((List.range nf).map fun j =>
         if st.funRes[j]!.gs == srt then lam j else f0)
       return mkLambda `i .default (mkConst ``Nat)
-        (mkAppN (mkConst ``List.getD [Level.zero]) #[fty, l, .bvar 0, f0])
+        (mkAppN (mkConst ``List.getD [← getDecLevel fty]) #[fty, l, .bvar 0, f0])
     let fp ← ftable .prop (mkSort Level.zero) (mkConst ``False)
     let fz ← ftable (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let fr ← ftable (.num .real) (mkConst ``Real) real0
-    let mut tab := mkApp (mkConst ``UTab.nil) L
+    let mut tab := mkApp (mkConst ``UTab.nil [lu]) L
     for j' in [:st.utys.size] do
       let j := st.utys.size - 1 - j'
       let T := st.utys[j]!
       let d := st.uwit[j]!
-      let rest ← mkListLit (mkSort Level.one) (st.utys.toList.drop (j + 1))
-      let atoms ← mkListLit T ((List.range n).map fun i =>
-        if st.sorts[i]! == .usort j then st.exprs[i]! else d)
-      let fty := Expr.forallE `l listG T .default
+      let box (x : Expr) := mkApp2 (mkConst ``Box.up [lu]) T x
+      let rest ← mkListLit (mkSort lu) (st.utys.toList.drop (j + 1))
+      let atoms ← mkListLit (mkApp (mkConst ``Box [lu]) T) ((List.range n).map fun i =>
+        box (if st.sorts[i]! == .usort j then st.exprs[i]! else d))
+      let fty := Expr.forallE `l listG (mkApp (mkConst ``Box [lu]) T) .default
       let fns ← mkListLit fty ((List.range nf).map fun f =>
-        if st.funRes[f]!.gs == .usort j then lam f else mkLambda `l .default listG d)
-      tab := mkAppN (mkConst ``UTab.cons) #[L, T, rest, d, atoms, fns, tab]
-    let V := mkAppN (mkConst ``Val.ofTables) #[L, tab, vp, vz, vr, fp, fz, fr]
+        if st.funRes[f]!.gs == .usort j then lam f else mkLambda `l .default listG (box d))
+      tab := mkAppN (mkConst ``UTab.cons [lu]) #[L, T, rest, d, atoms, fns, tab]
+    let V := mkAppN (mkConst ``Val.ofTables [lu]) #[L, tab, vp, vz, vr, fp, fz, fr]
     -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
     let mut pty := mkConst ``True
@@ -995,7 +1068,7 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       let hty ← inferType h
       pf := mkApp4 (mkConst ``And.intro) hty pty h pf
       pty := mkApp2 (mkConst ``And) hty pty
-    let want := mkApp2 (mkConst ``AllHold) V hypsE
+    let want := mkApp2 (mkConst ``AllHold [lu]) V hypsE
     unless ← isDefEq want pty do
       throwError "the hypotheses do not match their reading (a bug in the reifier)"
     g.assign (mkApp2 refuter V (← mkExpectedTypeHint pf want))

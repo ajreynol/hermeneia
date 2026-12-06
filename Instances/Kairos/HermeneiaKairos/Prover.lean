@@ -92,6 +92,14 @@ def smtArgs (d : Nat) : Args → String
   | .cons _ a rest => s!" {smtT d a}{smtArgs d rest}"
 end
 
+/-- cvc5's time limit, in seconds (`0`: none). Quantified queries can make it
+run forever (instantiation over an infinite term universe); past the limit it
+answers `unknown` and the tactic fails. -/
+register_option kairos.timeout : Nat := {
+  defValue := 30
+  descr := "cvc5's time limit for `kairos`, in seconds (0: none)"
+}
+
 def cvc5Opts : Array String :=
   #["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes", "--enum-inst",
     "--proof-granularity=dsl-rewrite", "--no-proof-chain-m-res",
@@ -101,7 +109,7 @@ def cvc5Opts : Array String :=
 or function), the function table (function → Logos number), and the
 uninterpreted sorts in the order the proof declares them. -/
 def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
-    (funRes : Array ResKind) (hyps : List BForm) :
+    (funRes : Array ResKind) (hyps : List BForm) (timeout : Nat := 0) :
     IO (String × List Nat × List Nat × List Nat) := do
   let sdecls := (List.range nsorts).map fun j => s!"(declare-sort U{j} 0)"
   let decls := (List.range sorts.size).map fun i =>
@@ -115,7 +123,7 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
   let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT 0 ·})") ++ ["(check-sat)", ""])
   IO.FS.withTempFile fun h path => do
     h.putStr q; h.flush
-    let out ← IO.Process.output { cmd := "cvc5", args := cvc5Opts.push path.toString }
+    let out ← IO.Process.output { cmd := "cvc5", args := (cvc5Opts.push s!"--tlimit={timeout * 1000}").push path.toString }
     let lines := out.stdout.splitOn "\n" |>.filter (· ≠ "")
     match lines with
     | "unsat" :: body =>
@@ -133,7 +141,10 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
         else none
       return ("\n".intercalate body ++ "\n", tbl, ftbl, usorts)
     | ans :: _ => throw <| IO.userError s!"cvc5 answered {ans}{out.stderr}"
-    | [] => throw <| IO.userError s!"cvc5 printed nothing: {out.stderr}"
+    | [] =>
+      if (out.stderr.splitOn "timeout").length > 1 then
+        throw <| IO.userError s!"cvc5 timed out (`kairos.timeout`: {timeout} s)"
+      throw <| IO.userError s!"cvc5 printed nothing: {out.stderr}"
 
 open Lean Elab Tactic in
 /-- Close the goal by a cvc5 proof, checked by Kairos inside Lean.
@@ -149,6 +160,7 @@ open Lean Elab Tactic in
     let k := g.atoms.utys.size
     let (txt, tbl, ftbl, usorts) ←
       solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
+        (kairos.timeout.get (← getOptions))
     -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
     -- renumber the goal's to match (the rest after them; `0` is unused)
     let rest := (List.range k).filter (!usorts.contains ·)
@@ -158,7 +170,7 @@ open Lean Elab Tactic in
     let c := mkApp4 (mkConst ``checkK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE
     let ok ← try nativeDecide c catch e =>
       throwError "kairos: the proof was not accepted\n{e.toMessageData}"
-    return (mkApp5 (mkConst ``refuteK) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
+    return (mkApp5 (mkConst ``refuteK [g.lvl]) (toExpr tbl) (toExpr ftbl) (mkStrLit txt) g.hypsE ok, g)
 
 end Hermeneia.Kairos.Prover
 

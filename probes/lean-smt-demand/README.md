@@ -107,6 +107,14 @@ sorts in `Sort u` (`Auto.lean`, `Examples/Demo`, `EUF/Example`); 5 need
 The transplant drops it, so these numbers were remeasured for `Issues/` and
 `Bool/`, with the new `file-regex` argument.
 
+**After C14** (sorts in any universe, hints over types instantiated at the
+goal's types, cvc5's time limit;
+[`sites-2026-12-06-c14.json`](sites-2026-12-06-c14.json)): `kairos` **186**,
+`telos` **181**, none lost. Gained: `Examples/Demo` 3 and `EUF/Example` 2 on
+both, and `Auto.lean` 4 for `kairos`. `telos` proves those 4 when run alone,
+but hangs on `Auto.lean`'s `[x] ++ [y]` goal (Telos has no resource limit),
+and the file times out.
+
 The syntactic count of section 1 overstated coverage in one place before
 C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered
 while the reader read `ℝ` only.

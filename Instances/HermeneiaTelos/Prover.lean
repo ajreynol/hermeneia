@@ -119,7 +119,7 @@ open Lean Elab Tactic in
     let c := mkApp (mkConst ``checkT) g.hypsE
     let ok ← try nativeDecide c catch e =>
       throwError "telos: Telos did not refute the hypotheses (or they are outside its fragment)\n{e.toMessageData}"
-    return (mkApp2 (mkConst ``refuteT) g.hypsE ok, g)
+    return (mkApp2 (mkConst ``refuteT [g.lvl]) g.hypsE ok, g)
 
 end Hermeneia.Telos.Prover
 
