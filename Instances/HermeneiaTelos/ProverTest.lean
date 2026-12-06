@@ -217,6 +217,16 @@ example (x : BitVec 8) (h : x < 3#8) : x ≤ 2#8 := by telos
 example (x y : BitVec 8) (h : x > y) : y ≠ x := by telos
 example (x y : BitVec 4) : (x ++ y).extractLsb 3 0 = y := by telos
 example (x : BitVec 4) : (x.setWidth 8).extractLsb 7 4 = 0#4 := by telos
+-- sign extension, rotations (unfolded to shifts), the overflow predicates
+example (x : BitVec 8) : (x.signExtend 12 < 37#12) = (x < 37#8) := by telos
+example (x : BitVec 8) : x.rotateLeft 3 = x.extractLsb 4 0 ++ x.extractLsb 7 5 := by telos
+example (x : BitVec 8) : x.rotateRight 3 = x.extractLsb 2 0 ++ x.extractLsb 7 3 := by telos
+example (x y : BitVec 8) :
+    (x.uaddOverflow y = true) = (((0#1 ++ x) + (0#1 ++ y)).extractLsb 8 8 = 1#1) := by telos
+example (x : BitVec 8) : (x.negOverflow = true) = (x = 128#8) := by telos
+-- SMT-LIB's division (`smtUDiv`: by zero, all ones)
+example (x : BitVec 8) : x.smtUDiv 4#8 = 0#2 ++ x.extractLsb 7 2 := by telos
+example (x : BitVec 8) : x.smtUDiv 0 = 255#8 := by telos
 example (f : BitVec 8 → BitVec 8) (x y : BitVec 8) (h : x - y = 0) : f x = f y := by telos
 example (f : BitVec 8 → Int) (x : BitVec 8) (h : f x > 0) (h2 : f (x + 0) < 1) : False := by telos
 

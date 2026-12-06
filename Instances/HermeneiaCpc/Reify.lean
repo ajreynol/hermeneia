@@ -655,6 +655,11 @@ partial def reifyBV (w : Nat) (e : Expr) : ReifyM (Tm (.bv w)) := do
   | ``BitVec.setWidth, #[n, v, x] | ``BitVec.zeroExtend, #[n, v, x] =>
     if let (some n, some v) := (← natVal? n, ← natVal? v) then
       if 0 < n && n ≤ v && v == w then return .zext n w (← reifyBV n x)
+  | ``BitVec.smtUDiv, #[n, x, y] =>
+    if (← natVal? n) == some w then return .bvop .udiv w (← reifyBV w x) (← reifyBV w y)
+  | ``BitVec.signExtend, #[n, v, x] =>
+    if let (some n, some v) := (← natVal? n, ← natVal? v) then
+      if 0 < n && n ≤ v && v == w then return .sext n w (← reifyBV n x)
   | _, _ => pure ()
   match ← appHead? e [.bv w] with
   | some (f, ks, _, args) => return .app f (.bv w) (← reifyArgs ks args)
@@ -726,6 +731,16 @@ partial def reifyB (e : Expr) : ReifyM BForm := do
   | (``False, #[]) => return .ff
   | (``Eq, #[ty, a, b]) =>
     if let some w ← bvWidth? ty then return .bveq w (← reifyBV w a) (← reifyBV w b)
+    -- the bit-vector overflow predicates, as propositions
+    if ty.isConstOf ``Bool && b.consumeMData.isConstOf ``Bool.true then
+      match a.consumeMData.getAppFnArgs with
+      | (``BitVec.uaddOverflow, #[n, x, y]) =>
+        if let some n ← natVal? n then
+          if 0 < n then return .uaddo n (← reifyBV n x) (← reifyBV n y)
+      | (``BitVec.negOverflow, #[n, x]) =>
+        if let some n ← natVal? n then
+          if 0 < n then return .nego n (← reifyBV n x)
+      | _ => pure ()
     if isIntTy ty then return .eq .int (← reifyI a) (← reifyI b)
     if isRealTy ty then return .eq .real (← reifyR a) (← reifyR b)
     if let some j ← userSort? ty a then return .ueq j (← reifyU j a) (← reifyU j b)
@@ -785,6 +800,7 @@ def BvOp.toExpr : BvOp → Expr
   | .urem => mkConst ``BvOp.urem
   | .shl => mkConst ``BvOp.shl
   | .lshr => mkConst ``BvOp.lshr
+  | .udiv => mkConst ``BvOp.udiv
 
 /-- `rfl : n = n`, standing for a width equation that holds by computation. -/
 def natRefl (n : Nat) : Expr := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Nat) (mkNatLit n)
@@ -824,6 +840,9 @@ def Tm.toExpr : {s : GS} → Tm s → Expr
   | _, .extract w hi lo u _ a => mkAppN (mkConst ``Tm.extract)
       #[mkNatLit w, mkNatLit hi, mkNatLit lo, mkNatLit u, natRefl u, a.toExpr]
   | _, .zext w v a => mkApp3 (mkConst ``Tm.zext) (mkNatLit w) (mkNatLit v) a.toExpr
+  | _, .sext w v a => mkApp3 (mkConst ``Tm.sext) (mkNatLit w) (mkNatLit v) a.toExpr
+  | _, .uaddo w a b => mkApp3 (mkConst ``Tm.uaddo) (mkNatLit w) a.toExpr b.toExpr
+  | _, .nego w a => mkApp2 (mkConst ``Tm.nego) (mkNatLit w) a.toExpr
 
 def Args.toExpr : Args → Expr
   | .nil => mkConst ``Args.nil
@@ -934,6 +953,9 @@ def Tm.renameSorts (π : Nat → Nat) : {s : GS} → Tm s → Tm (s.renameSorts 
   | _, .concat w v u h a b => .concat w v u h (a.renameSorts π) (b.renameSorts π)
   | _, .extract w hi lo u h a => .extract w hi lo u h (a.renameSorts π)
   | _, .zext w v a => .zext w v (a.renameSorts π)
+  | _, .sext w v a => .sext w v (a.renameSorts π)
+  | _, .uaddo w a b => .uaddo w (a.renameSorts π) (b.renameSorts π)
+  | _, .nego w a => .nego w (a.renameSorts π)
 
 def Args.renameSorts (π : Nat → Nat) : Args → Args
   | .nil => .nil
@@ -1108,13 +1130,14 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
   -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `abs`/`max`/`min`
   -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases, the
-  -- cast `Nat → Int` into an `if`'s branches:
+  -- cast `Nat → Int` into an `if`'s branches, bit-vector rotations to shifts:
   -- rewriting with proofs, so nothing is trusted
   try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
       abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
       Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
-      ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj, Nat.cast_ite] at *))
+      ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj, Nat.cast_ite,
+      BitVec.rotateLeft, BitVec.rotateLeftAux, BitVec.rotateRight, BitVec.rotateRightAux] at *))
   catch _ => pure ()
   -- quantifiers: each quantified hypothesis in negation normal form, its
   -- existentials moved outwards through `∧` and `∨`, existential hypotheses

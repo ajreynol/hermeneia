@@ -576,6 +576,30 @@ decoder and Logos are unchanged.
   and `++`, which needs `List.append`'s definition), `BitVec/Rewrites` 2,
   `Rat/linarith` 2 (`∃ x : ℚ`, where cvc5 answers unknown) and `EUF/Issue126` 1.
 
+**C19. Bit-vectors completed. Done 2026-12-06.**
+- **New on the goal side.** `signExtend`, `uaddOverflow`, `negOverflow` (as
+  `… = true`) and `smtUDiv`, SMT-LIB's division (by zero, all ones), map to
+  `sign_extend`, `bvuaddo`, `bvnego` and `bvudiv`, which the fragment already
+  evaluated (C17). Each needs a lemma that Logos's integer expression is the Lean
+  operation; `uts_toInt` shows Logos's signed value is `toInt`. Lean's `/`
+  differs from `bvudiv` at zero and stays an atom. `negOverflow` is read at
+  positive widths only: at width 0 Logos and Lean disagree.
+- **Rotations** are unfolded before reading (`rotateLeft x k` is
+  `x <<< k % w ||| x >>> (w - k % w)`): shifts by numerals, no new constructor.
+- **Universes, measured first.** The four `Auto.lean` `Set` goals were to be
+  next: they mix sorts of two universes. Restated in one universe, cvc5 still
+  answers `unknown` on all four (the hints combine `↔` with `∃`; lean-smt
+  preprocesses them with `+mono`), so lifting sorts would gain nothing yet.
+- **Checked.** 7 new tests on each tactic (144 each, both pass); `refute`
+  reports standard axioms only.
+- **Measured**
+  ([`sites-2026-12-06-c19.json`](../probes/lean-smt-demand/sites-2026-12-06-c19.json)):
+  `kairos` **221**, `telos` **220** (from 214/213), lean-smt 217, none lost: the
+  tactics now prove more of lean-smt's suite than lean-smt. All 7 gains are in
+  `BitVec/Rewrites`; `BitVec/` is 36 of 37, the last `smtRedor`, which exists
+  only in lean-smt. Left that lean-smt proves: `Auto.lean` 5, `Rat/linarith` 2,
+  `EUF/Issue126` 1, `smtRedor`. The tactics prove 13 sites lean-smt does not.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -588,7 +612,7 @@ The plan, as written before measuring:
 | --- | --- | --- | --- |
 | datatypes | yes | yes | parametric datatypes: Logos refuses them |
 | arrays | yes | yes | almost-constant maps: only such Lean functions realise |
-| bit-vectors | yes | yes | done (C17); signed operations, rotations and overflow predicates left |
+| bit-vectors | yes | yes | done (C17, C19); signed comparisons, division and `bvashr` left |
 | strings | partial | yes | out-of-range operations need explicit side conditions |
 | quantifiers | yes | yes | done (C12); a universal over a user sort only at positive polarity |
 
@@ -602,7 +626,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C18:** done (§4).
+3. **C1–C4, C6–C19:** done (§4).
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

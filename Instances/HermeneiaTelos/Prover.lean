@@ -35,6 +35,7 @@ def bvKind : BvOp → Kind
   | .urem => .BITVECTOR_UREM
   | .shl => .BITVECTOR_SHL
   | .lshr => .BITVECTOR_LSHR
+  | .udiv => .BITVECTOR_UDIV
 
 /-- The Telos type of a function with these arguments and range `r`. -/
 def fnType : Args → TypeNode → TypeNode
@@ -83,6 +84,9 @@ def nodeT (d : Nat) : {s : GS} → Tm s → Node
   | _, .concat _ _ _ _ a b => Node.mkNode .BITVECTOR_CONCAT #[nodeT d a, nodeT d b]
   | _, .extract _ hi lo _ _ a => Node.mkIndexedNode .BITVECTOR_EXTRACT #[hi, lo] #[nodeT d a]
   | _, .zext w v a => Node.mkIndexedNode .BITVECTOR_ZERO_EXTEND #[(v - w : Nat)] #[nodeT d a]
+  | _, .sext w v a => Node.mkIndexedNode .BITVECTOR_SIGN_EXTEND #[(v - w : Nat)] #[nodeT d a]
+  | _, .uaddo _ a b => Node.mkNode .BITVECTOR_UADDO #[nodeT d a, nodeT d b]
+  | _, .nego _ a => Node.mkNode .BITVECTOR_NEGO #[nodeT d a]
 
 def nodeArgs (d : Nat) : Args → List Node
   | .nil => []

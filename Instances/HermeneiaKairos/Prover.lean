@@ -60,7 +60,7 @@ def sortOf : GS → String
 
 def bvName : BvOp → String
   | .and => "bvand" | .or => "bvor" | .xor => "bvxor" | .add => "bvadd" | .sub => "bvsub"
-  | .mul => "bvmul" | .urem => "bvurem" | .shl => "bvshl" | .lshr => "bvlshr"
+  | .mul => "bvmul" | .urem => "bvurem" | .shl => "bvshl" | .lshr => "bvlshr" | .udiv => "bvudiv"
 
 mutual
 /-- A goal term in SMT-LIB, under `d` binders: binder `k` (outermost `0`)
@@ -102,6 +102,9 @@ def smtT (d : Nat) : {s : GS} → Tm s → String
   | _, .concat _ _ _ _ a b => s!"(concat {smtT d a} {smtT d b})"
   | _, .extract _ hi lo _ _ a => s!"((_ extract {hi} {lo}) {smtT d a})"
   | _, .zext w v a => s!"((_ zero_extend {v - w}) {smtT d a})"
+  | _, .sext w v a => s!"((_ sign_extend {v - w}) {smtT d a})"
+  | _, .uaddo _ a b => s!"(bvuaddo {smtT d a} {smtT d b})"
+  | _, .nego _ a => s!"(bvnego {smtT d a})"
 
 def smtArgs (d : Nat) : Args → String
   | .nil => ""
