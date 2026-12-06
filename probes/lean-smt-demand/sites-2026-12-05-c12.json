@@ -1,0 +1,1657 @@
+{
+ "note": "2026-12-05 after C12",
+ "sites": [
+  {
+   "file": "Auto.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 3,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 4,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 5,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 6,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 7,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Auto.lean",
+   "i": 8,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Add.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Add.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Add.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 3,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 4,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 5,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/BitwiseAC.lean",
+   "i": 6,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/NotNot.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/NotNot.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 3,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 4,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 5,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 6,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 7,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 8,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 9,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 10,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 11,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 12,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 13,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 14,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 15,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 16,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 17,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 18,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/Rewrites.lean",
+   "i": 19,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "BitVec/ShiftAmount.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/ShiftAmount.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/ShiftAmount.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/ShiftAmount.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "BitVec/Urem.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Addition.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Arity6.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Arity6.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Arity6.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Arity6.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Assoc.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Bool/Comm.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Bool/Cong.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Conjunction.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/DisjunctiveSyllogism.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Exists'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Falsum.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/HypotheticalSyllogism.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/ModusPonens'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/ModusPonens.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/ModusTollens.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/PropExt.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Refl.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Resolution.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Simplification.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Symm.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Trans.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Triv''.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Triv'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Triv.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Bool/Verum.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "EUF/Example.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "EUF/Example.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "EUF/Issue100.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "EUF/Issue126.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "EUF/Issue97.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Examples/Demo.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Examples/Demo.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Examples/Demo.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Arith.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Int/Arith.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Arith.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Binders.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Binders.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Binders.lean",
+   "i": 2,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Binders.lean",
+   "i": 3,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Cong.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Dvd.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Dvd.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Dvd.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/DvdTimeout.lean",
+   "i": 0,
+   "telos": "other-error",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/ForallExists.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Let.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Let.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Let.lean",
+   "i": 4,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Let.lean",
+   "i": 5,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Let.lean",
+   "i": 6,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/Neg.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 5,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 6,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 7,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 8,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 9,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 10,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 11,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 12,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 13,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 14,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 15,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 16,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 17,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 18,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 19,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 20,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 21,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Int/linarith.lean",
+   "i": 22,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Issues/Issue215a.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Issues/Issue215b.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Issues/Issue215c.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Issues/ReconstructArithSumUB.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Cong.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Exists''.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Exists'.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Forall'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Max.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Max.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/NeqZero.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Nat/NeqZero.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Triv'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/Triv.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/ZeroSub'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/ZeroSub'.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Nat/ZeroSub.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Addition.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Assoc.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Prop/Comm.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "tactic-failed"
+  },
+  {
+   "file": "Prop/Cong.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Conjunction.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/DisjunctiveSyllogism.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Exists'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Falsum.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/HypotheticalSyllogism.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Iff.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/ModusPonens'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/ModusPonens.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/ModusPonens.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/ModusPonens.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/ModusTollens.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/PropExt.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Refl.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Resolution.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Simplification.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Symm.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Trans.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Triv''.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Triv'.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Triv.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Prop/Verum.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Quant.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "tactic-failed",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 0,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 1,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 4,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 5,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 6,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 7,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 8,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 9,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 10,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 11,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 12,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 13,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 14,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 15,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 16,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 17,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 18,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 19,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 21,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 22,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 23,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 25,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 26,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 27,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "Rat/linarith.lean",
+   "i": 28,
+   "telos": "tactic-failed",
+   "kairos": "other-error",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 0,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 1,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 2,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 3,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 4,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 5,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 6,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 7,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 8,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 9,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 10,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 11,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 12,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 13,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 14,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 15,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 16,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 17,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 18,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 19,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 20,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 21,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 22,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 23,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 24,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 25,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 26,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 27,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 28,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 29,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 30,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 31,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 32,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 33,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 34,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 35,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 36,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 38,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 39,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 40,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 42,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 43,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 44,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 45,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 46,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  },
+  {
+   "file": "linarith.lean",
+   "i": 47,
+   "telos": "proved",
+   "kairos": "proved",
+   "smt": "proved"
+  }
+ ]
+}

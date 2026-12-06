@@ -110,10 +110,12 @@ The transplant drops it, so these numbers were remeasured for `Issues/` and
 **After C14** (sorts in any universe, hints over types instantiated at the
 goal's types, cvc5's time limit;
 [`sites-2026-12-06-c14.json`](sites-2026-12-06-c14.json)): `kairos` **186**,
-`telos` **181**, none lost. Gained: `Examples/Demo` 3 and `EUF/Example` 2 on
-both, and `Auto.lean` 4 for `kairos`. `telos` proves those 4 when run alone,
-but hangs on `Auto.lean`'s `[x] ++ [y]` goal (Telos has no resource limit),
-and the file times out.
+`telos` **185**, none lost. Gained on both: `Examples/Demo` 3, `EUF/Example` 2,
+`Auto.lean` 4.
+
+The transplant now runs files in parallel (`--jobs`, default 2), with a
+180 s timeout per file run (`--timeout`), and caches each file's reachability
+probe. A full run of both tactics went from 70–90 minutes to 9.5 minutes.
 
 The syntactic count of section 1 overstated coverage in one place before
 C10: lean-smt translates `ℚ` to `Real`, so the `Rat/` queries looked covered

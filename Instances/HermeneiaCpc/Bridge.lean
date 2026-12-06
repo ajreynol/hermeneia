@@ -401,10 +401,11 @@ end Hermeneia.Cpc
 
 /-! ## What the layers rest on
 
-Layer 0 reports only Lean's three standard axioms: the seam itself is
-kernel-clean, with no `native_decide` anywhere. Layer 1's model existence
-inherits two `native_decide` axioms from Logos's own canonicality proofs, and
-layer 2's coverage theorems report no compiler dependency either. -/
+All three layers report only Lean's three standard axioms: the seam,
+model existence and the coverage theorems are kernel-clean, with no
+`native_decide` anywhere. (Until Logos's December pins, model existence
+inherited two `native_decide` axioms from Logos's canonicality proofs; at
+`926cb3a` and `0fddfb6` it no longer does.) -/
 #print axioms Hermeneia.Cpc.no_realizing_model
 #print axioms Hermeneia.Cpc.exists_model
 #print axioms Hermeneia.Cpc.boolCover

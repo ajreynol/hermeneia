@@ -1,5 +1,9 @@
 # Initial correspondence ledger
 
+**Current baseline: [Rebuilt 2026-12-05](#rebuilt-2026-12-05)**, rechecked
+against the lockfiles on 2026-12-06. The rows' *status* column is kept
+current; the September inspection below is the historical starting point.
+
 Inspected 2026-09-16. These are source findings and planned proof obligations,
 **not certified coverage**. What has been compiled is the generic interface, its
 synthetic checks, and one instance against **full CPC**, whose rows below say so
@@ -21,6 +25,9 @@ even when a proposed concrete proof looks as simple as `rfl`.
 | Bit-vectors / strings | Indexed or validity-constrained representations. | Width, normalization, character domain and exceptional behavior before operation laws. | Deferred. |
 
 ## Evidence baseline
+
+*Historical (2026-09-16); the current pins are in
+[Rebuilt 2026-12-05](#rebuilt-2026-12-05).*
 
 The revisions below identify source inspection, not a single regenerated build.
 Both neighboring working trees were clean when read. Paths are relative to the
@@ -81,7 +88,12 @@ status now refers to these, not to the September baseline above.
 | Kairos, `Instances/Kairos/` | `e98c461a77e70c17565c6d4e1727e72ad931522e` |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
-| cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
+| cvc5 that produced `p-not-p.cpc`, and that `kairos` runs | `1.4.3.dev+main@a307c0f79e` |
+| lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
+
+Rechecked 2026-12-06: these are still the revisions in
+`Instances/lake-manifest.json`, `Instances/Kairos/lake-manifest.json` and
+`bench/lean-smt/lake-manifest.json`.
 
 What was read to write [`replay.md`](replay.md) is in its §7.
 

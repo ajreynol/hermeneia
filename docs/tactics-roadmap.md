@@ -459,12 +459,13 @@ decoder and Logos are unchanged.
 - **Checked.** 6 new tests on each tactic (115 in all, both pass).
 - **Measured** on lean-smt's suite
   ([`sites-2026-12-06-c14.json`](../probes/lean-smt-demand/sites-2026-12-06-c14.json)):
-  `kairos` **186**, `telos` **181** (from 177/176), lean-smt 217. No site
-  was lost. Gained: `Examples/Demo` 3 and `EUF/Example` 2 on both. For
-  `kairos`, also `Auto.lean` 4 (`List.head?`, the three `Group`
-  theorems), remeasured after the hints and the time limit. `telos` proves
-  those 4 too, but `Auto.lean` hangs on its `++` example, so the whole file
-  times out. Left, outside bit-vectors (18): `Auto.lean` 5 (four `Set`
+  `kairos` **186**, `telos` **185** (from 177/176), lean-smt 217. No site
+  was lost. Gained: `Examples/Demo` 3, `EUF/Example` 2 and `Auto.lean` 4
+  (`List.head?`, the three `Group` theorems) on both. `Auto.lean`'s `++` goal
+  no longer hangs `telos`: matching symbols up to instances reads `x ++ y` and
+  `x.append y` as one symbol, so the hint is trivial and the query `sat`. The
+  hang itself remains for goals like it
+  (a request to Telos for a resource limit is drafted). Left, outside bit-vectors (18): `Auto.lean` 5 (four `Set`
   goals over two universes; `++`, which needs `List.append`'s definition),
   `Int/Binders` 3 and `Nat/Max` 2 (`@[smt_normalize]`), `Rat/linarith` 2,
   `EUF/Issue126` 1.
