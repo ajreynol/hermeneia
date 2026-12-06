@@ -120,6 +120,13 @@ the tactics prove 29, lean-smt 24; 7 only the tactics). Of the 15 sites lean-smt
 proves and `kairos` does not, 2 are bit-vectors: `negOverflow`, and
 `smtRedor`, lean-smt's own definition.
 
+**After C18** (definitions unfolded, by `@[hermeneia_unfold]`, to which the
+transplant maps `@[smt_normalize]`, or by a hint;
+[`sites-2026-12-06-c18.json`](sites-2026-12-06-c18.json)): `kairos` **214**,
+`telos` **213**, none lost. Gained: `Int/Binders` 3, `Nat/Max` 2. lean-smt
+proves 10 sites `kairos` does not: `Auto.lean` 5, `BitVec/Rewrites` 2,
+`Rat/linarith` 2, `EUF/Issue126` 1.
+
 The transplant now runs files in parallel (`--jobs`, default 2), with a
 180 s timeout per file run (`--timeout`), and caches each file's reachability
 probe. A full run of both tactics went from 70–90 minutes to 9.5 minutes.

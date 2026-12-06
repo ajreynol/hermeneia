@@ -219,3 +219,12 @@ example (x y : BitVec 4) : (x ++ y).extractLsb 3 0 = y := by telos
 example (x : BitVec 4) : (x.setWidth 8).extractLsb 7 4 = 0#4 := by telos
 example (f : BitVec 8 → BitVec 8) (x y : BitVec 8) (h : x - y = 0) : f x = f y := by telos
 example (f : BitVec 8 → Int) (x : BitVec 8) (h : f x > 0) (h2 : f (x + 0) < 1) : False := by telos
+
+/-! ## Unfolding definitions: `@[hermeneia_unfold]`, or a definition as a hint -/
+
+@[hermeneia_unfold] def curryAddtelos : Int → Int → Int := HAdd.hAdd
+example (a b : Int) : curryAddtelos a b = curryAddtelos b a := by telos
+def max'telos (x y : Nat) : Nat := if x ≤ y then y else x
+example : ∀ x y : Nat, x ≤ max'telos x y ∧ y ≤ max'telos x y := by telos [max'telos]
+-- a `Nat`-valued `if`: the cast to `Int` pushed into its branches
+example (x y : Nat) : x ≤ (if x ≤ y then y else x) := by telos

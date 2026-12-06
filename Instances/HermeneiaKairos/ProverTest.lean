@@ -212,3 +212,12 @@ example (f : BitVec 8 → BitVec 8) (x y : BitVec 8) (h : x - y = 0) : f x = f y
 example (f : BitVec 8 → Int) (x : BitVec 8) (h : f x > 0) (h2 : f (x + 0) < 1) : False := by kairos
 -- (Telos answers `unknown` here: its instantiation does not reach `1#4`)
 example (h : ∀ x : BitVec 4, x &&& 1#4 = 0#4) : False := by kairos
+
+/-! ## Unfolding definitions: `@[hermeneia_unfold]`, or a definition as a hint -/
+
+@[hermeneia_unfold] def curryAddkairos : Int → Int → Int := HAdd.hAdd
+example (a b : Int) : curryAddkairos a b = curryAddkairos b a := by kairos
+def max'kairos (x y : Nat) : Nat := if x ≤ y then y else x
+example : ∀ x y : Nat, x ≤ max'kairos x y ∧ y ≤ max'kairos x y := by kairos [max'kairos]
+-- a `Nat`-valued `if`: the cast to `Int` pushed into its branches
+example (x y : Nat) : x ≤ (if x ≤ y then y else x) := by kairos

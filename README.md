@@ -252,9 +252,10 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 3. **Precompiled producers:** try `precompileModules` in the instance
    projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
    the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** on lean-smt's own test suite the tactics prove 208–209 of 236
+4. **Coverage:** on lean-smt's own test suite the tactics prove 213–214 of 236
    goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)),
-   bit-vectors included (C17).
+   bit-vectors included (C17), and definitions unfolded by
+   `@[hermeneia_unfold]` or a hint (C18).
 5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 

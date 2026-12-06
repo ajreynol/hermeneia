@@ -3,6 +3,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.CasesM
 import Mathlib.Tactic.Choose
 import HermeneiaCpc.Reflect
+import HermeneiaCpc.Unfold
 
 /-!
 # Reading a goal into `BForm`s, for any producer
@@ -1072,8 +1073,16 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
     TacticM Unit := do
   evalTactic (← `(tactic| intros))
   -- the hints, as hypotheses: a lemma with implicit arguments Lean cannot
-  -- fill is taken whole (`@h`); one the reader cannot use is an atom
+  -- fill is taken whole (`@h`); one the reader cannot use is an atom. A hint
+  -- naming a definition is unfolded instead, with `@[hermeneia_unfold]`'s
+  let mut unfolds : Array Ident := #[]
   for h in hints do
+    if h.raw.isIdent then
+      if let some c ← (try some <$> realizeGlobalConstNoOverload h.raw catch _ => pure none) then
+        if let some (.defnInfo d) := (← getEnv).find? c then
+          unless ← isProp d.type do
+            unfolds := unfolds.push (mkIdent c)
+            continue
     if ← monoHint h then continue
     try evalTactic (← `(tactic| have := $h))
     catch e =>
@@ -1081,6 +1090,10 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       else throw e
   -- local definitions (`let`) unfolded, so their values are read
   try evalTactic (← `(tactic| simp only [] at *)) catch _ => pure ()
+  -- the definitions to unfold: the hints that name one, and the simp set
+  if !(← getGoals).isEmpty then
+    try evalTactic (← `(tactic| simp only [hermeneia_unfold, $[$unfolds:ident],*] at *))
+    catch _ => pure ()
   if (← getGoals).isEmpty then return
   let g ← getMainGoal
   let g ← g.withContext do
@@ -1094,13 +1107,14 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
   unless (← getMainTarget).isConstOf ``False do
     evalTactic (← `(tactic| refine Classical.byContradiction fun _ => ?_))
   -- `Bool` facts to propositions, `Nat` comparisons to `Int`, `abs`/`max`/`min`
-  -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases:
+  -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases, the
+  -- cast `Nat → Int` into an `if`'s branches:
   -- rewriting with proofs, so nothing is trusted
   try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
       abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
       Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
-      ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj] at *))
+      ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj, Nat.cast_ite] at *))
   catch _ => pure ()
   -- quantifiers: each quantified hypothesis in negation normal form, its
   -- existentials moved outwards through `∧` and `∨`, existential hypotheses

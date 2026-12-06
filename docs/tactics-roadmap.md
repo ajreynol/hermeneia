@@ -555,6 +555,27 @@ decoder and Logos are unchanged.
   exist outside lean-smt). Left elsewhere, unchanged: `Auto.lean` 5,
   `Int/Binders` 3, `Nat/Max` 2, `Rat/linarith` 2, `EUF/Issue126` 1.
 
+**C18. Unfolding definitions. Done 2026-12-06.**
+- **The mechanism.** A simp set, `@[hermeneia_unfold]`
+  ([`Unfold.lean`](../Instances/HermeneiaCpc/Unfold.lean)), is lean-smt's
+  `@[smt_normalize]` under our name. A hint that names a definition rather than
+  a theorem (`kairos [max']`) is unfolded the same way. Both rewrite by
+  `simp only`, with proofs, before the goal is read. Without them the reader
+  takes such a function as uninterpreted.
+- **A `Nat`-valued `if`.** Moving a `Nat` comparison to `Int` left
+  `↑(if c then a else b)`, which the reader took as an atom. `Nat.cast_ite`
+  now pushes the cast into the branches, where the `Int` `if` reading applies.
+- **The transplant** maps `@[smt_normalize]` to `@[hermeneia_unfold]` on the
+  Hermeneia routes.
+- **Checked.** 3 new tests on each tactic (137 each, both pass).
+- **Measured**
+  ([`sites-2026-12-06-c18.json`](../probes/lean-smt-demand/sites-2026-12-06-c18.json)):
+  `kairos` **214**, `telos` **213** (from 209/208), lean-smt 217, none lost.
+  Gained on both: `Int/Binders` 3, `Nat/Max` 2. Of the 10 sites lean-smt proves
+  and `kairos` does not, `Auto.lean` has 5 (four `Set` goals over two universes,
+  and `++`, which needs `List.append`'s definition), `BitVec/Rewrites` 2,
+  `Rat/linarith` 2 (`∃ x : ℚ`, where cvc5 answers unknown) and `EUF/Issue126` 1.
+
 The plan, as written before measuring:
 - **The measurement.** Run lean-smt's test suite through the coverage
   classifier, to count which `SmtTerm` constructors real goals use. This needs
@@ -581,7 +602,7 @@ axioms.
 1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
    `comparison.md`.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C17:** done (§4).
+3. **C1–C4, C6–C18:** done (§4).
 4. **S2:** time-boxed.
 5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
    measurements attached.

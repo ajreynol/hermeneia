@@ -19,6 +19,9 @@ file (the copy with every call replaced by `fail`) depends only on the test
 file, so its result is cached under `.cache/`, keyed by the copy's text.
 Each file's time is printed and recorded (`secs`).
 
+On the Hermeneia routes `@[smt_normalize]` becomes `@[hermeneia_unfold]`, the
+tactics' simp set of definitions to unfold.
+
 A test file's own `notation "ℕ" => Nat` is dropped on the Hermeneia routes:
 Mathlib, which they import, defines the same notation, and the two clash
 ("Ambiguous term"). With `file-regex`, only the matching test files are run.
@@ -86,6 +89,10 @@ def one(route: str, tests: Path, p: Path, proj: Path, work: Path, imp, timeout: 
             and not (imp and re.fullmatch(r'notation\s+"ℕ"\s*=>\s*Nat\s*', l))]
     imps = [l for l in lines if l.startswith("import ")]
     text = (imp or "\n".join(imps)) + "\n" + "\n".join(body)
+    # lean-smt's simp set of definitions to unfold is the Hermeneia tactics'
+    # `@[hermeneia_unfold]`
+    if imp:
+        text = re.sub(r"\bsmt_normalize\b", "hermeneia_unfold", text)
     sites = []
     shows = set()
     def sub_call(m):
