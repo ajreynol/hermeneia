@@ -1,6 +1,6 @@
 # Kernel-only checking of CPC proofs with Logos's checker
 
-2026-12-06. Steps K2 and K3 of [`docs/tactics-roadmap.md`](../../docs/tactics-roadmap.md)
+2026-12-06 (K2, K3), 2026-12-07 (K5). Steps K2, K3 and K5 of [`docs/tactics-roadmap.md`](../../docs/tactics-roadmap.md)
 §3: can Lean's kernel, with no `native_decide`, check a cvc5 proof using
 Logos's checker and Logos's soundness theorem? If so, a route would get
 lean-smt's trust base (the kernel only) without lean-smt's per-rule
@@ -8,9 +8,11 @@ reconstruction work.
 
 ## Method
 
-For each proof, [`Gen.lean`](Gen.lean) parses the CPC text with Logos's
-parser and prints the result as Lean terms (Logos's `Repr` output is valid
-Lean). The generated file then:
+For each proof, the `kernel_refute` command of [`Check.lean`](Check.lean)
+parses the CPC text with Logos's parser and turns the result into a Lean
+`Expr` in memory (derived `ToExpr`), with every repeated subterm shared
+(`ShareCommon`). It adds that `Expr` as two definitions, the assumptions and
+the commands, without printing it as Lean text. It then:
 
 - decides Logos's three checks with `decide +kernel`
   (`logos_check_refutation`, `logos_check_translatableAssumptionList`,
@@ -23,7 +25,8 @@ This evaluates the whole checker run in the kernel. It is T1's mechanism, not
 yet T2's step-by-step chaining, but it is what T2 must also do for each
 step's side conditions.
 
-`probes/kernel-replay/run.sh` reruns everything (it needs cvc5 on `PATH`).
+`probes/kernel-replay/run.sh` reruns everything in one Lean file, so
+`Reducible.lean` is elaborated once (it needs cvc5 on `PATH`).
 
 ## Results
 
@@ -36,13 +39,30 @@ that suite.
 | proof | CPC steps | kernel-only | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: | ---: |
 | `p-not-p.cpc` | 1 | 0.04 s | | |
-| `between.cpc` (arithmetic) | 21 | 0.33 s | | |
-| pigeonhole 3 / 4 | 43 / 170 | 1.2 / 9.6 s | 0.14 / 0.20 s | 0.12 / 0.31 s |
-| chain 8 / 16 / 32 | 123 / 219 / 411 | 2.1 / 4.2 / 10.1 s | 0.11 / – / 0.26 s | ~0 / – / 0.81 s |
-| diamonds 2 / 4 | 227 / 379 | 3.8 / 6.9 s | 0.13 / 0.26 s | 0.11 / 0.26 s |
+| `between.cpc` (arithmetic) | 21 | 0.4 s | | |
+| pigeonhole 3 / 4 | 43 / 170 | 1.3 / 9.3 s | 0.14 / 0.20 s | 0.12 / 0.31 s |
+| chain 8 / 16 / 32 | 123 / 219 / 411 | 2.5 / 4.7 / 10.5 s | 0.11 / – / 0.26 s | ~0 / – / 0.81 s |
+| diamonds 2 / 4 | 227 / 379 | 4.1 / 7.5 s | 0.13 / 0.26 s | 0.11 / 0.26 s |
 
-Every file also pays a one-time 7–8 s for the first kernel check, even of
-`1 + 1 = 2`, which is not counted above.
+"Kernel-only" is the whole `kernel_refute` command: parsing, building and
+adding the proof term (under 50 ms on every proof), and all three checks. The
+file also pays once for elaborating `Reducible.lean` (about 13 s, which a
+compiled module would remove) and for the first kernel check (7–8 s, even of
+`1 + 1 = 2`). All nine proofs take 55 s wall-clock together.
+
+### Printing the proof as text (K2/K3) versus building it in memory (K5)
+
+The first version printed each proof as Lean source (Logos's `Repr` output is
+valid Lean), one file per proof, and the kernel times above were about the
+same. The wall-clock time was not: diamonds 2 took 54 s, of which the kernel
+check was 3.7 s. Reading back the 2.8 MB of printed, unshared terms took about
+38 s, and re-elaborating `Reducible.lean` 13 s; diamonds 4 (8 MB) took
+2.5 minutes. Building the `Expr` in memory takes 28 ms for diamonds 2.
+
+So sharing did not change the kernel's cost: that is the cost of evaluating
+Logos's checker itself. Term equality is not the cause (100 equalities of
+`Term`s take about 4 ms in the kernel). The next step is to profile the
+kernel's evaluation.
 
 ## Making the kernel evaluate Logos's checker
 
@@ -89,10 +109,12 @@ Each copy took one pattern of proof: induction on the fuel (or
    per function family, not per rule, and the proofs follow one template.
 3. **Speed is now the open question.** It is linear in the number of steps on
    chains, at 20–25 ms per step, and 25–45× slower than lean-smt on these
-   proofs. Likely causes, none yet measured:
-   - every term is printed without sharing (diamonds 4: 8 MB of Lean);
-   - equality checks run on unshared trees;
-   - premises are looked up by index in a list-shaped state.
+   proofs. Printing without sharing cost wall-clock time but not kernel time
+   (K5, above). What remains is the kernel's evaluation of the checker.
+   Candidates not yet measured: the kernel's reduction strategy on large
+   `match`es (Logos's rules match on `Term`, which has 26 constructors, and
+   on 222 operators), recomputing `__eo_typeof` at each step, and looking
+   premises up by index in a list-shaped state.
 
 ## Which rules are affected
 
@@ -121,6 +143,9 @@ lower bound on the work.
   `Reducible.lean`, covering the 22 affected rules as proofs need them. The
   copies are proved equal to Logos's code, so a Logos update that changes a
   copied function breaks the build: it cannot prove anything wrong.
-- **Next: sharing.** Print each shared subterm once, with a `let`, or with a
-  definition, as cvc5's `define` does. Then measure again. Only then is the
-  comparison with lean-smt fair.
+- **Sharing is done (K5).** The proof is built in memory, shared, and added
+  directly, so its size costs milliseconds. The comparison with lean-smt is
+  now fair, and the gap is the kernel's evaluation of the checker.
+- **Next: profile the kernel.** Find which part of the checker's evaluation
+  costs 25 ms a step, and whether a kernel-friendlier copy of it (as for the
+  well-founded functions) removes it.

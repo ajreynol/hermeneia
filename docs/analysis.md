@@ -234,8 +234,9 @@ is reachable.
   kernel-reducible copies proved equal to them. It did so for the two rules
   these proofs need (`arith_poly_norm` and `process_scope`), which answers
   K2. A generator change in Logos would remove the need.
-- **What remains is cost.** About 25 ms per step, 25–45× lean-smt, with terms
-  still printed without sharing.
+- **What remains is cost.** About 25 ms per step, 25–45× lean-smt. Sharing
+  the proof term removed a large wall-clock overhead but not this: it is the
+  kernel's evaluation of the checker itself.
 
 Two other combinations follow directly from §§2–3. Neither needs new theory.
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Kernel-only checking of CPC proofs with Logos's checker (K2/K3 of
-# docs/tactics-roadmap.md). Copies the sources to Instances/Bench/kr (ignored
-# by git), asks cvc5 for proofs of the .smt2 files, generates one Lean file per
-# proof, and checks each with `lake lean`, printing the kernel times.
+# Kernel-only checking of CPC proofs with Logos's checker (K2, K3 and K5 of
+# docs/tactics-roadmap.md). Asks cvc5 for proofs of the .smt2 files, writes
+# Instances/Bench/kr/All.lean (ignored by git: Reducible.lean, Check.lean and one
+# `kernel_refute` per proof), and checks it with `lake lean`, printing each
+# proof's times and axioms.
 #
 #   probes/kernel-replay/run.sh            (needs cvc5 on PATH)
 set -euo pipefail
@@ -10,7 +11,6 @@ here="$(cd "$(dirname "$0")" && pwd)"
 inst="$here/../../Instances"
 out="$inst/Bench/kr"
 mkdir -p "$out"
-cp "$here"/Reducible.lean "$here"/Gen.lean "$here"/WF.lean "$out/"
 files=""
 for f in "$here"/*.cpc; do files="$files $f"; done
 for f in "$here"/*.smt2; do
@@ -19,9 +19,14 @@ for f in "$here"/*.smt2; do
     --no-proof-chain-m-res --dump-proofs --proof-format=cpc "$f" | sed '1,2d;$d' > "$p"
   files="$files $p"
 done
+{
+  cat "$here"/Reducible.lean "$here"/Check.lean
+  for f in $files; do
+    n="$(basename "${f%.cpc}" | tr - _)"
+    echo "kernel_refute $n \"$f\""
+    echo "#print axioms $n.unsat"
+  done
+} > "$out/All.lean"
 cd "$inst"
-K2_FILES="$files" lake lean Bench/kr/Gen.lean 2>&1 | grep '^wrote' || true
-for k in Bench/kr/K_*.lean; do
-  echo "== $k"
-  lake lean "$k" 2>&1 | grep -E "^\[Elab.command\].*theorem k_|k_unsat' depends|error" | cut -c1-120 || true
-done
+/usr/bin/time -f "wall-clock %e s, peak memory %M KB" lake lean Bench/kr/All.lean 2>&1 |
+  grep -E "build\+add|\.unsat' depends|error|wall-clock" | sed 's/^info: [^ ]* //' || true
