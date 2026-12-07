@@ -1,0 +1,31 @@
+{
+ "baseline": {
+  "telos": 2.193002664949745,
+  "kairos": 2.161105523991864
+ },
+ "results": [
+  {
+   "suite": "chain512",
+   "goal": "chain512",
+   "hyps": 512,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 14.119169290002901,
+    "err": "",
+    "rss": 6023,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 11.93
+   },
+   "kairos": {
+    "ok": true,
+    "time": 12.011993920023087,
+    "err": "",
+    "rss": 5976,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 9.85
+   }
+  }
+ ]
+}

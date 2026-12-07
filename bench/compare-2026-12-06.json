@@ -1,0 +1,2892 @@
+{
+ "baseline": {
+  "telos": 2.3844325409736484,
+  "kairos": 2.3436253179679625,
+  "smt": 2.581546019995585
+ },
+ "results": [
+  {
+   "suite": "misc",
+   "goal": "lin_solve",
+   "hyps": 2,
+   "expect": true,
+   "note": "linear equations, goal not False",
+   "telos": {
+    "ok": true,
+    "time": 2.741871831007302,
+    "err": "",
+    "rss": 4683,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_lin_solve._native.native_decide.ax_1_15",
+    "net": 0.36
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6383724929764867,
+    "err": "",
+    "rss": 4618,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_lin_solve._native.native_decide.ax_1_15",
+    "net": 0.29
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6978147819754668,
+    "err": "",
+    "rss": 4208,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.12
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "parity",
+   "hyps": 1,
+   "expect": true,
+   "note": "needs integer reasoning (gcd)",
+   "telos": {
+    "ok": true,
+    "time": 2.368917509971652,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_parity._native.native_decide.ax_1_15",
+    "net": -0.02
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.574744905985426,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_parity._native.native_decide.ax_1_15",
+    "net": 0.23
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.837864165951032,
+    "err": "",
+    "rss": 4200,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.26
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "neg_lits",
+   "hyps": 2,
+   "expect": true,
+   "note": "negative literals",
+   "telos": {
+    "ok": true,
+    "time": 2.6255973629886284,
+    "err": "",
+    "rss": 4681,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_neg_lits._native.native_decide.ax_1_15",
+    "net": 0.24
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.835186812968459,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_neg_lits._native.native_decide.ax_1_15",
+    "net": 0.49
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.9847955320146866,
+    "err": "",
+    "rss": 4199,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.4
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "ne_cases",
+   "hyps": 5,
+   "expect": true,
+   "note": "disequalities: case splits",
+   "telos": {
+    "ok": true,
+    "time": 2.5755189229967073,
+    "err": "",
+    "rss": 4684,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ne_cases._native.native_decide.ax_1_15",
+    "net": 0.19
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.737362526007928,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ne_cases._native.native_decide.ax_1_15",
+    "net": 0.39
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.8602187620126642,
+    "err": "",
+    "rss": 4198,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.28
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "iff_chain",
+   "hyps": 3,
+   "expect": true,
+   "note": "propositional, \u2194",
+   "telos": {
+    "ok": true,
+    "time": 2.3717103040544316,
+    "err": "",
+    "rss": 4672,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_iff_chain._native.native_decide.ax_1_15",
+    "net": -0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6271321100066416,
+    "err": "",
+    "rss": 4607,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_iff_chain._native.native_decide.ax_1_15",
+    "net": 0.28
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6015998189686798,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.02
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "not_iff",
+   "hyps": 3,
+   "expect": true,
+   "note": "propositional",
+   "telos": {
+    "ok": true,
+    "time": 2.423082044988405,
+    "err": "",
+    "rss": 4674,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_not_iff._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.959440461010672,
+    "err": "",
+    "rss": 4607,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_not_iff._native.native_decide.ax_1_15",
+    "net": 0.62
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.277013868035283,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.7
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "imp_arith",
+   "hyps": 2,
+   "expect": true,
+   "note": "Boolean structure over arithmetic",
+   "telos": {
+    "ok": true,
+    "time": 2.7490525590255857,
+    "err": "",
+    "rss": 4688,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_imp_arith._native.native_decide.ax_1_15",
+    "net": 0.36
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6596030620275997,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_imp_arith._native.native_decide.ax_1_15",
+    "net": 0.32
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.7376272489782423,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.16
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "mod_atoms",
+   "hyps": 2,
+   "expect": true,
+   "note": "`x % 2` is outside the fragment: an atom, and the goal still follows",
+   "telos": {
+    "ok": true,
+    "time": 2.4860945910331793,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mod_atoms._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.632629972998984,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mod_atoms._native.native_decide.ax_1_15",
+    "net": 0.29
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.933779956016224,
+    "err": "unsolved goals",
+    "rss": 4199,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.35
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "nonlin_sq",
+   "hyps": 1,
+   "expect": true,
+   "note": "nonlinear",
+   "telos": {
+    "ok": true,
+    "time": 2.6355332960374653,
+    "err": "",
+    "rss": 4694,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nonlin_sq._native.native_decide.ax_1_15",
+    "net": 0.25
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.8489571250393055,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nonlin_sq._native.native_decide.ax_1_15",
+    "net": 0.51
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.8334124789689668,
+    "err": "",
+    "rss": 4200,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.25
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "nonlin_pos",
+   "hyps": 3,
+   "expect": true,
+   "note": "nonlinear",
+   "telos": {
+    "ok": true,
+    "time": 2.556826391024515,
+    "err": "",
+    "rss": 4694,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nonlin_pos._native.native_decide.ax_1_15",
+    "net": 0.17
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5721094729960896,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nonlin_pos._native.native_decide.ax_1_15",
+    "net": 0.23
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6008472300018184,
+    "err": "",
+    "rss": 4199,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.02
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "distrib",
+   "hyps": 1,
+   "expect": true,
+   "note": "nonlinear identity: polynomial normalisation",
+   "telos": {
+    "ok": true,
+    "time": 2.572121937002521,
+    "err": "",
+    "rss": 4677,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_distrib._native.native_decide.ax_1_15",
+    "net": 0.19
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6742986029712483,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_distrib._native.native_decide.ax_1_15",
+    "net": 0.33
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.689865289023146,
+    "err": "",
+    "rss": 4193,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.11
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "uf_congr",
+   "hyps": 2,
+   "expect": true,
+   "note": "uninterpreted function: outside the Hermeneia fragment",
+   "telos": {
+    "ok": true,
+    "time": 2.5152947820024565,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4680349869886413,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr._native.native_decide.ax_1_15",
+    "net": 0.12
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.56550063600298,
+    "err": "",
+    "rss": 4193,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.02
+   }
+  },
+  {
+   "suite": "misc",
+   "goal": "not_a_theorem",
+   "hyps": 1,
+   "expect": false,
+   "note": "false (x = 0, y = 5): every route must fail",
+   "telos": {
+    "ok": false,
+    "time": 2.4122131249750964,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4683,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.03
+   },
+   "kairos": {
+    "ok": false,
+    "time": 2.426282953005284,
+    "err": "cvc5 answered sat",
+    "rss": 4583,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.589580749045126,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4187,
+    "axioms": "sorryAx",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_between",
+   "hyps": 2,
+   "expect": true,
+   "note": "Nat",
+   "telos": {
+    "ok": true,
+    "time": 2.3997387510025874,
+    "err": "",
+    "rss": 4678,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_between._native.native_decide.ax_1_15",
+    "net": 0.02
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.444155945966486,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_between._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.504782812029589,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.08
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_nonneg",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat: needs 0 \u2264 n",
+   "telos": {
+    "ok": true,
+    "time": 2.3947731099906377,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_nonneg._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4101894440245815,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_nonneg._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.503605335019529,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.08
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_sub",
+   "hyps": 1,
+   "expect": true,
+   "note": "truncated subtraction",
+   "telos": {
+    "ok": true,
+    "time": 2.4264035670203157,
+    "err": "",
+    "rss": 4684,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_sub._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.3938049990101717,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_sub._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5887469479930587,
+    "err": "",
+    "rss": 4200,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_sub_zero",
+   "hyps": 1,
+   "expect": true,
+   "note": "truncated subtraction",
+   "telos": {
+    "ok": true,
+    "time": 2.480423623987008,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_sub_zero._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.442666089045815,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_sub_zero._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.485524190997239,
+    "err": "",
+    "rss": 4204,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.1
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_mod",
+   "hyps": 2,
+   "expect": true,
+   "note": "Nat %",
+   "telos": {
+    "ok": true,
+    "time": 2.433863260957878,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_mod._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.407203520007897,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_mod._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.6563509610132314,
+    "err": "unsolved goals",
+    "rss": 4200,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.07
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_div",
+   "hyps": 0,
+   "expect": true,
+   "note": "Nat / by a constant",
+   "telos": {
+    "ok": true,
+    "time": 2.324439682997763,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_div._native.native_decide.ax_1_15",
+    "net": -0.06
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4124792350339703,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_div._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.669841303024441,
+    "err": "unsolved goals",
+    "rss": 4202,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.09
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_parity",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat, integer reasoning",
+   "telos": {
+    "ok": true,
+    "time": 2.3008617209852673,
+    "err": "",
+    "rss": 4683,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_parity._native.native_decide.ax_1_15",
+    "net": -0.08
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.381362435990013,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_parity._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.4283200459904037,
+    "err": "",
+    "rss": 4198,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.15
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "nat_succ",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat.succ",
+   "telos": {
+    "ok": true,
+    "time": 2.3852176900254562,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_succ._native.native_decide.ax_1_15",
+    "net": 0.0
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4146759459981695,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_nat_succ._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.4735711829853244,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.11
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "int_mod_range",
+   "hyps": 1,
+   "expect": true,
+   "note": "% range",
+   "telos": {
+    "ok": true,
+    "time": 2.4115347450133413,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_int_mod_range._native.native_decide.ax_1_15",
+    "net": 0.03
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.3803365330095403,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_int_mod_range._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.4081215349724516,
+    "err": "unsolved goals",
+    "rss": 4200,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": -0.17
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "int_divmod",
+   "hyps": 2,
+   "expect": true,
+   "note": "/ and % together",
+   "telos": {
+    "ok": true,
+    "time": 2.398915989033412,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_int_divmod._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4297915599890985,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_int_divmod._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.6843676440184936,
+    "err": "unsolved goals",
+    "rss": 4197,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.1
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "ite_abs",
+   "hyps": 0,
+   "expect": true,
+   "note": "if-then-else",
+   "telos": {
+    "ok": true,
+    "time": 2.4273840049863793,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ite_abs._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4133206930127926,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ite_abs._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.531190257985145,
+    "err": "",
+    "rss": 4201,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.05
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "max_ge",
+   "hyps": 0,
+   "expect": true,
+   "note": "max",
+   "telos": {
+    "ok": true,
+    "time": 2.41886113100918,
+    "err": "",
+    "rss": 4681,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_max_ge._native.native_decide.ax_1_15",
+    "net": 0.03
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4584724950254895,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_max_ge._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.5086440409650095,
+    "err": "incorrect number of universe levels Max",
+    "rss": 4174,
+    "axioms": "sorryAx",
+    "net": -0.07
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "min_le",
+   "hyps": 0,
+   "expect": true,
+   "note": "min",
+   "telos": {
+    "ok": true,
+    "time": 2.426119269046467,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_min_le._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4314992139698006,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_min_le._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.553020573046524,
+    "err": "incorrect number of universe levels Min",
+    "rss": 4172,
+    "axioms": "sorryAx",
+    "net": -0.03
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "bool_and",
+   "hyps": 2,
+   "expect": true,
+   "note": "Bool",
+   "telos": {
+    "ok": true,
+    "time": 2.3951018740190193,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_and._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.3981138270464726,
+    "err": "",
+    "rss": 4610,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_and._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5236951019614935,
+    "err": "",
+    "rss": 4192,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.06
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "bool_decide",
+   "hyps": 2,
+   "expect": true,
+   "note": "decide",
+   "telos": {
+    "ok": true,
+    "time": 2.424208551994525,
+    "err": "",
+    "rss": 4678,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_decide._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4148419150151312,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_decide._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.580751511035487,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.0
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "bool_beq",
+   "hyps": 2,
+   "expect": true,
+   "note": "== on Nat",
+   "telos": {
+    "ok": true,
+    "time": 2.39681844500592,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_beq._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.43520924996119,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_beq._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.524733306025155,
+    "err": "",
+    "rss": 4199,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.06
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "bool_not",
+   "hyps": 2,
+   "expect": true,
+   "note": "Bool",
+   "telos": {
+    "ok": true,
+    "time": 2.3965130649739876,
+    "err": "",
+    "rss": 4672,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_not._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.415366091998294,
+    "err": "",
+    "rss": 4608,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bool_not._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.615851267008111,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.03
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_congr1",
+   "hyps": 2,
+   "expect": true,
+   "note": "congruence",
+   "telos": {
+    "ok": true,
+    "time": 2.451395764015615,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr1._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4004654369782656,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr1._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.4691398270078935,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.11
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_congr2",
+   "hyps": 1,
+   "expect": true,
+   "note": "binary function",
+   "telos": {
+    "ok": true,
+    "time": 2.4337214800179936,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr2._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4033121219836175,
+    "err": "",
+    "rss": 4612,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_congr2._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.389096033992246,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.19
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_pred",
+   "hyps": 2,
+   "expect": true,
+   "note": "predicate, arithmetic argument",
+   "telos": {
+    "ok": true,
+    "time": 2.322877484955825,
+    "err": "",
+    "rss": 4675,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_pred._native.native_decide.ax_1_15",
+    "net": -0.06
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5005540709826164,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_pred._native.native_decide.ax_1_15",
+    "net": 0.16
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.666342356998939,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_nested",
+   "hyps": 2,
+   "expect": true,
+   "note": "nested",
+   "telos": {
+    "ok": true,
+    "time": 2.5892278680112213,
+    "err": "",
+    "rss": 4683,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nested._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.477114910958335,
+    "err": "",
+    "rss": 4651,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nested._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5318160920287482,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.05
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_arith",
+   "hyps": 2,
+   "expect": true,
+   "note": "function value in arithmetic",
+   "telos": {
+    "ok": true,
+    "time": 2.4266965199494734,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_arith._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.431265540944878,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_arith._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.543226956971921,
+    "err": "",
+    "rss": 4197,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.04
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_antisym",
+   "hyps": 3,
+   "expect": true,
+   "note": "congruence from arithmetic",
+   "telos": {
+    "ok": true,
+    "time": 2.4135393319884315,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_antisym._native.native_decide.ax_1_15",
+    "net": 0.03
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4200499189901166,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_antisym._native.native_decide.ax_1_15",
+    "net": 0.08
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.565299217007123,
+    "err": "",
+    "rss": 4197,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.02
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_div",
+   "hyps": 3,
+   "expect": true,
+   "note": "division by a variable, as a function",
+   "telos": {
+    "ok": true,
+    "time": 2.3991359759820625,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_div._native.native_decide.ax_1_15",
+    "net": 0.01
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.442362656001933,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_div._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.1731575779849663,
+    "err": "unsolved goals",
+    "rss": 4252,
+    "axioms": "cmp_uf_div",
+    "net": 0.59
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_pred3",
+   "hyps": 3,
+   "expect": true,
+   "note": "ternary predicate",
+   "telos": {
+    "ok": true,
+    "time": 2.426194862986449,
+    "err": "",
+    "rss": 4684,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_pred3._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.402283012983389,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_pred3._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.446825292019639,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.13
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_nat",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat argument",
+   "telos": {
+    "ok": true,
+    "time": 2.4303871410083957,
+    "err": "",
+    "rss": 4678,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4555120750446804,
+    "err": "",
+    "rss": 4612,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5320758239831775,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.05
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "abs_nonneg",
+   "hyps": 0,
+   "expect": true,
+   "note": "abs",
+   "telos": {
+    "ok": true,
+    "time": 2.4317824049503542,
+    "err": "",
+    "rss": 4683,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_abs_nonneg._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.440603683993686,
+    "err": "",
+    "rss": 4620,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_abs_nonneg._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.4658648109762,
+    "err": "incorrect number of universe levels Lattice",
+    "rss": 4172,
+    "axioms": "propext, sorryAx",
+    "net": -0.12
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "abs_lt_one",
+   "hyps": 1,
+   "expect": true,
+   "note": "abs",
+   "telos": {
+    "ok": true,
+    "time": 2.4516454699914902,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_abs_lt_one._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.449985140992794,
+    "err": "",
+    "rss": 4620,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_abs_lt_one._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.566555700963363,
+    "err": "incorrect number of universe levels Lattice",
+    "rss": 4173,
+    "axioms": "propext, sorryAx",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "dvd_int",
+   "hyps": 2,
+   "expect": true,
+   "note": "divisibility",
+   "telos": {
+    "ok": true,
+    "time": 2.424426218960434,
+    "err": "",
+    "rss": 4687,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_dvd_int._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4372497150325216,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_dvd_int._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.5573270010063425,
+    "err": "incorrect number of universe levels Dvd.dvd",
+    "rss": 4172,
+    "axioms": "sorryAx",
+    "net": -0.02
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "dvd_nat",
+   "hyps": 2,
+   "expect": true,
+   "note": "Nat divisibility",
+   "telos": {
+    "ok": true,
+    "time": 2.338498428987805,
+    "err": "",
+    "rss": 4685,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_dvd_nat._native.native_decide.ax_1_15",
+    "net": -0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.413619117985945,
+    "err": "",
+    "rss": 4616,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_dvd_nat._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.217152048018761,
+    "err": "incorrect number of universe levels Dvd.dvd",
+    "rss": 4175,
+    "axioms": "sorryAx",
+    "net": 0.64
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "ite_prop",
+   "hyps": 1,
+   "expect": true,
+   "note": "Prop-valued if",
+   "telos": {
+    "ok": true,
+    "time": 2.761681404954288,
+    "err": "",
+    "rss": 4690,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ite_prop._native.native_decide.ax_1_15",
+    "net": 0.38
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.9131445399834774,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_ite_prop._native.native_decide.ax_1_15",
+    "net": 0.57
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.211942146997899,
+    "err": "",
+    "rss": 4200,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.63
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_arity4",
+   "hyps": 2,
+   "expect": true,
+   "note": "four arguments",
+   "telos": {
+    "ok": true,
+    "time": 2.673367693030741,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_arity4._native.native_decide.ax_1_15",
+    "net": 0.29
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.807908960036002,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_arity4._native.native_decide.ax_1_15",
+    "net": 0.46
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.103526830964256,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.52
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_prop_arg",
+   "hyps": 2,
+   "expect": true,
+   "note": "Prop argument",
+   "telos": {
+    "ok": true,
+    "time": 2.6593596420134418,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_prop_arg._native.native_decide.ax_1_15",
+    "net": 0.27
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.845937000995036,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_prop_arg._native.native_decide.ax_1_15",
+    "net": 0.5
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.0042041850392707,
+    "err": "",
+    "rss": 4197,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.42
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_nat_arg",
+   "hyps": 2,
+   "expect": true,
+   "note": "Nat argument",
+   "telos": {
+    "ok": true,
+    "time": 2.9383730069966987,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_arg._native.native_decide.ax_1_15",
+    "net": 0.55
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.7888544690213166,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_arg._native.native_decide.ax_1_15",
+    "net": 0.45
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.8649980280315503,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.28
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_nat_res",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat result",
+   "telos": {
+    "ok": true,
+    "time": 2.696487403998617,
+    "err": "",
+    "rss": 4678,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_res._native.native_decide.ax_1_15",
+    "net": 0.31
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.778116655012127,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_res._native.native_decide.ax_1_15",
+    "net": 0.43
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.837918986042496,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.26
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_nat_nat",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat to Nat",
+   "telos": {
+    "ok": true,
+    "time": 2.6436864680144936,
+    "err": "",
+    "rss": 4678,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_nat._native.native_decide.ax_1_15",
+    "net": 0.26
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.2216566490242258,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_nat_nat._native.native_decide.ax_1_15",
+    "net": 0.88
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.210744557029102,
+    "err": "",
+    "rss": 4200,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.63
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "uf_bool_res",
+   "hyps": 3,
+   "expect": true,
+   "note": "Bool result",
+   "telos": {
+    "ok": true,
+    "time": 2.9451530189835466,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_bool_res._native.native_decide.ax_1_15",
+    "net": 0.56
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.0996664919657633,
+    "err": "",
+    "rss": 4612,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_uf_bool_res._native.native_decide.ax_1_15",
+    "net": 0.76
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.393900432973169,
+    "err": "",
+    "rss": 4197,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.81
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "false_uf_inj",
+   "hyps": 1,
+   "expect": false,
+   "note": "false: functions need not be injective",
+   "telos": {
+    "ok": false,
+    "time": 3.261033797985874,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4683,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.88
+   },
+   "kairos": {
+    "ok": false,
+    "time": 3.1807946379994974,
+    "err": "cvc5 answered sat",
+    "rss": 4580,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.84
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.3778843759791926,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4187,
+    "axioms": "sorryAx",
+    "net": 0.8
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "false_pred",
+   "hyps": 1,
+   "expect": false,
+   "note": "false",
+   "telos": {
+    "ok": false,
+    "time": 3.4825770049938,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4679,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.1
+   },
+   "kairos": {
+    "ok": false,
+    "time": 3.046974033000879,
+    "err": "cvc5 answered sat",
+    "rss": 4581,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.7
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.820726363977883,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4189,
+    "axioms": "sorryAx",
+    "net": 0.24
+   }
+  },
+  {
+   "suite": "coverage",
+   "goal": "false_nat",
+   "hyps": 0,
+   "expect": false,
+   "note": "false when a < b",
+   "telos": {
+    "ok": false,
+    "time": 2.5530398979899473,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4686,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.17
+   },
+   "kairos": {
+    "ok": false,
+    "time": 2.520353680010885,
+    "err": "cvc5 answered sat",
+    "rss": 4582,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.18
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.1058300489676185,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4191,
+    "axioms": "sorryAx",
+    "net": 0.52
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_cycle",
+   "hyps": 3,
+   "expect": true,
+   "note": "strict cycle",
+   "telos": {
+    "ok": true,
+    "time": 2.5525217370013706,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_cycle._native.native_decide.ax_1_15",
+    "net": 0.17
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5819259579875506,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_cycle._native.native_decide.ax_1_15",
+    "net": 0.24
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.7812127560027875,
+    "err": "",
+    "rss": 4202,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.2
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_solve",
+   "hyps": 2,
+   "expect": true,
+   "note": "linear system, fraction",
+   "telos": {
+    "ok": true,
+    "time": 2.440541543997824,
+    "err": "",
+    "rss": 4685,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_solve._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.539793004980311,
+    "err": "",
+    "rss": 4621,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_solve._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6995302829891443,
+    "err": "",
+    "rss": 4208,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.12
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_decimal",
+   "hyps": 1,
+   "expect": true,
+   "note": "decimal numeral",
+   "telos": {
+    "ok": true,
+    "time": 2.477450434002094,
+    "err": "",
+    "rss": 4684,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_decimal._native.native_decide.ax_1_15",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.497232090041507,
+    "err": "",
+    "rss": 4623,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_decimal._native.native_decide.ax_1_15",
+    "net": 0.15
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.726645452028606,
+    "err": "cannot translate 5",
+    "rss": 4174,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.15
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_div_const",
+   "hyps": 1,
+   "expect": true,
+   "note": "division by a constant",
+   "telos": {
+    "ok": true,
+    "time": 2.517177015019115,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_div_const._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.475811388983857,
+    "err": "",
+    "rss": 4619,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_div_const._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.671218483999837,
+    "err": "",
+    "rss": 4198,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_dense",
+   "hyps": 1,
+   "expect": true,
+   "note": "density",
+   "telos": {
+    "ok": true,
+    "time": 2.463492260023486,
+    "err": "",
+    "rss": 4683,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_dense._native.native_decide.ax_1_15",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.487006436975207,
+    "err": "",
+    "rss": 4622,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_dense._native.native_decide.ax_1_15",
+    "net": 0.14
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.522174886020366,
+    "err": "",
+    "rss": 4198,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.06
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_convex",
+   "hyps": 3,
+   "expect": true,
+   "note": "nonlinear (t * a)",
+   "telos": {
+    "ok": true,
+    "time": 2.760046432958916,
+    "err": "",
+    "rss": 4701,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_convex._native.native_decide.ax_1_15",
+    "net": 0.38
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6259486399940215,
+    "err": "",
+    "rss": 4625,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_convex._native.native_decide.ax_1_15",
+    "net": 0.28
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.874958646018058,
+    "err": "",
+    "rss": 4232,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.29
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_ineq_sys",
+   "hyps": 4,
+   "expect": true,
+   "note": "LRA, 2 variables",
+   "telos": {
+    "ok": true,
+    "time": 2.4838654140476137,
+    "err": "",
+    "rss": 4687,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_ineq_sys._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.554008840001188,
+    "err": "",
+    "rss": 4619,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_ineq_sys._native.native_decide.ax_1_15",
+    "net": 0.21
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.8424561040010303,
+    "err": "",
+    "rss": 4204,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.26
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_abs",
+   "hyps": 0,
+   "expect": true,
+   "note": "abs",
+   "telos": {
+    "ok": true,
+    "time": 2.49783057597233,
+    "err": "",
+    "rss": 4685,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_abs._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.119988031045068,
+    "err": "",
+    "rss": 4623,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_abs._native.native_decide.ax_1_15",
+    "net": 0.78
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.7658269410021603,
+    "err": "",
+    "rss": 4202,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.18
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_max",
+   "hyps": 0,
+   "expect": true,
+   "note": "max",
+   "telos": {
+    "ok": true,
+    "time": 2.464121478027664,
+    "err": "",
+    "rss": 4682,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_max._native.native_decide.ax_1_15",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5868855690350756,
+    "err": "",
+    "rss": 4617,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_max._native.native_decide.ax_1_15",
+    "net": 0.24
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.953215856978204,
+    "err": "incorrect number of universe levels Max",
+    "rss": 4173,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.37
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_uf",
+   "hyps": 2,
+   "expect": true,
+   "note": "real function",
+   "telos": {
+    "ok": true,
+    "time": 2.4053692160523497,
+    "err": "",
+    "rss": 4677,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_uf._native.native_decide.ax_1_15",
+    "net": 0.02
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4013176719890907,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_uf._native.native_decide.ax_1_15",
+    "net": 0.06
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5291009400389157,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.05
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_uf_mixed",
+   "hyps": 1,
+   "expect": true,
+   "note": "mixed function",
+   "telos": {
+    "ok": true,
+    "time": 2.5051604550099,
+    "err": "",
+    "rss": 4676,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_uf_mixed._native.native_decide.ax_1_15",
+    "net": 0.12
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5292564629926346,
+    "err": "",
+    "rss": 4610,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_uf_mixed._native.native_decide.ax_1_15",
+    "net": 0.19
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.7496620240272023,
+    "err": "",
+    "rss": 4196,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.17
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "r_div_var",
+   "hyps": 2,
+   "expect": true,
+   "note": "division by a variable",
+   "telos": {
+    "ok": true,
+    "time": 2.561038109997753,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_div_var._native.native_decide.ax_1_15",
+    "net": 0.18
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.627674912044313,
+    "err": "",
+    "rss": 4612,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_r_div_var._native.native_decide.ax_1_15",
+    "net": 0.28
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.8320560900028795,
+    "err": "[poly_norm] expected a rational number, got z",
+    "rss": 4203,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.25
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "mix_cast",
+   "hyps": 3,
+   "expect": true,
+   "note": "Int \u2192 \u211d",
+   "telos": {
+    "ok": true,
+    "time": 2.5856914569740184,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_cast._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.579838140984066,
+    "err": "",
+    "rss": 4619,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_cast._native.native_decide.ax_1_15",
+    "net": 0.24
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.7452254769741558,
+    "err": "",
+    "rss": 4204,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.16
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "mix_half",
+   "hyps": 1,
+   "expect": true,
+   "note": "mixed: needs integrality",
+   "telos": {
+    "ok": true,
+    "time": 2.4323731060139835,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_half._native.native_decide.ax_1_15",
+    "net": 0.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.470485363039188,
+    "err": "",
+    "rss": 4618,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_half._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.59411047300091,
+    "err": "",
+    "rss": 4198,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "mix_nat",
+   "hyps": 1,
+   "expect": true,
+   "note": "Nat \u2192 \u211d",
+   "telos": {
+    "ok": true,
+    "time": 3.079439857043326,
+    "err": "",
+    "rss": 4686,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_nat._native.native_decide.ax_1_15",
+    "net": 0.7
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.8427776329917833,
+    "err": "",
+    "rss": 4620,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_mix_nat._native.native_decide.ax_1_15",
+    "net": 0.5
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.622819444979541,
+    "err": "incorrect number of universe levels Nat.cast",
+    "rss": 4177,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.04
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "false_r_int",
+   "hyps": 1,
+   "expect": false,
+   "note": "false over \u211d, true over \u2124",
+   "telos": {
+    "ok": false,
+    "time": 2.972628284012899,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4692,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.59
+   },
+   "kairos": {
+    "ok": false,
+    "time": 2.994375484995544,
+    "err": "cvc5 answered sat",
+    "rss": 4587,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.65
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.284499364963267,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4191,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.7
+   }
+  },
+  {
+   "suite": "reals",
+   "goal": "false_r_div0",
+   "hyps": 0,
+   "expect": false,
+   "note": "false at 0",
+   "telos": {
+    "ok": false,
+    "time": 3.624422787979711,
+    "err": "telos: Telos found the hypotheses satisfiable (in its reading of them)",
+    "rss": 4689,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.24
+   },
+   "kairos": {
+    "ok": false,
+    "time": 4.307874895981513,
+    "err": "cvc5 answered sat",
+    "rss": 4572,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.96
+   },
+   "smt": {
+    "ok": false,
+    "time": 6.360566259012558,
+    "err": "unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).",
+    "rss": 4169,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 3.78
+   }
+  },
+  {
+   "suite": "rchain",
+   "goal": "rchain2",
+   "hyps": 2,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 4.528111764986534,
+    "err": "",
+    "rss": 4666,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain2._native.native_decide.ax_1_15",
+    "net": 2.14
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.2519468539976515,
+    "err": "",
+    "rss": 4618,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain2._native.native_decide.ax_1_15",
+    "net": 0.91
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.107819152006414,
+    "err": "",
+    "rss": 4199,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.53
+   }
+  },
+  {
+   "suite": "rchain",
+   "goal": "rchain8",
+   "hyps": 8,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.6609973649610765,
+    "err": "",
+    "rss": 4689,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain8._native.native_decide.ax_1_15",
+    "net": 0.28
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.767312692012638,
+    "err": "",
+    "rss": 4625,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain8._native.native_decide.ax_1_15",
+    "net": 0.42
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.94120031100465,
+    "err": "",
+    "rss": 4215,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.36
+   }
+  },
+  {
+   "suite": "rchain",
+   "goal": "rchain32",
+   "hyps": 32,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.816824027977418,
+    "err": "",
+    "rss": 4704,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain32._native.native_decide.ax_1_15",
+    "net": 0.43
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.950019696028903,
+    "err": "",
+    "rss": 4647,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain32._native.native_decide.ax_1_15",
+    "net": 0.61
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.9840652529965155,
+    "err": "",
+    "rss": 4346,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 1.4
+   }
+  },
+  {
+   "suite": "rchain",
+   "goal": "rchain64",
+   "hyps": 64,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.0714823140297085,
+    "err": "",
+    "rss": 4733,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain64._native.native_decide.ax_1_15",
+    "net": 0.69
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.151702798961196,
+    "err": "",
+    "rss": 4670,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain64._native.native_decide.ax_1_15",
+    "net": 0.81
+   },
+   "smt": {
+    "ok": true,
+    "time": 7.110453942033928,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 4.53
+   }
+  },
+  {
+   "suite": "rchain",
+   "goal": "rchain128",
+   "hyps": 128,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.852200964000076,
+    "err": "",
+    "rss": 4831,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain128._native.native_decide.ax_1_15",
+    "net": 1.47
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.917379393998999,
+    "err": "",
+    "rss": 4774,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_rchain128._native.native_decide.ax_1_15",
+    "net": 1.57
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.696948145981878,
+    "err": "Tactic `simp` failed with a nested error:",
+    "rss": 4178,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.12
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain2",
+   "hyps": 2,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.400617923005484,
+    "err": "",
+    "rss": 4680,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain2._native.native_decide.ax_1_15",
+    "net": 0.02
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.454286015999969,
+    "err": "",
+    "rss": 4614,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain2._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6195238729706034,
+    "err": "",
+    "rss": 4194,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.04
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain8",
+   "hyps": 8,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.4890219449880533,
+    "err": "",
+    "rss": 4684,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain8._native.native_decide.ax_1_15",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.453306170995347,
+    "err": "",
+    "rss": 4615,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain8._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.559715078037698,
+    "err": "",
+    "rss": 4212,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.02
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain32",
+   "hyps": 32,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.6400526060024276,
+    "err": "",
+    "rss": 4694,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain32._native.native_decide.ax_1_15",
+    "net": 0.26
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.6028212379897013,
+    "err": "",
+    "rss": 4631,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain32._native.native_decide.ax_1_15",
+    "net": 0.26
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.387458103999961,
+    "err": "",
+    "rss": 4322,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.81
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain64",
+   "hyps": 64,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.926849998009857,
+    "err": "",
+    "rss": 4723,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain64._native.native_decide.ax_1_15",
+    "net": 0.54
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.817330157966353,
+    "err": "",
+    "rss": 4673,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain64._native.native_decide.ax_1_15",
+    "net": 0.47
+   },
+   "smt": {
+    "ok": true,
+    "time": 5.205754434980918,
+    "err": "",
+    "rss": 4620,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 2.62
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain128",
+   "hyps": 128,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.6155553109711036,
+    "err": "",
+    "rss": 4790,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain128._native.native_decide.ax_1_15",
+    "net": 1.23
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.460520185995847,
+    "err": "",
+    "rss": 4739,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain128._native.native_decide.ax_1_15",
+    "net": 1.12
+   },
+   "smt": {
+    "ok": true,
+    "time": 12.839380216028076,
+    "err": "",
+    "rss": 5761,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 10.26
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain256",
+   "hyps": 256,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 5.84106630802853,
+    "err": "",
+    "rss": 5057,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 3.46
+   },
+   "kairos": {
+    "ok": true,
+    "time": 5.289190042996779,
+    "err": "",
+    "rss": 5005,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 2.95
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.673988070047926,
+    "err": "Tactic `simp` failed with a nested error:",
+    "rss": 4178,
+    "axioms": "sorryAx",
+    "net": 0.09
+   }
+  },
+  {
+   "suite": "chain",
+   "goal": "chain512",
+   "hyps": 512,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 13.434148430998903,
+    "err": "",
+    "rss": 6031,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 11.05
+   },
+   "kairos": {
+    "ok": true,
+    "time": 11.805908804002684,
+    "err": "",
+    "rss": 5976,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 9.46
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.685965704964474,
+    "err": "Tactic `simp` failed with a nested error:",
+    "rss": 4187,
+    "axioms": "sorryAx",
+    "net": 0.1
+   }
+  },
+  {
+   "suite": "php",
+   "goal": "php2",
+   "hyps": 9,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.3059368549729697,
+    "err": "",
+    "rss": 4675,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php2._native.native_decide.ax_1_15",
+    "net": -0.08
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.425860207004007,
+    "err": "",
+    "rss": 4610,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php2._native.native_decide.ax_1_15",
+    "net": 0.08
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.5424156910157762,
+    "err": "",
+    "rss": 4195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.04
+   }
+  },
+  {
+   "suite": "php",
+   "goal": "php3",
+   "hyps": 22,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.4567483740393072,
+    "err": "",
+    "rss": 4679,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php3._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4856803080183454,
+    "err": "",
+    "rss": 4613,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php3._native.native_decide.ax_1_15",
+    "net": 0.14
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.70012759801466,
+    "err": "",
+    "rss": 4204,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.12
+   }
+  },
+  {
+   "suite": "php",
+   "goal": "php4",
+   "hyps": 45,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.551624332962092,
+    "err": "",
+    "rss": 4685,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php4._native.native_decide.ax_1_15",
+    "net": 0.17
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5464003079687245,
+    "err": "",
+    "rss": 4621,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php4._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.888268501032144,
+    "err": "",
+    "rss": 4258,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.31
+   }
+  },
+  {
+   "suite": "php",
+   "goal": "php5",
+   "hyps": 81,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.6811194530455396,
+    "err": "",
+    "rss": 4705,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php5._native.native_decide.ax_1_15",
+    "net": 0.3
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.816462095011957,
+    "err": "",
+    "rss": 4656,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php5._native.native_decide.ax_1_15",
+    "net": 0.47
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.857836976996623,
+    "err": "",
+    "rss": 4413,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 1.28
+   }
+  },
+  {
+   "suite": "php",
+   "goal": "php6",
+   "hyps": 133,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.1127892489894293,
+    "err": "",
+    "rss": 4749,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php6._native.native_decide.ax_1_15",
+    "net": 0.73
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.454937339993194,
+    "err": "",
+    "rss": 4666,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php6._native.native_decide.ax_1_15",
+    "net": 2.11
+   },
+   "smt": {
+    "ok": true,
+    "time": 7.787669767974876,
+    "err": "",
+    "rss": 5029,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 5.21
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds2",
+   "hyps": 4,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.4954684160184115,
+    "err": "",
+    "rss": 4685,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds2._native.native_decide.ax_1_15",
+    "net": 0.11
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.468931675015483,
+    "err": "",
+    "rss": 4619,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds2._native.native_decide.ax_1_15",
+    "net": 0.13
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.6881932060350664,
+    "err": "",
+    "rss": 4205,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.11
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds4",
+   "hyps": 6,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.4591279969899915,
+    "err": "",
+    "rss": 4689,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds4._native.native_decide.ax_1_15",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.5995396620128304,
+    "err": "",
+    "rss": 4621,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds4._native.native_decide.ax_1_15",
+    "net": 0.26
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.8418511080089957,
+    "err": "",
+    "rss": 4232,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.26
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds6",
+   "hyps": 8,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 2.9872145259869285,
+    "err": "",
+    "rss": 4689,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds6._native.native_decide.ax_1_15",
+    "net": 0.6
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.0225362310302444,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds6._native.native_decide.ax_1_15",
+    "net": 0.68
+   },
+   "smt": {
+    "ok": true,
+    "time": 3.5404591929982416,
+    "err": "",
+    "rss": 4320,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.96
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds8",
+   "hyps": 10,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 5.248600303020794,
+    "err": "",
+    "rss": 4689,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds8._native.native_decide.ax_1_15",
+    "net": 2.86
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.60347258602269,
+    "err": "",
+    "rss": 4664,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds8._native.native_decide.ax_1_15",
+    "net": 2.26
+   },
+   "smt": {
+    "ok": true,
+    "time": 7.18276232999051,
+    "err": "",
+    "rss": 4724,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 4.6
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds10",
+   "hyps": 12,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 31.21259797096718,
+    "err": "(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached",
+    "rss": 4688,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 28.83
+   },
+   "kairos": {
+    "ok": true,
+    "time": 12.21041850099573,
+    "err": "",
+    "rss": 4764,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds10._native.native_decide.ax_1_15",
+    "net": 9.87
+   },
+   "smt": {
+    "ok": true,
+    "time": 27.08310775598511,
+    "err": "",
+    "rss": 6764,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 24.5
+   }
+  },
+  {
+   "suite": "diamonds",
+   "goal": "diamonds12",
+   "hyps": 14,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 300.0,
+    "err": "timeout",
+    "rss": null,
+    "axioms": "",
+    "net": null
+   },
+   "kairos": {
+    "ok": false,
+    "time": 54.06389466102701,
+    "err": "(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached",
+    "rss": 5216,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 51.72
+   },
+   "smt": {
+    "ok": false,
+    "time": 15.543555692012887,
+    "err": "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached",
+    "rss": 4946,
+    "axioms": "sorryAx",
+    "net": 12.96
+   }
+  }
+ ]
+}

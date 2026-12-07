@@ -1,0 +1,134 @@
+baseline (imports only): telos 2.38s, kairos 2.34s, smt 2.58s
+misc      lin_solve       telos 0.36s  kairos 0.29s  smt 0.12s
+misc      parity          telos -0.02s  kairos 0.23s  smt 0.26s
+misc      neg_lits        telos 0.24s  kairos 0.49s  smt 0.40s
+misc      ne_cases        telos 0.19s  kairos 0.39s  smt 0.28s
+misc      iff_chain       telos -0.01s  kairos 0.28s  smt 0.02s
+misc      not_iff         telos 0.04s  kairos 0.62s  smt 0.70s
+misc      imp_arith       telos 0.36s  kairos 0.32s  smt 0.16s
+misc      mod_atoms       telos 0.10s  kairos 0.29s  smt fail
+    smt: unsolved goals
+misc      nonlin_sq       telos 0.25s  kairos 0.51s  smt 0.25s
+misc      nonlin_pos      telos 0.17s  kairos 0.23s  smt 0.02s
+misc      distrib         telos 0.19s  kairos 0.33s  smt 0.11s
+misc      uf_congr        telos 0.13s  kairos 0.12s  smt -0.02s
+misc      not_a_theorem   telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  nat_between     telos 0.02s  kairos 0.10s  smt -0.08s
+coverage  nat_nonneg      telos 0.01s  kairos 0.07s  smt -0.08s
+coverage  nat_sub         telos 0.04s  kairos 0.05s  smt 0.01s
+coverage  nat_sub_zero    telos 0.10s  kairos 0.10s  smt -0.10s
+coverage  nat_mod         telos 0.05s  kairos 0.06s  smt fail
+    smt: unsolved goals
+coverage  nat_div         telos -0.06s  kairos 0.07s  smt fail
+    smt: unsolved goals
+coverage  nat_parity      telos -0.08s  kairos 0.04s  smt -0.15s
+coverage  nat_succ        telos 0.00s  kairos 0.07s  smt -0.11s
+coverage  int_mod_range   telos 0.03s  kairos 0.04s  smt fail
+    smt: unsolved goals
+coverage  int_divmod      telos 0.01s  kairos 0.09s  smt fail
+    smt: unsolved goals
+coverage  ite_abs         telos 0.04s  kairos 0.07s  smt -0.05s
+coverage  max_ge          telos 0.03s  kairos 0.11s  smt fail
+    smt: incorrect number of universe levels Max
+coverage  min_le          telos 0.04s  kairos 0.09s  smt fail
+    smt: incorrect number of universe levels Min
+coverage  bool_and        telos 0.01s  kairos 0.05s  smt -0.06s
+coverage  bool_decide     telos 0.04s  kairos 0.07s  smt -0.00s
+coverage  bool_beq        telos 0.01s  kairos 0.09s  smt -0.06s
+coverage  bool_not        telos 0.01s  kairos 0.07s  smt 0.03s
+coverage  uf_congr1       telos 0.07s  kairos 0.06s  smt -0.11s
+coverage  uf_congr2       telos 0.05s  kairos 0.06s  smt -0.19s
+coverage  uf_pred         telos -0.06s  kairos 0.16s  smt 0.08s
+coverage  uf_nested       telos 0.20s  kairos 0.13s  smt -0.05s
+coverage  uf_arith        telos 0.04s  kairos 0.09s  smt -0.04s
+coverage  uf_antisym      telos 0.03s  kairos 0.08s  smt -0.02s
+coverage  uf_div          telos 0.01s  kairos 0.10s  smt fail
+    smt: unsolved goals
+coverage  uf_pred3        telos 0.04s  kairos 0.06s  smt -0.13s
+coverage  uf_nat          telos 0.05s  kairos 0.11s  smt -0.05s
+coverage  abs_nonneg      telos 0.05s  kairos 0.10s  smt fail
+    smt: incorrect number of universe levels Lattice
+coverage  abs_lt_one      telos 0.07s  kairos 0.11s  smt fail
+    smt: incorrect number of universe levels Lattice
+coverage  dvd_int         telos 0.04s  kairos 0.09s  smt fail
+    smt: incorrect number of universe levels Dvd.dvd
+coverage  dvd_nat         telos -0.05s  kairos 0.07s  smt fail
+    smt: incorrect number of universe levels Dvd.dvd
+coverage  ite_prop        telos 0.38s  kairos 0.57s  smt 0.63s
+coverage  uf_arity4       telos 0.29s  kairos 0.46s  smt 0.52s
+coverage  uf_prop_arg     telos 0.27s  kairos 0.50s  smt 0.42s
+coverage  uf_nat_arg      telos 0.55s  kairos 0.45s  smt 0.28s
+coverage  uf_nat_res      telos 0.31s  kairos 0.43s  smt 0.26s
+coverage  uf_nat_nat      telos 0.26s  kairos 0.88s  smt 0.63s
+coverage  uf_bool_res     telos 0.56s  kairos 0.76s  smt 0.81s
+coverage  false_uf_inj    telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_pred      telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_nat       telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+reals     r_cycle         telos 0.17s  kairos 0.24s  smt 0.20s
+reals     r_solve         telos 0.06s  kairos 0.20s  smt 0.12s
+reals     r_decimal       telos 0.09s  kairos 0.15s  smt fail
+    smt: cannot translate 5
+reals     r_div_const     telos 0.13s  kairos 0.13s  smt 0.09s
+reals     r_dense         telos 0.08s  kairos 0.14s  smt -0.06s
+reals     r_convex        telos 0.38s  kairos 0.28s  smt 0.29s
+reals     r_ineq_sys      telos 0.10s  kairos 0.21s  smt 0.26s
+reals     r_abs           telos 0.11s  kairos 0.78s  smt 0.18s
+reals     r_max           telos 0.08s  kairos 0.24s  smt fail
+    smt: incorrect number of universe levels Max
+reals     r_uf            telos 0.02s  kairos 0.06s  smt -0.05s
+reals     r_uf_mixed      telos 0.12s  kairos 0.19s  smt 0.17s
+reals     r_div_var       telos 0.18s  kairos 0.28s  smt fail
+    smt: [poly_norm] expected a rational number, got z
+reals     mix_cast        telos 0.20s  kairos 0.24s  smt 0.16s
+reals     mix_half        telos 0.05s  kairos 0.13s  smt 0.01s
+reals     mix_nat         telos 0.70s  kairos 0.50s  smt fail
+    smt: incorrect number of universe levels Nat.cast
+reals     false_r_int     telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+reals     false_r_div0    telos fail  kairos fail  smt fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+rchain    rchain2         telos 2.14s  kairos 0.91s  smt 0.53s
+rchain    rchain8         telos 0.28s  kairos 0.42s  smt 0.36s
+rchain    rchain32        telos 0.43s  kairos 0.61s  smt 1.40s
+rchain    rchain64        telos 0.69s  kairos 0.81s  smt 4.53s
+rchain    rchain128       telos 1.47s  kairos 1.57s  smt fail
+    smt: Tactic `simp` failed with a nested error:
+chain     chain2          telos 0.02s  kairos 0.11s  smt 0.04s
+chain     chain8          telos 0.10s  kairos 0.11s  smt -0.02s
+chain     chain32         telos 0.26s  kairos 0.26s  smt 0.81s
+chain     chain64         telos 0.54s  kairos 0.47s  smt 2.62s
+chain     chain128        telos 1.23s  kairos 1.12s  smt 10.26s
+chain     chain256        telos 3.46s  kairos 2.95s  smt fail
+    smt: Tactic `simp` failed with a nested error:
+chain     chain512        telos 11.05s  kairos 9.46s  smt fail
+    smt: Tactic `simp` failed with a nested error:
+php       php2            telos -0.08s  kairos 0.08s  smt -0.04s
+php       php3            telos 0.07s  kairos 0.14s  smt 0.12s
+php       php4            telos 0.17s  kairos 0.20s  smt 0.31s
+php       php5            telos 0.30s  kairos 0.47s  smt 1.28s
+php       php6            telos 0.73s  kairos 2.11s  smt 5.21s
+diamonds  diamonds2       telos 0.11s  kairos 0.13s  smt 0.11s
+diamonds  diamonds4       telos 0.07s  kairos 0.26s  smt 0.26s
+diamonds  diamonds6       telos 0.60s  kairos 0.68s  smt 0.96s
+diamonds  diamonds8       telos 2.86s  kairos 2.26s  smt 4.60s
+diamonds  diamonds10      telos fail  kairos 9.87s  smt 24.50s
+    telos: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+diamonds  diamonds12      telos TIMEOUT  kairos fail  smt fail
+    kairos: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+    smt: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached

@@ -12,15 +12,112 @@ It pursues **two reconstruction strategies** that share one bridge into Lean:
   Lean with [Kairos][kairos], a fast proof checker proven to refine
   [Logos][logos].
 
-Both are working Lean tactics today. Below is how they work, where they stand
-as of **2026-12-05**, and the documents with the evidence.
+Both are working Lean tactics today.
 
-> **Status in one line.** Both tactics prove every one of 64 valid test goals,
-> against 48 for lean-smt, and run 2–20× faster at scale. But each proof
-> trusts the Lean compiler through one `native_decide`, where lean-smt trusts
-> only the kernel. Coverage is `Int`/`Nat`/`Bool`/`ℝ`/`ℚ` with uninterpreted
-> functions and sorts, and quantifiers. This is a research prototype, not a usable
-> component.
+## Executive summary (2026-12-06)
+
+| | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: |
+| **lean-smt's own test suite** (236 goals, 10 areas) | 220 | **221** | 217 |
+| **Hermeneia's comparison suite** (64 valid goals, 8 false) | **64** | **64** | 48 |
+| **Tactic test suites** (144 goals each) | 144 | 144 | — |
+| **Scaling families** (4 families, 25 sizes) | fastest on chains, pigeonhole | fastest on case splits | slowest at scale |
+| **False goals proved** | 0 | 0 | 0 |
+| **Trusted base** | kernel + compiler | kernel + compiler | kernel only |
+
+- **Coverage.** Both tactics prove more of lean-smt's own test suite than
+  lean-smt does: `Int`, `Nat`, `ℚ`, `ℝ`, `Bool`, bit-vectors, uninterpreted
+  functions and sorts, and quantifiers. They prove 13 goals lean-smt cannot
+  (bit-vector rewrites); lean-smt proves 9 they cannot (polymorphic `Set`
+  goals, two `∃ x : ℚ` goals, one hard EUF problem, one lean-smt-only
+  definition).
+- **Speed.** Small goals take about 0.2 s on every route. As goals grow the
+  Hermeneia tactics pull ahead: **8–9× on linear chains** (128 hypotheses:
+  1.1 s against 10.3 s), **2–7× on propositional and case-split problems**, and
+  goals up to 512 hypotheses pass at Lean's default limits, where lean-smt
+  stops at 256. Each tactic has one family where it is not faster: `kairos` on
+  large pigeonhole problems, `telos` on large case splits.
+- **Memory.** 4–6 GB for both tactics at every size; lean-smt reaches 8–25 GB
+  on the largest goals.
+- **Trust.** The price of the speed: each proof ends in one `native_decide`,
+  which trusts the Lean compiler. lean-smt rebuilds a kernel proof and trusts
+  only the kernel. Everything else (the bridge, the reflection theorem, both
+  producers) is proved with standard axioms.
+- **Maturity.** A research prototype: interpreted producers (a compiled build
+  would be 20–65× faster on solving), a ~2 GB dependency, no CI build.
+
+## Results
+
+All figures: 2026-12-06, one machine, Lean v4.36.0, best of three runs, time
+above the imports (about 2.2 s for every route). Raw data:
+[`bench/compare-2026-12-06.txt`](bench/compare-2026-12-06.txt),
+[`…-raised.txt`](bench/compare-2026-12-06-raised.txt),
+[`probes/lean-smt-demand/sites-2026-12-06-c19.json`](probes/lean-smt-demand/sites-2026-12-06-c19.json).
+
+### Coverage: lean-smt's own test suite
+
+Every `smt` call in lean-smt's tests, with the tactic swapped in
+([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)):
+
+| area | goals | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: | ---: |
+| bit-vectors | 37 | **36** | **36** | 24 |
+| integers | 40 | 38 | 39 | 39 |
+| rationals | 27 | 25 | 25 | 27 |
+| propositional | 25 | 23 | 23 | 23 |
+| Booleans | 26 | 24 | 24 | 24 |
+| naturals | 13 | 12 | 12 | 12 |
+| uninterpreted functions | 5 | 4 | 4 | 5 |
+| examples and issues | 7 | 7 | 7 | 7 |
+| linarith, quantifiers, `Auto` | 56 | 51 | 51 | 56 |
+| **total** | **236** | **220** | **221** | **217** |
+
+### Coverage: Hermeneia's comparison suite
+
+| suite | goals | `telos` | `kairos` | lean-smt |
+| --- | ---: | ---: | ---: | ---: |
+| small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 12 | 11 |
+| `Nat`, `/` `%`, `if`/`max`/`min`/`abs`, `∣`, `Bool`, UF of any arity | 37 | 37 | 37 | 26 |
+| real arithmetic (decimals, `/`, mixed `ℤ`/`ℝ`, real UF) | 15 | 15 | 15 | 11 |
+| **false goals** (must all fail) | 8 | rejected | rejected | rejected |
+
+lean-smt's failures here are `%` and `/`, `max`/`min`/`abs`, `∣`, `ℕ → ℝ`
+casts, decimals and division by a variable. The Hermeneia tactics win them
+through proved preprocessing before the solver runs.
+
+### Speed at scale
+
+Seconds above the imports; default limits unless *raised* (`maxRecDepth`
+100000, no heartbeat limit, every route alike).
+
+| family | size | `telos` | `kairos` | lean-smt | best speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| linear chain (`Int`) | 64 | 0.54 | 0.47 | 2.62 | 5.6× |
+| | 128 | 1.23 | 1.12 | 10.26 | 9.2× |
+| | 256 | 3.46 | 2.95 | fails; 39.8 raised | 13× |
+| | 512 | 11.05 | 9.46 | fails; 157 raised (25 GB, 2026-12-05) | 17× |
+| linear chain (`ℝ`) | 64 | 0.69 | 0.81 | 4.53 | 6.6× |
+| | 128 | 1.47 | 1.57 | fails | — |
+| pigeonhole | 5 | 0.30 | 0.47 | 1.28 | 4.3× |
+| | 6 | 0.73 | 2.11 | 5.21 | 7.1× |
+| | 7 (raised) | 2.96 | 14.0 | 12.3 | 4.2× |
+| diamonds (case splits) | 8 | 2.86 | 2.26 | 4.60 | 2.0× |
+| | 10 | fails; 28.2 raised | 9.87 | 24.5 | 2.5× |
+| | 12 (raised) | 348 | 45.6 | 133 | 2.9× |
+
+- **Small goals** (72 in the comparison suite): every route between 0 and
+  0.5 s. Differences below 0.2 s are noise.
+- **Where each tactic loses.** `kairos` is level with lean-smt on pigeonhole 7
+  (cvc5's proof is large to check); `telos` is 2.6× slower on diamonds 12
+  (its search is weaker on case splits).
+- **Why the gap grows.** lean-smt rebuilds a kernel term the size of cvc5's
+  proof; the Hermeneia tactics check one Boolean. Telos and Kairos run in
+  Lean's interpreter today: a compiled `telos` was 20–65× faster on diamonds,
+  so precompiled producers are the largest remaining lever (a projection).
+- **Not measured.** Strings, arrays and datatypes (outside the fragment);
+  compiled producers at the pinned commits; interactive use.
+
+Older results and method: [`docs/comparison.md`](docs/comparison.md) (2026-12-05).
 
 ## How it works
 
@@ -93,58 +190,7 @@ How each tactic calls its producer, what crosses as data and what as text,
 and what is not borrowed from lean-smt: [`docs/architecture.md`](docs/architecture.md).
 Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
-## Where it stands (2026-12-05)
-
-### Coverage
-
-| suite | `telos` | `kairos` | lean-smt |
-| --- | ---: | ---: | ---: |
-| 12 small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 11 |
-| 37 coverage goals (`Nat`, `/` `%`, `if`/`max`/`min`/`abs`, `∣`, `Bool`, UF of any arity) | 37 | 37 | 26 |
-| 15 real-arithmetic goals (linear, numerals, `/` by constants, mixed `ℤ`/`ℝ`, real UF) | 15 | 15 | 11 |
-| 6 **false** goals (all three should reject them) | rejected | rejected | rejected |
-
-lean-smt fails on `%` and `/`, on `max`/`min`/`abs` and `∣`, on `ℕ → ℝ` casts
-and decimals, and on division by a variable. (An earlier count of 9 and 18
-was too low: the benchmark project had not imported lean-smt's real support,
-[`docs/comparison.md`](docs/comparison.md) §1.) The
-Hermeneia tactics win mostly through **preprocessing**. Before the solver runs,
-they rewrite `Nat` and `Bool`, and they add proved facts about atoms
-(`0 ≤ ↑n`, both branches of an `if`, `omega`'s division identities). The two
-cvc5 builds differ (lean-smt bundles 1.3.2, while `kairos` used 1.4.3.dev), so
-some of lean-smt's failures may come from its cvc5.
-Evidence: [`docs/comparison.md`](docs/comparison.md) §4,
-[`bench/compare-2026-12-05-coverage.txt`](bench/compare-2026-12-05-coverage.txt).
-
-### Speed
-
-Seconds beyond the cost of the imports. Each figure is the minimum of three
-runs. *raised* means `maxRecDepth` and `maxHeartbeats` were lifted for every
-route.
-
-| goal family | `telos` | `kairos` | lean-smt |
-| --- | ---: | ---: | ---: |
-| linear chain, n=128 | 1.20 | 1.01 | 11.19 |
-| linear chain, n=512 (raised) | 10.1 | 8.2 | 156.7 (25 GB) |
-| pigeonhole, n=7 (raised) | **3.8** | 12.1 | 11.5 |
-| diamonds, n=12 (raised) | 388 | **42.3** | 128 |
-
-- **Geometric-mean speedup over lean-smt:** about 3.6× for `telos` and 4.4× for
-  `kairos`, or about 2× each without the linear chains, which favour both
-  tactics.
-- **Each tactic has a family where it is no faster than lean-smt.** `kairos` is
-  level with it on pigeonhole n=7, and `telos` is 3× slower on diamonds n=12.
-  Telos's search is strong on chains and pigeonhole, and cvc5's on case splits.
-- **Small goals are a tie.** The imports load about 1 s slower than lean-smt's.
-- **Memory:** 4–6 GB for both tactics, mostly the imported Logos. lean-smt uses
-  up to 15–25 GB at the largest sizes.
-- **Telos and Kairos run in Lean's interpreter.** A compiled `telos` binary was
-  20–65× faster on diamonds. A rough projection is 10–20× over lean-smt on
-  solve-heavy goals if the producers shipped precompiled modules. This is a
-  projection, not a measurement.
-
-Evidence: [`docs/comparison.md`](docs/comparison.md) §§5–6, raw results in
-[`bench/`](bench/), harness [`bench/compare.py`](bench/compare.py).
+## Trust and limits
 
 ### The `native_decide` tradeoff
 

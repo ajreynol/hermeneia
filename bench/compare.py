@@ -203,6 +203,10 @@ SUITES = {
     "chain": lambda: [chain(n) for n in (2, 8, 32, 64, 128, 256, 512)],
     "php": lambda: [php(n) for n in (2, 3, 4, 5, 6)],
     "large": lambda: [chain(256), chain(512), php(7), diamonds(10), diamonds(12)],
+    # `large` without chain 512, whose lean-smt run peaks at 25 GB, and that one
+    # alone, to run on the Hermeneia routes when memory is short
+    "large-light": lambda: [chain(256), php(7), diamonds(10), diamonds(12)],
+    "chain512": lambda: [chain(512)],
     "diamonds": lambda: [diamonds(n) for n in (2, 4, 6, 8, 10, 12)],
 }
 
