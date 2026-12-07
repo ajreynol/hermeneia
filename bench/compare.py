@@ -4,7 +4,8 @@
 Every goal is one Lean theorem; the three files for it differ only in the
 tactic. `telos` and `kairos` are Hermeneia's reflective tactics
 (Instances/HermeneiaTelos/Prover.lean, Instances/HermeneiaKairos/Prover.lean);
-`smt` is lean-smt's, given every hypothesis by name.
+`smt` is lean-smt's, given every hypothesis by name; `smt-native` is the same
+with `smt +native` (not run unless named in --routes).
 
 What is timed is the whole `lake lean` of the file (reading the goal, solving,
 checking, the kernel), the minimum of --repeat runs, less the same for a file
@@ -31,8 +32,12 @@ PROJ = {
     # `Smt.Real` brings Mathlib's reals (and `|x|`); without it real goals do
     # not elaborate. Added 2026-12-05 for C8; earlier smt runs imported `Smt` only.
     "smt": (HERE / "lean-smt", "import Smt\nimport Smt.Real", None),
+    # lean-smt's native mode: polynomial normalisation and a few evaluation steps
+    # run as compiled code (`Lean.ofReduceBool`), the rest is still reconstructed.
+    # Not in the default routes. Added 2026-12-07.
+    "smt-native": (HERE / "lean-smt", "import Smt\nimport Smt.Real", "smt +native"),
 }
-ROUTES = list(PROJ)
+ROUTES = ["telos", "kairos", "smt"]
 
 
 class Goal:
@@ -44,8 +49,8 @@ class Goal:
     def file(self, route: str, raised: bool = False) -> str:
         _, imp, tac = PROJ[route]
         hs = " ".join(f"(h{i} : {h})" for i, h in enumerate(self.hyps))
-        if tac is None:
-            tac = "smt [" + ", ".join(f"h{i}" for i in range(len(self.hyps))) + "]"
+        if tac is None or tac.startswith("smt"):
+            tac = (tac or "smt") + " [" + ", ".join(f"h{i}" for i in range(len(self.hyps))) + "]"
         thm = "cmp_" + re.sub(r"\W", "_", self.name)
         if raised:
             imp += "\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0"
@@ -293,6 +298,7 @@ SUITES = {
     # alone, to run on the Hermeneia routes when memory is short
     "large-light": lambda: [chain(256), php(7), diamonds(10), diamonds(12)],
     "chain512": lambda: [chain(512)],
+    "chain-light": lambda: [chain(n) for n in (2, 8, 32, 64, 128, 256)],
     "diamonds": lambda: [diamonds(n) for n in (2, 4, 6, 8, 10, 12)],
 }
 
