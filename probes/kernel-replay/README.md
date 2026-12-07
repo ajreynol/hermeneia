@@ -61,8 +61,26 @@ check was 3.7 s. Reading back the 2.8 MB of printed, unshared terms took about
 
 So sharing did not change the kernel's cost: that is the cost of evaluating
 Logos's checker itself. Term equality is not the cause (100 equalities of
-`Term`s take about 4 ms in the kernel). The next step is to profile the
-kernel's evaluation.
+`Term`s take about 4 ms in the kernel).
+
+### Profiling the kernel's evaluation
+
+Timing the kernel on each step from the state before it (computed natively)
+showed a flat cost of about 5 ms per step, even for a step that does nothing.
+The cause was Logos's step dispatch, `__eo_cmd_step_proven`: one `match` over
+all 631 rules, whose compiled matcher has a body of about 190,000 nodes, which
+the kernel instantiates at every step. [`gen_dispatch.py`](gen_dispatch.py)
+generates [`Dispatch.lean`](Dispatch.lean) from Logos's source: one function
+per rule, a dispatch `stepD` that only selects the rule, a proof per rule that
+it agrees with Logos's dispatch (case splits, then `rfl`), and `stepD_eq`.
+`run.sh` regenerates it on every run, so new rules need nothing. It costs
+about 45 s of elaboration, once.
+
+The gain was 10–20% (diamonds 4: 6.7 → 5.3 s; chain 32: 9.5 → 8.5 s; the
+table above predates it). No other function on the checker's path has a
+matcher of comparable size. What remains is spread across rules. On diamonds 2,
+`arith_poly_norm` (our fuel copy) takes about a third, at 70 ms a step, and
+`trans`, `cong` and `nary_cong` take 15–25 ms a step.
 
 ## Making the kernel evaluate Logos's checker
 
@@ -146,6 +164,6 @@ lower bound on the work.
 - **Sharing is done (K5).** The proof is built in memory, shared, and added
   directly, so its size costs milliseconds. The comparison with lean-smt is
   now fair, and the gap is the kernel's evaluation of the checker.
-- **Next: profile the kernel.** Find which part of the checker's evaluation
-  costs 25 ms a step, and whether a kernel-friendlier copy of it (as for the
-  well-founded functions) removes it.
+- **Profiling found one fixed cost, now removed:** the step dispatch
+  (`Dispatch.lean`, 10–20%). The rest is spread across rules, with
+  `arith_poly_norm`'s normaliser the largest single part.

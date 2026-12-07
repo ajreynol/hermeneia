@@ -45,7 +45,7 @@ elab "kernel_refute " n:ident f:str : command => do
   let ref := mkIdent (n.getId ++ `ref); let tr := mkIdent (n.getId ++ `tr)
   let ok := mkIdent (n.getId ++ `ok); let un := mkIdent (n.getId ++ `unsat)
   elabCommand (← `(theorem $ref : logos_check_refutation $asI $csI = true := by
-      rw [KR.check_eq]; simp only [$asI:ident, List.foldl, logos_invoke_input_assume, is_closed_eq]
+      rw [KD.check_eqD]; simp only [$asI:ident, List.foldl, logos_invoke_input_assume, is_closed_eq]
       decide +kernel))
   let t2 ← IO.monoMsNow
   elabCommand (← `(theorem $tr : logos_check_translatableAssumptionList $asI = true := by decide +kernel))

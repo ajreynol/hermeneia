@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Kernel-only checking of CPC proofs with Logos's checker (K2, K3 and K5 of
-# docs/tactics-roadmap.md). Asks cvc5 for proofs of the .smt2 files, writes
-# Instances/Bench/kr/All.lean (ignored by git: Reducible.lean, Check.lean and one
+# docs/tactics-roadmap.md). Asks cvc5 for proofs of the .smt2 files, regenerates
+# Dispatch.lean from Logos's source, writes Instances/Bench/kr/All.lean (ignored
+# by git: Reducible.lean, Dispatch.lean, Check.lean and one
 # `kernel_refute` per proof), and checks it with `lake lean`, printing each
 # proof's times and axioms.
 #
@@ -19,8 +20,9 @@ for f in "$here"/*.smt2; do
     --no-proof-chain-m-res --dump-proofs --proof-format=cpc "$f" | sed '1,2d;$d' > "$p"
   files="$files $p"
 done
+"$here"/gen_dispatch.py "$inst"/.lake/packages/LogosVerification/Cpc/Logos.lean > "$here"/Dispatch.lean
 {
-  cat "$here"/Reducible.lean "$here"/Check.lean
+  cat "$here"/Reducible.lean "$here"/Dispatch.lean "$here"/Check.lean
   for f in $files; do
     n="$(basename "${f%.cpc}" | tr - _)"
     echo "kernel_refute $n \"$f\""

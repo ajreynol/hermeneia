@@ -134,7 +134,10 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
   `probes/kernel-replay/Check.lean`). Building it takes under 50 ms; printing
   and re-reading it took 38 s for diamonds 2 and 2.5 minutes for diamonds 4.
   Kernel time did not change (20–25 ms a step): it is the kernel's evaluation
-  of the checker. Next: profile that evaluation.
+  of the checker. Profiling found the step dispatch's 190,000-node matcher,
+  instantiated at every step; a generated per-rule dispatch
+  (`Dispatch.lean`, proved equal) saves 10–20%. The remaining cost is spread
+  across rules, with `arith_poly_norm`'s normaliser the largest part.
 - **K4. Decide.**
   - If K3 holds: a `kairos (kernel := true)` mode, and later the same for
     Telos's proofs.
