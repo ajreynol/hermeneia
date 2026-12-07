@@ -170,7 +170,7 @@ compiled mode.
 
 | | trusted beyond Lean's kernel | trusted, but only for completeness |
 | --- | --- | --- |
-| lean-smt | nothing | cvc5, lean-smt's translation and reconstruction |
+| lean-smt | nothing (default); with opt-in `+native`, the compiler for its normalisation and evaluation steps, one axiom per step | cvc5, lean-smt's translation and reconstruction |
 | `kairos` | the Lean compiler and runtime (`native_decide`) | cvc5, the proof text, Logos's parser, the reifier, the name tables |
 | `telos` | the Lean compiler and runtime (`native_decide`) | Telos's search, the reifier |
 
@@ -191,7 +191,13 @@ Three points are easy to get wrong.
 - **The compiler is the only difference, and it is a large one.** It is the
   `bv_decide` trust class. Since December, Logos, Kairos and Telos all
   certify standard axioms only, so Hermeneia's one `native_decide` is now the
-  only link in the chain that needs the compiler.
+  only link in the chain that needs the compiler. lean-smt has the same
+  option, `+native`: compiled code instead of kernel computation for
+  polynomial normalisation, `evaluate` and `absorb`. In default mode those
+  steps are reflective kernel computations, the same technique as Hermeneia's
+  kernel route (§5) but applied to a few rules, not the whole check. With
+  `+native` lean-smt is in the same trust class, step by step instead of once,
+  and up to 2× faster on arithmetic ([`results.md`](results.md)).
 
 ## 5. What the design space suggests
 

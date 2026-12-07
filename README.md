@@ -93,14 +93,18 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 | false goals proved (8) | 0 | 0 | 0 |
 | linear chain, 128 hypotheses | 1.2 s | **1.1 s** | 10.3 s |
 | largest goal passing at default limits | 512 hyps | 512 hyps | 128 hyps |
-| trusted base | kernel + compiler | kernel + compiler | **kernel only** |
+| trusted base | kernel + compiler | kernel + compiler | **kernel only** (default mode) |
 
 - **Coverage:** `Int`, `Nat`, `ℚ`, `ℝ`, `Bool`, bit-vectors, uninterpreted
   functions and sorts, quantifiers.
 - **Speed:** a tie on small goals (about 0.2 s); 2–17× faster than lean-smt as
   goals grow, with one family per tactic where it is not.
 - **The price:** each proof ends in one `native_decide`, which trusts the Lean
-  compiler; lean-smt trusts only the kernel.
+  compiler. lean-smt by default trusts only the kernel. Its opt-in `+native`
+  mode trusts the compiler for arithmetic normalisation and evaluation steps.
+  That mode is up to 2× faster on arithmetic and slower on case splits, and
+  leaves the gap above in place
+  ([`docs/results.md`](docs/results.md#lean-smts-native-mode-2026-12-07)).
 
 Full tables, per-area breakdown and caveats: [`docs/results.md`](docs/results.md).
 
@@ -131,7 +135,10 @@ hypotheses.* Lean can discharge that fact in two ways.
 **Why it matters.** **At the pinned revisions, Logos, Kairos and Telos all
 certify with standard axioms only.** That makes the reflection step in Hermeneia
 the only link in the chain that trusts the compiler. The speedups above are
-bought with exactly that trust, and lean-smt does not pay it.
+bought with exactly that trust, and lean-smt does not pay it in its default
+mode. lean-smt's opt-in `+native` mode pays it too, one axiom per normalisation
+step, and stays slower
+([`docs/results.md`](docs/results.md#lean-smts-native-mode-2026-12-07)).
 
 **The ways out**, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3:
 

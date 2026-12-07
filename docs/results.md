@@ -69,4 +69,42 @@ Seconds above the imports; default limits unless *raised* (`maxRecDepth`
 - **Not measured.** Strings, arrays and datatypes (outside the fragment);
   compiled producers at the pinned commits; interactive use.
 
+### lean-smt's native mode (2026-12-07)
+
+All lean-smt figures above are its default mode, which trusts only the kernel.
+lean-smt also has an opt-in `smt +native`. It runs three kinds of step as
+compiled code instead of in the kernel:
+- polynomial normalisation over `Int`, `ℚ` and `ℝ`;
+- `evaluate`;
+- `absorb`.
+
+Every other step is still rebuilt as a kernel-checked term. Each native step
+adds its own axiom, by the same mechanism as `native_decide`. A proof of
+diamonds 8 ends with about 1,000 such axioms. A Hermeneia proof has exactly one.
+
+Default and native modes run side by side
+([`bench/compare-2026-12-07-native.txt`](../bench/compare-2026-12-07-native.txt);
+the machine was under heavy load, so compare within a row only):
+
+| family | size | lean-smt | lean-smt `+native` | native / default |
+| --- | ---: | ---: | ---: | ---: |
+| linear chain (`Int`) | 64 / 128 | 5.21 / 11.57 | 3.71 / 8.70 | 0.71 / 0.75 |
+| linear chain (`ℝ`) | 64 | 4.98 | 2.95 | 0.59 |
+| mixed | 64 / 128 | 2.80 / 9.67 | 1.55 / 4.71 | 0.55 / 0.49 |
+| pigeonhole | 5 / 6 | 3.75 / 10.18 | 3.33 / 10.71 | ~1 (no arithmetic) |
+| diamonds | 6 / 8 | 2.90 / 6.09 | 4.12 / 11.46 | 1.4 / 1.9 |
+| | 10 | 26.2 | fails (heartbeats, in the compiler) | — |
+
+- **Native mode helps arithmetic-heavy proofs by up to 2×.** It does nothing
+  for propositional proofs. It is slower on many small normalisation steps
+  (diamonds), because each step compiles its own auxiliary definition.
+- **It does not change the comparison's conclusion.** Hermeneia's own runs
+  are on a different, unloaded day, so the following estimate scales the
+  table above by each row's native/default ratio. On chain 128, lean-smt
+  native would be about 7.7 s against `kairos`'s 1.1 s, a 7× gap where
+  default mode's is 9×.
+- **The trust comparison changes in form, not class.** With `+native`,
+  lean-smt also trusts the compiler, but only for those three kinds of step.
+  Hermeneia trusts it for the whole check.
+
 Older results and method: [`docs/comparison.md`](comparison.md) (2026-12-05).
