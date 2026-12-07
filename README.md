@@ -116,28 +116,35 @@ hypotheses.* Lean can discharge that fact in two ways.
   admit the result as an axiom (`<goal>._native.native_decide.ax`). This
   **adds the Lean compiler and runtime to the trusted base**, in the same trust
   class as `bv_decide`.
-- **The kernel** (`decide` / `rfl`): **stuck**, not merely slow. The
-  translation side conditions reduce in the kernel, but the checker run gets
-  stuck at `__eo_state_is_closed`, a function defined by well-founded
-  recursion. Telos (a SAT core) and Kairos (hash tables, a mutable store) were
-  not written to reduce in the kernel either.
+- **The kernel** (`decide +kernel`): works for Logos, but slowly. Logos's
+  checker is stuck in the kernel as shipped: 33 of its functions use
+  well-founded recursion, which the kernel will not evaluate. Hermeneia
+  supplies kernel-reducible copies, each proved equal to Logos's code, for the
+  rules our proofs reach. With them, cvc5's propositional, arithmetic and
+  case-split proofs check through Logos's soundness theorem with standard axioms
+  only, 20–35× slower than lean-smt
+  ([`probes/kernel-replay/`](probes/kernel-replay/README.md)). Proofs are added
+  to the environment directly rather than printed as Lean source, which would
+  lose sharing and take minutes to read back. Telos (a SAT core) and Kairos
+  (hash tables, a mutable store) were not written to reduce in the kernel.
 
 **Why it matters.** **At the pinned revisions, Logos, Kairos and Telos all
 certify with standard axioms only.** That makes the reflection step in Hermeneia
-the only link in the chain that trusts the compiler. The speedups above are bought with exactly that trust, and lean-smt
-does not pay it.
+the only link in the chain that trusts the compiler. The speedups above are
+bought with exactly that trust, and lean-smt does not pay it.
 
 **The ways out**, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3:
 
 | option | trust | expected speed | status |
 | --- | --- | --- | --- |
-| **T1:** make the checker reduce in the kernel, then use `decide +kernel` | standard | slow; probably small proofs only | stuck; needs changes in Logos (proposal only) |
-| **T2:** replay proofs step by step against Logos's per-rule soundness theorems | standard; soundness still comes from Logos | between today's tactics and lean-smt; unknown | **unexplored**; Hermeneia can try it alone (plan K1–K4) |
+| **T1:** make the checker reduce in the kernel, then use `decide +kernel` | standard | measured: 20–35× slower than lean-smt (5–8 s on 200–400-step proofs) | **works without changing Logos** for the rules our proofs reach (K2–K5); a change to Logos's code generator would cover all rules |
+| **T2:** replay proofs step by step against Logos's per-rule soundness theorems | standard; soundness still comes from Logos | first measurement: the kernel work alone, done step by step, is about 3× slower than T1 | measured, not built: no faster than T1 unless the kernel can avoid evaluating each step |
 | **T3:** rebuild the proof in Lean's own logic | standard | lean-smt's | exists: it is lean-smt |
 | current: `native_decide` | + compiler | fastest | built |
 
 Meanwhile the intended positioning is that `native_decide` is the fast mode.
-A proof that must be kernel-only uses lean-smt today, and T2 if it works out.
+A proof that must be kernel-only uses lean-smt today. T1 already works for
+small proofs, with no reconstruction code.
 Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
 [`docs/lean-smt.md`](docs/lean-smt.md) §4.
 
@@ -227,7 +234,7 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |
-| [`probes/kernel-replay/`](probes/kernel-replay/README.md) | Kernel-only checking of cvc5 proofs with Logos's checker and theorem, standard axioms only: works on propositional, arithmetic and case-split proofs; 25–45× slower than lean-smt so far (K2, K3, K5) |
+| [`probes/kernel-replay/`](probes/kernel-replay/README.md) | Kernel-only checking of cvc5 proofs with Logos's checker and theorem, standard axioms only: works on propositional, arithmetic and case-split proofs (T1); 20–35× slower than lean-smt; a first measurement of T2 |
 | [`scripts/`](scripts/) | Generator for the coverage classifier |
 
 All pins use `leanprover/lean4:v4.36.0`. [`Instances/README.md`](Instances/README.md)

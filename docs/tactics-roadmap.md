@@ -81,8 +81,8 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
 
 | | route | trust | expected speed | status |
 | --- | --- | --- | --- | --- |
-| T1 | **Kernel-reducible checker**: unstick `__eo_state_is_closed`, kernel-friendly data and recursion, then `decide +kernel` | standard axioms | slow: the kernel rewrites terms rather than running code; likely small proofs only | Logos's design. Proposal only |
-| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | measured 25–45× slower than lean-smt, with proofs shared | **K2, K3 done**: propositional, arithmetic and case-split proofs check in the kernel |
+| T1 | **Kernel-reducible checker**: unstick `__eo_state_is_closed`, kernel-friendly data and recursion, then `decide +kernel` | standard axioms | measured 20–35× slower than lean-smt: the kernel rewrites terms rather than running code | **Works in Hermeneia (K2–K5)**: kernel-reducible copies of Logos's functions, proved equal; a change to Logos's code generator would make the copies unnecessary |
+| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | first measurement (K6): each step's kernel work on its own costs about 3× T1's whole run per step | measured, not built |
 | T3 | **Reconstruction in Lean's own logic** (lean-smt's approach) | standard axioms | lean-smt's: §5 of `comparison.md` | exists; it is lean-smt |
 | — | current: `native_decide` | + compiler | fastest | built |
 
@@ -138,6 +138,12 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
   instantiated at every step; a generated per-rule dispatch
   (`Dispatch.lean`, proved equal) saves 10–20%. The remaining cost is spread
   across rules, with `arith_poly_norm`'s normaliser the largest part.
+- **K6. T2's kernel work. Measured 2026-12-07.** For each step, the rule's
+  result, its type and its side condition, decided from a state holding only
+  the step's premises (`probes/kernel-replay/T2.lean`): 37 ms a step on
+  diamonds 2, against 14 ms a step for T1's single run. Separate checks lose
+  the kernel's cache between steps. T2 pays off only if steps are proved by
+  rewriting rather than by evaluation.
 - **K4. Decide.**
   - If K3 holds: a `kairos (kernel := true)` mode, and later the same for
     Telos's proofs.

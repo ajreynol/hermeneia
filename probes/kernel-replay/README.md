@@ -21,9 +21,9 @@ the commands, without printing it as Lean text. It then:
   `eo_satisfiability (argListAssumes …) false`;
 - prints its axioms.
 
-This evaluates the whole checker run in the kernel. It is T1's mechanism, not
-yet T2's step-by-step chaining, but it is what T2 must also do for each
-step's side conditions.
+This evaluates the whole checker run in the kernel: it is T1 of the roadmap,
+done without changing Logos. T2's step-by-step alternative is measured in the
+last section.
 
 `probes/kernel-replay/run.sh` reruns everything in one Lean file, so
 `Reducible.lean` is elaborated once (it needs cvc5 on `PATH`).
@@ -152,7 +152,7 @@ A kernel-reducible copy would need them too, if it were copied rule by rule.
 Callees inside the well-founded functions are not explored, so this count is a
 lower bound on the work.
 
-## What it means for T2
+## What it means for T1
 
 - **The trust side is settled.** No Lean lemma per rule is needed.
 - **The kernel blocker has two fixes.** Logos's code generator could emit
@@ -167,3 +167,38 @@ lower bound on the work.
 - **Profiling found one fixed cost, now removed:** the step dispatch
   (`Dispatch.lean`, 10–20%). The rest is spread across rules, with
   `arith_poly_norm`'s normaliser the largest single part.
+
+## T2: the same kernel work, step by step (K6)
+
+T2 would not run Logos's checker as one computation. A tactic would keep the
+proof state itself and chain Logos's generic per-step soundness lemma
+(`cmd_step_proven_facts_of_invariants`, which covers every rule, so T2 also
+needs no per-rule code). For each step the kernel still has to evaluate three
+things:
+- the rule's result from its premises;
+- that the result has type `Bool`;
+- the step's translation side condition.
+
+[`T2.lean`](T2.lean) (`T2=1 run.sh`) measures exactly that kernel work. For
+each step it builds a state holding only that step's premises, and times
+`addDecl` of a `decide` proof of each obligation.
+
+On diamonds 2 (219 steps, not counting the scope pops), this took 37 ms a step:
+- the rule's result, 21 ms;
+- the type, 12 ms;
+- the side condition, 6 ms.
+
+The whole T1 run takes about 14 ms a step. A trivial check costs 0.5 ms, so
+the difference is not per-declaration overhead. In one run, the kernel's cache
+shares work between steps: a premise's type, for example, is computed once.
+Separate checks lose that. Even `trans` costs 16 ms for the rule and 13 ms for
+the type, and its rule does little but compare terms. Evaluating term
+equality, or a type, costs time in proportion to the term's size; for
+lean-smt the same comparison is a defeq check, which is close to free for
+identical terms.
+
+**So T2 is not faster than T1 if each step is checked by evaluation.** It
+would be faster only if a step's obligations were proved without evaluating
+them, for example by rewriting with lemmas so that the kernel compares terms
+by defeq. That is lean-smt's technique applied to Logos's programs, and it is
+a much larger piece of work than the replay itself.
