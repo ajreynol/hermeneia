@@ -10,7 +10,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 inst="$here/../../Instances"
 out="$inst/Bench/kr"
 mkdir -p "$out"
-cp "$here"/Closed.lean "$here"/Gen.lean "$here"/WF.lean "$out/"
+cp "$here"/Reducible.lean "$here"/Gen.lean "$here"/WF.lean "$out/"
 files=""
 for f in "$here"/*.cpc; do files="$files $f"; done
 for f in "$here"/*.smt2; do

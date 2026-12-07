@@ -3,7 +3,7 @@ open Eo
 -- Writes Bench/kr/K_<name>.lean for each CPC proof named in `K2_FILES`: the parsed
 -- proof as Lean terms, Logos's three checks decided by the kernel, and the refutation.
 #eval show IO Unit from do
-  let pre ← IO.FS.readFile "Bench/kr/Closed.lean"
+  let pre ← IO.FS.readFile "Bench/kr/Reducible.lean"
   for f in ((← IO.getEnv "K2_FILES").getD "").splitOn " " do
     if f.isEmpty then continue
     let name := ((f.splitOn "/").getLast!.replace ".cpc" "").replace "-" "_"
@@ -23,7 +23,8 @@ def as1 : List Term := {repr as}
 def cs1 : CCmdList := {repr cs}
 
 theorem k_ref : logos_check_refutation as1 cs1 = true := by
-  simp only [logos_check_refutation, as1, List.foldl, logos_invoke_input_assume, is_closed_eq]
+  rw [KR.check_eq]
+  simp only [as1, List.foldl, logos_invoke_input_assume, is_closed_eq]
   decide +kernel
 theorem k_tr : logos_check_translatableAssumptionList as1 = true := by decide +kernel
 theorem k_ok : logos_check_cmdListTranslationOk cs1 = true := by decide +kernel

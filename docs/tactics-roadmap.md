@@ -82,7 +82,7 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
 | | route | trust | expected speed | status |
 | --- | --- | --- | --- | --- |
 | T1 | **Kernel-reducible checker**: unstick `__eo_state_is_closed`, kernel-friendly data and recursion, then `decide +kernel` | standard axioms | slow: the kernel rewrites terms rather than running code; likely small proofs only | Logos's design. Proposal only |
-| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | between the current routes and lean-smt; first measurements 25× slower than lean-smt | **K2 done** (propositional proofs check in the kernel); arithmetic blocked, see K3 |
+| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | measured 25–45× slower than lean-smt, before any sharing | **K2, K3 done**: propositional, arithmetic and case-split proofs check in the kernel |
 | T3 | **Reconstruction in Lean's own logic** (lean-smt's approach) | standard axioms | lean-smt's: §5 of `comparison.md` | exists; it is lean-smt |
 | — | current: `native_decide` | + compiler | fastest | built |
 
@@ -114,15 +114,22 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
     `cmd_step_proven_facts_of_invariants` (`RuleLemmas.lean`), which covers
     every rule through `cases r`. So K1's composition question is answered:
     a chained proof would not need to name rules.
-- **K3. A real proof. Blocked 2026-12-06.** `between.cpc` is stuck at its first
-  step, `arith_poly_norm`. The polynomial normaliser calls `__poly_add`,
-  `__mvar_mul_mvar` and `__get_arith_poly_norm_summands`, which are defined by
-  well-founded recursion. That is 33 functions of Logos's generated code in
-  all, also covering bit-vectors, datatypes, strings and sets. A Hermeneia-side
-  copy does not scale, since every caller would need copying up to the
-  checker. Speed is the other open question: pigeonhole 4 runs at about
-  40 ms per step, 25× lean-smt. Printing terms without sharing is a likely
-  cause (php5: 72 KB of CPC becomes 26 MB of Lean).
+- **K3. A real proof. Done 2026-12-06.** `between.cpc` checks in 0.33 s, and
+  chains, diamonds and pigeonhole proofs of up to 411 steps check too
+  (chain 32: 10.1 s, against 0.81 s for lean-smt). All use standard axioms
+  only.
+  - **The blocker:** 33 functions of Logos's generated code are defined by
+    well-founded recursion, which the kernel cannot evaluate. They are
+    reached by 22 of its 631 rules.
+  - **The fix, in Hermeneia:** for each blocked rule a proof needs,
+    kernel-reducible copies of the functions it reaches, each proved equal to
+    Logos's (fuel for the list merges and mutual recursions). Then a patched
+    dispatch, proved equal to Logos's, and the kernel decides the rest.
+    `arith_poly_norm` and `process_scope` are done
+    ([`Reducible.lean`](../probes/kernel-replay/Reducible.lean)).
+  - **Speed:** about 25 ms per step, 25–45× lean-smt. Terms are printed
+    without sharing (diamonds 4 is 8 MB of Lean), the first thing to fix.
+- **K5. Sharing.** Print shared subterms once, then measure again.
 - **K4. Decide.**
   - If K3 holds: a `kairos (kernel := true)` mode, and later the same for
     Telos's proofs.
