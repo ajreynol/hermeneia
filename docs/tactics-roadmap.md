@@ -82,7 +82,7 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
 | | route | trust | expected speed | status |
 | --- | --- | --- | --- | --- |
 | T1 | **Kernel-reducible checker**: unstick `__eo_state_is_closed`, kernel-friendly data and recursion, then `decide +kernel` | standard axioms | slow: the kernel rewrites terms rather than running code; likely small proofs only | Logos's design. Proposal only |
-| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | between the current routes and lean-smt; unknown | **unexplored**; Hermeneia can try it alone |
+| T2 | **Step-by-step replay against Logos's per-rule soundness theorems**: the tactic emits a proof term chaining the theorems Logos already proves for each rule, and the kernel checks only each step's small side conditions | standard axioms; soundness still comes from Logos, not re-proved | between the current routes and lean-smt; first measurements 25× slower than lean-smt | **K2 done** (propositional proofs check in the kernel); arithmetic blocked, see K3 |
 | T3 | **Reconstruction in Lean's own logic** (lean-smt's approach) | standard axioms | lean-smt's: §5 of `comparison.md` | exists; it is lean-smt |
 | — | current: `native_decide` | + compiler | fastest | built |
 
@@ -102,11 +102,27 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
 - **K1. Survey.** Find Logos's per-rule soundness statements and how
   `correct___eo_is_refutation` composes them. Write down what a chained proof
   term would need.
-- **K2. Smallest replay.** The 1-step `p ∧ ¬p` proof
-  (`HermeneiaKairos/p-not-p.cpc`), as a hand-built term with
-  `#print axioms` showing standard axioms only.
-- **K3. A real proof.** The 21-step `between.cpc` (arithmetic rules), timed
-  against `kairos` and lean-smt on the same goal.
+- **K2. Smallest replay. Done 2026-12-06**
+  ([`probes/kernel-replay/`](../probes/kernel-replay/README.md)). Logos's
+  three checks decided by `decide +kernel`, then
+  `correct___eo_is_refutation`: `p ∧ ¬p` (1 step) in 0.02 s; pigeonhole 3
+  and 4 (43 and 170 steps) in 1.1 s and 7.9 s, standard axioms only.
+  - **Workaround:** Logos's closedness check `__eo_is_closed_rec` is defined
+    by well-founded recursion, so the kernel cannot evaluate it. A structural
+    copy, proved equal (`closedS_eq`), stands in for it.
+  - **Untried:** the per-rule soundness lemmas share one dispatch,
+    `cmd_step_proven_facts_of_invariants` (`RuleLemmas.lean`), which covers
+    every rule through `cases r`. So K1's composition question is answered:
+    a chained proof would not need to name rules.
+- **K3. A real proof. Blocked 2026-12-06.** `between.cpc` is stuck at its first
+  step, `arith_poly_norm`. The polynomial normaliser calls `__poly_add`,
+  `__mvar_mul_mvar` and `__get_arith_poly_norm_summands`, which are defined by
+  well-founded recursion. That is 33 functions of Logos's generated code in
+  all, also covering bit-vectors, datatypes, strings and sets. A Hermeneia-side
+  copy does not scale, since every caller would need copying up to the
+  checker. Speed is the other open question: pigeonhole 4 runs at about
+  40 ms per step, 25× lean-smt. Printing terms without sharing is a likely
+  cause (php5: 72 KB of CPC becomes 26 MB of Lean).
 - **K4. Decide.**
   - If K3 holds: a `kairos (kernel := true)` mode, and later the same for
     Telos's proofs.

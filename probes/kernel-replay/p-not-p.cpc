@@ -1,0 +1,4 @@
+(declare-const p Bool)
+(assume @p1 p)
+(assume @p2 (not p))
+(step @p3 false :rule chain_resolution :premises (@p2 @p1) :args ((@list false) (@list p)))

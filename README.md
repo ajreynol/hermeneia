@@ -231,6 +231,7 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |
+| [`probes/kernel-replay/`](probes/kernel-replay/README.md) | Kernel-only checking of cvc5 proofs with Logos's checker and theorem: works on propositional proofs, blocked on arithmetic (K2/K3) |
 | [`scripts/`](scripts/) | Generator for the coverage classifier |
 
 All pins use `leanprover/lean4:v4.36.0`. [`Instances/README.md`](Instances/README.md)

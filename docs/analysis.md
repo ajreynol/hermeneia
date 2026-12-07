@@ -222,6 +222,22 @@ checks every step's side conditions. Three open questions decide it:
    it is lower, because the per-rule lemmas are generic rather than built per
    goal, it gains both. (K3)
 
+**First measurements (2026-12-06,
+[`probes/kernel-replay/`](../probes/kernel-replay/README.md)).**
+- **K1 is answered:** Logos's per-rule lemmas share one dispatch,
+  `cmd_step_proven_facts_of_invariants`, so a chained proof never needs to name
+  a rule.
+- **Propositional proofs check in the kernel**, with Logos's theorem and
+  standard axioms only: pigeonhole 4 (170 steps) in 7.9 s. That is 25× lean-smt,
+  so the trust side works but the cost does not yet.
+- **K2 is answered negatively for arithmetic:** 33 functions of Logos's
+  generated code are defined by well-founded recursion, which the kernel
+  cannot evaluate, and polynomial normalisation is among them.
+
+So the empty corner needs two things before its speed can be judged:
+- kernel-reducible code from Logos's generator;
+- a proof printer that shares subterms.
+
 Two other combinations follow directly from §§2–3. Neither needs new theory.
 
 - **A portfolio.** `telos` wins when proofs are large relative to the search
