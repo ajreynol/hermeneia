@@ -7,6 +7,7 @@
 # proof's times and axioms.
 #
 #   probes/kernel-replay/run.sh            (needs cvc5 on PATH)
+#   T2=1 probes/kernel-replay/run.sh       (also profiles T2's per-step kernel work)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 inst="$here/../../Instances"
@@ -28,7 +29,11 @@ done
     echo "kernel_refute $n \"$f\""
     echo "#print axioms $n.unsat"
   done
+  if [ "${T2:-}" = 1 ]; then
+    cat "$here"/T2.lean
+    for f in $files; do echo "t2_profile \"$f\""; done
+  fi
 } > "$out/All.lean"
 cd "$inst"
 /usr/bin/time -f "wall-clock %e s, peak memory %M KB" lake lean Bench/kr/All.lean 2>&1 |
-  grep -E "build\+add|\.unsat' depends|error|wall-clock" | sed 's/^info: [^ ]* //' || true
+  grep -E -A8 "build\+add|\.unsat' depends|error|wall-clock|steps \(" | sed 's/^info: [^ ]* //' || true
