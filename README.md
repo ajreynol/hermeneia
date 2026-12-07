@@ -12,7 +12,7 @@ It pursues **two reconstruction strategies** that share one bridge into Lean:
   Lean with [Kairos][kairos], a fast proof checker proven to refine
   [Logos][logos].
 
-Both are working Lean tactics today.
+Both are working Lean tactics.
 
 ## How it works
 
@@ -55,8 +55,7 @@ hypotheses ⊢ `False`.
 Each producer adds about 30 lines: a check function, plus a short theorem that
 applies the producer's own correctness theorem (`Telos.solve_unsat_correct`, or
 `Kairos.Soundness.correct___kairos_check`). Both producers end in the same
-semantics, so the bridge needs no change for either. Building the second one
-tested that claim.
+semantics, so the bridge needs no change for either.
 
 **Lean goals the tactics accept.** `∧ ∨ ¬ → ↔`, `= ≠ < ≤ > ≥`, `+ - *` on
 `Int` and `Nat`, `if`, `max`, `min`, `%` and `/` by constants, `Bool`
@@ -117,17 +116,15 @@ hypotheses.* Lean can discharge that fact in two ways.
   admit the result as an axiom (`<goal>._native.native_decide.ax`). This
   **adds the Lean compiler and runtime to the trusted base**, in the same trust
   class as `bv_decide`.
-- **The kernel** (`decide` / `rfl`): currently **stuck**, not merely slow. The
-  translation side conditions now reduce in the kernel. The checker run gets
+- **The kernel** (`decide` / `rfl`): **stuck**, not merely slow. The
+  translation side conditions reduce in the kernel, but the checker run gets
   stuck at `__eo_state_is_closed`, a function defined by well-founded
   recursion. Telos (a SAT core) and Kairos (hash tables, a mutable store) were
   not written to reduce in the kernel either.
 
-**Why it matters more now.** In September, Logos's own soundness proof used
-`native_decide` 604 times, so trusting the compiler added nothing new. **At
-December's pins Logos, Kairos and Telos all certify standard axioms only.** That
-makes the reflection step in Hermeneia the first link in the chain to trust the
-compiler. The speedups above are bought with exactly that trust, and lean-smt
+**Why it matters.** **At the pinned revisions, Logos, Kairos and Telos all
+certify with standard axioms only.** That makes the reflection step in Hermeneia
+the only link in the chain that trusts the compiler. The speedups above are bought with exactly that trust, and lean-smt
 does not pay it.
 
 **The ways out**, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §3:
@@ -183,8 +180,7 @@ The full inventory, with an axiom report for each claim:
 - **One Logos, one project.** Telos and Kairos are pinned only at revisions
   whose Logos is the same (now `c88e4c2`, for Telos `24ef7bf` and Kairos
   `f129cb1`), so both routes rest on one semantics, and one instance project
-  holds both tactics and compiles the bridge once. Until 2026-12-06 the pins
-  differed and there were two projects
+  holds both tactics and compiles the bridge once
   ([`docs/replay.md`](docs/replay.md) §5). The discipline means a new Telos
   or Kairos waits until the other is on its Logos.
 - **Maintenance grows with what is certified, not with CPC.** The bridge
@@ -256,13 +252,13 @@ scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 | [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale (2026-12-06) |
 | [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
 | [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |
-| [`docs/replay.md`](docs/replay.md) | The two replay paths, what changed in Logos since September, the R0–R5 build log |
-| [`docs/lean-smt.md`](docs/lean-smt.md) | What serving lean-smt would take (September assessment, plan L0–L5) |
+| [`docs/replay.md`](docs/replay.md) | The two replay paths and the R0–R5 build log |
+| [`docs/lean-smt.md`](docs/lean-smt.md) | What serving lean-smt would take (plan L0–L5) |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary, and what growth costs to maintain |
 | [`docs/ledger.md`](docs/ledger.md) | Per-sort and per-symbol status, semantic mismatches, pinned revisions, measurements |
-| [`docs/contract.md`](docs/contract.md), [`docs/plan.md`](docs/plan.md) | The original contract design and H0–H5 plan |
+| [`docs/contract.md`](docs/contract.md), [`docs/plan.md`](docs/plan.md) | The contract design and H0–H5 plan |
 | [`docs/background.md`](docs/background.md) | The charter (question, goals, out of scope) and full status inventory |
-| [`bench/README.md`](bench/README.md) | Earlier producer-only timings (superseded by `comparison.md`) |
+| [`bench/README.md`](bench/README.md) | Producer-only timings (see `comparison.md` for the full comparison) |
 
 ## The name
 
