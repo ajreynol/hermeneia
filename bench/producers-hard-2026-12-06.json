@@ -1,0 +1,195 @@
+{
+ "baseline": {
+  "telos": 2.132159484026488,
+  "kairos": 2.0903416619985364,
+  "smt": 2.3433430200093426
+ },
+ "results": [
+  {
+   "suite": "hard",
+   "goal": "bv_distrib8",
+   "hyps": 0,
+   "expect": true,
+   "note": "distributivity",
+   "telos": {
+    "ok": true,
+    "time": 2.3364074470009655,
+    "err": "",
+    "rss": 4700,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib8._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.394388637971133,
+    "err": "",
+    "rss": 4628,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib8._native.native_decide.ax_1_15",
+    "net": 0.3
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.3557838579872623,
+    "err": "unsolved goals",
+    "rss": 4211,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "hard",
+   "goal": "bv_nosqrt8",
+   "hyps": 0,
+   "expect": true,
+   "note": "no square is 2: bit-level search",
+   "telos": {
+    "ok": true,
+    "time": 2.5369073530309834,
+    "err": "",
+    "rss": 4707,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_nosqrt8._native.native_decide.ax_1_15",
+    "net": 0.4
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.4245562269934453,
+    "err": "",
+    "rss": 4630,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_nosqrt8._native.native_decide.ax_1_15",
+    "net": 0.33
+   },
+   "smt": {
+    "ok": false,
+    "time": 3.2909558670362458,
+    "err": "unsolved goals",
+    "rss": 4348,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.95
+   }
+  },
+  {
+   "suite": "hard",
+   "goal": "bv_distrib16",
+   "hyps": 0,
+   "expect": true,
+   "note": "distributivity",
+   "telos": {
+    "ok": true,
+    "time": 2.3318075240240432,
+    "err": "",
+    "rss": 4698,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib16._native.native_decide.ax_1_15",
+    "net": 0.2
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.341983493010048,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib16._native.native_decide.ax_1_15",
+    "net": 0.25
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.2221113240229897,
+    "err": "unsolved goals",
+    "rss": 4211,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": -0.12
+   }
+  },
+  {
+   "suite": "hard",
+   "goal": "bv_nosqrt16",
+   "hyps": 0,
+   "expect": true,
+   "note": "no square is 2: bit-level search",
+   "telos": {
+    "ok": true,
+    "time": 5.477408706035931,
+    "err": "",
+    "rss": 4713,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_nosqrt16._native.native_decide.ax_1_15",
+    "net": 3.35
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.7079926879960112,
+    "err": "",
+    "rss": 4641,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_nosqrt16._native.native_decide.ax_1_15",
+    "net": 0.62
+   },
+   "smt": {
+    "ok": false,
+    "time": 60.0,
+    "err": "timeout",
+    "rss": null,
+    "axioms": "",
+    "net": null
+   }
+  },
+  {
+   "suite": "hard",
+   "goal": "bv_distrib32",
+   "hyps": 0,
+   "expect": true,
+   "note": "distributivity",
+   "telos": {
+    "ok": true,
+    "time": 2.170074261026457,
+    "err": "",
+    "rss": 4701,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib32._native.native_decide.ax_1_15",
+    "net": 0.04
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.301179083995521,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_distrib32._native.native_decide.ax_1_15",
+    "net": 0.21
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.3799353160429746,
+    "err": "unsolved goals",
+    "rss": 4213,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 0.04
+   }
+  },
+  {
+   "suite": "hard",
+   "goal": "bv_nosqrt32",
+   "hyps": 0,
+   "expect": true,
+   "note": "no square is 2: bit-level search",
+   "telos": {
+    "ok": false,
+    "time": 60.0,
+    "err": "timeout",
+    "rss": null,
+    "axioms": "",
+    "net": null
+   },
+   "kairos": {
+    "ok": false,
+    "time": 60.0,
+    "err": "timeout",
+    "rss": null,
+    "axioms": "",
+    "net": null
+   },
+   "smt": {
+    "ok": false,
+    "time": 60.0,
+    "err": "timeout",
+    "rss": null,
+    "axioms": "",
+    "net": null
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+baseline (imports only): telos 2.13s, kairos 2.09s, smt 2.34s
+hard      bv_distrib8     telos 0.20s  kairos 0.30s  smt fail
+    smt: unsolved goals
+hard      bv_nosqrt8      telos 0.40s  kairos 0.33s  smt fail
+    smt: unsolved goals
+hard      bv_distrib16    telos 0.20s  kairos 0.25s  smt fail
+    smt: unsolved goals
+hard      bv_nosqrt16     telos 3.35s  kairos 0.62s  smt TIMEOUT
+hard      bv_distrib32    telos 0.04s  kairos 0.21s  smt fail
+    smt: unsolved goals
+hard      bv_nosqrt32     telos TIMEOUT  kairos TIMEOUT  smt TIMEOUT

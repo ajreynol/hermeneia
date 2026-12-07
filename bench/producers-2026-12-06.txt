@@ -1,0 +1,95 @@
+baseline (imports only): telos 2.02s, kairos 2.07s, smt 2.22s
+bvwidth   bv_addcomm8     telos 0.23s  kairos 0.25s  smt fail
+    smt: unsolved goals
+bvwidth   bv_absorb8      telos 0.34s  kairos 0.33s  smt fail
+    smt: unsolved goals
+bvwidth   bv_succ8        telos 0.24s  kairos 0.25s  smt 0.18s
+bvwidth   bv_mul3_8       telos 0.32s  kairos 0.27s  smt fail
+    smt: unsolved goals
+bvwidth   bv_mulcomm8     telos 0.34s  kairos 0.26s  smt fail
+    smt: unsolved goals
+bvwidth   bv_addcomm16    telos 0.31s  kairos 0.24s  smt fail
+    smt: unsolved goals
+bvwidth   bv_absorb16     telos 0.29s  kairos fail  smt fail
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_succ16       telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mul3_16      telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mulcomm16    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_addcomm32    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_absorb32     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_succ32       telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mul3_32      telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mulcomm32    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_addcomm64    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_absorb64     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_succ64       telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mul3_64      telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+bvwidth   bv_mulcomm64    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+quant     quant_step2     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+quant     quant_step4     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+quant     quant_step8     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+quant     quant_step16    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+quant     quant_step32    telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+euf       euf_chain4      telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)
+euf       euf_chain16     telos fail  kairos fail  smt fail
+    telos: unknown system error -122 (error code: 122)
+    kairos: unknown system error -122 (error code: 122)
+    smt: unknown system error -122 (error code: 122)

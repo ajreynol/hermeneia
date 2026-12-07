@@ -251,6 +251,7 @@ scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 | document | what it holds |
 | --- | --- |
 | [`docs/architecture.md`](docs/architecture.md) | **How the two tactics are built:** producers as Lean libraries, cvc5 as a subprocess, CPC as text, and the differences from lean-smt |
+| [`docs/analysis.md`](docs/analysis.md) | **Why the three routes behave as they do:** reflection against reconstruction, coverage per rule against per symbol, what each design makes expensive, the empty kernel-checked corner, and which tactic to build on |
 | [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale (2026-12-06) |
 | [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
 | [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |

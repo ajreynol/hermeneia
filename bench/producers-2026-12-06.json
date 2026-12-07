@@ -1,0 +1,846 @@
+{
+ "baseline": {
+  "telos": 1.1402477090014145,
+  "kairos": 1.2176347560016438,
+  "smt": 1.2159733529551886
+ },
+ "results": [
+  {
+   "suite": "bvwidth",
+   "goal": "bv_addcomm8",
+   "hyps": 0,
+   "expect": true,
+   "note": "commutativity",
+   "telos": {
+    "ok": true,
+    "time": 2.2527873149956577,
+    "err": "",
+    "rss": 4701,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_addcomm8._native.native_decide.ax_1_15",
+    "net": 1.11
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.319788836000953,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_addcomm8._native.native_decide.ax_1_15",
+    "net": 1.1
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.4084730739705265,
+    "err": "unsolved goals",
+    "rss": 4213,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.19
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_absorb8",
+   "hyps": 0,
+   "expect": true,
+   "note": "bitwise identity",
+   "telos": {
+    "ok": true,
+    "time": 2.361970209982246,
+    "err": "",
+    "rss": 4697,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_absorb8._native.native_decide.ax_1_15",
+    "net": 1.22
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.3986047219950706,
+    "err": "",
+    "rss": 4631,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_absorb8._native.native_decide.ax_1_15",
+    "net": 1.18
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.6146548080141656,
+    "err": "unsolved goals",
+    "rss": 4243,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.4
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_succ8",
+   "hyps": 1,
+   "expect": true,
+   "note": "unsigned order",
+   "telos": {
+    "ok": true,
+    "time": 2.257724033028353,
+    "err": "",
+    "rss": 4703,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_succ8._native.native_decide.ax_1_15",
+    "net": 1.12
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.317132089054212,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_succ8._native.native_decide.ax_1_15",
+    "net": 1.1
+   },
+   "smt": {
+    "ok": true,
+    "time": 2.392492835992016,
+    "err": "",
+    "rss": 4213,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 1.18
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mul3_8",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication by a constant",
+   "telos": {
+    "ok": true,
+    "time": 2.3445638209814206,
+    "err": "",
+    "rss": 4698,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_mul3_8._native.native_decide.ax_1_15",
+    "net": 1.2
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.338910512975417,
+    "err": "",
+    "rss": 4628,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_mul3_8._native.native_decide.ax_1_15",
+    "net": 1.12
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.376036342990119,
+    "err": "unsolved goals",
+    "rss": 4208,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.16
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mulcomm8",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication: hard bit-level",
+   "telos": {
+    "ok": true,
+    "time": 2.3618632949655876,
+    "err": "",
+    "rss": 4698,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_mulcomm8._native.native_decide.ax_1_15",
+    "net": 1.22
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.327908935956657,
+    "err": "",
+    "rss": 4627,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_mulcomm8._native.native_decide.ax_1_15",
+    "net": 1.11
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.3431589060346596,
+    "err": "unsolved goals",
+    "rss": 4211,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.13
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_addcomm16",
+   "hyps": 0,
+   "expect": true,
+   "note": "commutativity",
+   "telos": {
+    "ok": true,
+    "time": 2.334770805959124,
+    "err": "",
+    "rss": 4701,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_addcomm16._native.native_decide.ax_1_15",
+    "net": 1.19
+   },
+   "kairos": {
+    "ok": true,
+    "time": 2.3090637110290118,
+    "err": "",
+    "rss": 4629,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_addcomm16._native.native_decide.ax_1_15",
+    "net": 1.09
+   },
+   "smt": {
+    "ok": false,
+    "time": 2.256388417968992,
+    "err": "unsolved goals",
+    "rss": 4211,
+    "axioms": "propext, sorryAx, Classical.choice, Quot.sound",
+    "net": 1.04
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_absorb16",
+   "hyps": 0,
+   "expect": true,
+   "note": "bitwise identity",
+   "telos": {
+    "ok": true,
+    "time": 2.3130938439862803,
+    "err": "",
+    "rss": 4698,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_bv_absorb16._native.native_decide.ax_1_15",
+    "net": 1.17
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2299880560021847,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 959,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.223764783993829,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 952,
+    "axioms": "",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_succ16",
+   "hyps": 1,
+   "expect": true,
+   "note": "unsigned order",
+   "telos": {
+    "ok": false,
+    "time": 1.2274647660087794,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 947,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2282041810103692,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 927,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3095574139733799,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 954,
+    "axioms": "",
+    "net": 0.09
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mul3_16",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication by a constant",
+   "telos": {
+    "ok": false,
+    "time": 1.2158549730083905,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 965,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2233918119454756,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 981,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.19093103997875,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 952,
+    "axioms": "",
+    "net": -0.03
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mulcomm16",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication: hard bit-level",
+   "telos": {
+    "ok": false,
+    "time": 1.2262934860191308,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 910,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2375329119968228,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 911,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.02
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2453250270336866,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 975,
+    "axioms": "",
+    "net": 0.03
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_addcomm32",
+   "hyps": 0,
+   "expect": true,
+   "note": "commutativity",
+   "telos": {
+    "ok": false,
+    "time": 1.2177924389834516,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 995,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.218087351997383,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 959,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2198600130504929,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 960,
+    "axioms": "",
+    "net": 0.0
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_absorb32",
+   "hyps": 0,
+   "expect": true,
+   "note": "bitwise identity",
+   "telos": {
+    "ok": false,
+    "time": 1.2185858740122057,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 987,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2164764829794876,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 961,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2240600289660506,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 952,
+    "axioms": "",
+    "net": 0.01
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_succ32",
+   "hyps": 1,
+   "expect": true,
+   "note": "unsigned order",
+   "telos": {
+    "ok": false,
+    "time": 1.1203790889703669,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 913,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.02
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.225429946964141,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 975,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3276315450202674,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 979,
+    "axioms": "",
+    "net": 0.11
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mul3_32",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication by a constant",
+   "telos": {
+    "ok": false,
+    "time": 1.223278260033112,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 914,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.223776817030739,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 977,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2057011709548533,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 979,
+    "axioms": "",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mulcomm32",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication: hard bit-level",
+   "telos": {
+    "ok": false,
+    "time": 1.2371959899901412,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 969,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.226372026023455,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 908,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3429283979930915,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 952,
+    "axioms": "",
+    "net": 0.13
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_addcomm64",
+   "hyps": 0,
+   "expect": true,
+   "note": "commutativity",
+   "telos": {
+    "ok": false,
+    "time": 1.2330595509847626,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 969,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2368476149858907,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 979,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.02
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3184239370166324,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 950,
+    "axioms": "",
+    "net": 0.1
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_absorb64",
+   "hyps": 0,
+   "expect": true,
+   "note": "bitwise identity",
+   "telos": {
+    "ok": false,
+    "time": 1.2151090370025486,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 977,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2166565409861505,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 929,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3199937839526683,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 950,
+    "axioms": "",
+    "net": 0.1
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_succ64",
+   "hyps": 1,
+   "expect": true,
+   "note": "unsigned order",
+   "telos": {
+    "ok": false,
+    "time": 1.2321610919898376,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 956,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2320427690283395,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 961,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3119500810280442,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 954,
+    "axioms": "",
+    "net": 0.1
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mul3_64",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication by a constant",
+   "telos": {
+    "ok": false,
+    "time": 1.128698059997987,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 913,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.01
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.235384094004985,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 956,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.02
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2091276560095139,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 970,
+    "axioms": "",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "bvwidth",
+   "goal": "bv_mulcomm64",
+   "hyps": 0,
+   "expect": true,
+   "note": "multiplication: hard bit-level",
+   "telos": {
+    "ok": false,
+    "time": 1.2267769909813069,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 977,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2296113949851133,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 975,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2378930219565518,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 979,
+    "axioms": "",
+    "net": 0.02
+   }
+  },
+  {
+   "suite": "quant",
+   "goal": "quant_step2",
+   "hyps": 3,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.2290859409840778,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 963,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2216277970001101,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 929,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.241294021019712,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 967,
+    "axioms": "",
+    "net": 0.03
+   }
+  },
+  {
+   "suite": "quant",
+   "goal": "quant_step4",
+   "hyps": 3,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.2300390710006468,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 969,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2183655319968238,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 934,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2106542770052329,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 955,
+    "axioms": "",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "quant",
+   "goal": "quant_step8",
+   "hyps": 3,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.2302477619959973,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 969,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.09
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2249532150453888,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 959,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2178809099714272,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 978,
+    "axioms": "",
+    "net": 0.0
+   }
+  },
+  {
+   "suite": "quant",
+   "goal": "quant_step16",
+   "hyps": 3,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.2211909699835815,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 985,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.08
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2247704460169189,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 904,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2086704389657825,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 948,
+    "axioms": "",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "quant",
+   "goal": "quant_step32",
+   "hyps": 3,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.23678519501118,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 961,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.1
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2283290050108917,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 970,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.193829214957077,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 978,
+    "axioms": "",
+    "net": -0.02
+   }
+  },
+  {
+   "suite": "euf",
+   "goal": "euf_chain4",
+   "hyps": 4,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.1326437710085884,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 903,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.01
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.2117667070124298,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 959,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.01
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.2076105269952677,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 964,
+    "axioms": "",
+    "net": -0.01
+   }
+  },
+  {
+   "suite": "euf",
+   "goal": "euf_chain16",
+   "hyps": 16,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": false,
+    "time": 1.210941241006367,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 977,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 0.07
+   },
+   "kairos": {
+    "ok": false,
+    "time": 1.217107580974698,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 975,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": -0.0
+   },
+   "smt": {
+    "ok": false,
+    "time": 1.3304780859616585,
+    "err": "unknown system error -122 (error code: 122)",
+    "rss": 970,
+    "axioms": "",
+    "net": 0.11
+   }
+  }
+ ]
+}

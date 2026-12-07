@@ -195,7 +195,93 @@ def diamonds(n: int) -> Goal:
     return Goal(f"diamonds{n}", f"({' '.join(xs)} : Int)", hs)
 
 
+def bvwidth() -> list[Goal]:
+    """Bit-vectors at growing widths: rewriting-friendly identities and
+    multiplication, which bit-level solving finds hard."""
+    G = Goal
+    out = []
+    for w in (8, 16, 32, 64):
+        b = f"(x y : BitVec {w})"
+        out += [
+            G(f"bv_addcomm{w}", b, [], "x + y = y + x", note="commutativity"),
+            G(f"bv_absorb{w}", b, [], "(x &&& y) ||| (x &&& ~~~y) = x", note="bitwise identity"),
+            G(f"bv_succ{w}", b, ["x < y"], "x + 1 ≤ y", note="unsigned order"),
+            G(f"bv_mul3_{w}", b, [], "x * 3 = x + x + x", note="multiplication by a constant"),
+            G(f"bv_mulcomm{w}", b, [], "x * y = y * x", note="multiplication: hard bit-level"),
+        ]
+    return out
+
+
+def quant(n: int) -> Goal:
+    """∀ x, p x → p (x + 1); p 0; ¬ p n: instantiation n deep."""
+    return Goal(f"quant_step{n}", "(p : Int → Prop)", ["∀ x, p x → p (x + 1)", "p 0", f"¬ p {n}"])
+
+
+def euf(n: int) -> Goal:
+    """f applied n times along a chain of equalities: congruence closure."""
+    fa = lambda k, v: "f (" * k + v + ")" * k
+    hs = [f"a{i} = a{i + 1}" for i in range(n)]
+    return Goal(f"euf_chain{n}", f"(f : Int → Int) ({' '.join(f'a{i}' for i in range(n + 1))} : Int)",
+                hs, f"{fa(n, 'a0')} = {fa(n, f'a{n}')}")
+
+
+def nonlin() -> list[Goal]:
+    G = Goal
+    return [
+        G("nl_sq_pos", "(x : Int)", ["x > 1"], "x * x > x", note="nonlinear"),
+        G("nl_cube", "(x : Int)", ["0 ≤ x"], "x * x * x ≥ 0", note="nonlinear, degree 3"),
+        G("nl_prod_pos", "(x y : Int)", ["x > 0", "y > 0"], "x * y > 0", note="nonlinear"),
+        G("nl_sumsq", "(x y : Int)", [], "x * x + y * y ≥ 0", note="sum of squares"),
+        G("nl_real_amgm", "(x y : ℝ)", [], "2 * x * y ≤ x * x + y * y", note="needs (x-y)² ≥ 0"),
+        G("nl_mono", "(x y z : Int)", ["0 < z", "x < y"], "x * z < y * z", note="monotonicity"),
+    ]
+
+
+def mixed(n: int) -> Goal:
+    """UF over a linear chain: f monotone on a chain of n, f x0 ≥ f xn + 1."""
+    xs = [f"x{i}" for i in range(n + 1)]
+    hs = [f"x{i} ≤ x{i + 1}" for i in range(n)] + [f"x{n} ≤ x0"] + [f"f x{n} < f x0"]
+    return Goal(f"mixed{n}", f"(f : Int → Int) ({' '.join(xs)} : Int)", hs)
+
+
+def hard() -> list[Goal]:
+    """Harder goals, to separate the producers: bit-level search, instantiation
+    breadth, nonlinear reasoning."""
+    G = Goal
+    out = []
+    for w in (8, 16, 32):
+        b = f"(x y z : BitVec {w})"
+        out += [G(f"bv_distrib{w}", b, [], "(x + y) * z = x * z + y * z", note="distributivity"),
+                G(f"bv_nosqrt{w}", b, [], f"x * x ≠ 2#{w}", note="no square is 2: bit-level search")]
+    out += [
+        G("q_additive", "(f : Int → Int) (a : Int)", ["∀ x y, f (x + y) = f x + f y"], "f 0 = 0",
+          note="instantiate at 0, 0"),
+        G("q_additive2", "(f : Int → Int) (a : Int)", ["∀ x y, f (x + y) = f x + f y"], "f (2 * a) = 2 * f a",
+          note="instantiate at a, a"),
+        G("q_inj", "(f : Int → Int) (a b : Int)", ["∀ x, f (f x) = x", "f a = f b"], "a = b",
+          note="involution is injective"),
+    ]
+    for n in (4, 8, 16):
+        xs = " ".join(f"a{i}" for i in range(n + 1))
+        hs = ["∀ x y z, r x y → r y z → r x z"] + [f"r a{i} a{i + 1}" for i in range(n)]
+        out.append(G(f"q_trans{n}", f"(r : Int → Int → Prop) ({xs} : Int)", hs, f"r a0 a{n}",
+                     note="transitivity, n instantiations"))
+    out += [
+        G("nl_amgm_int", "(x y : Int)", [], "2 * x * y ≤ x * x + y * y", note="needs (x-y)² ≥ 0"),
+        G("nl_cancel", "(x y : Int)", ["x * y = 6", "x = 2"], "y = 3", note="nonlinear, solved by substitution"),
+        G("nl_real_sq", "(x : ℝ)", ["x * x < 0"], note="nonlinear real"),
+        G("nl_real_mono", "(x y : ℝ)", ["0 ≤ x", "x ≤ y"], "x * x ≤ y * y", note="nonlinear real"),
+    ]
+    return out
+
+
 SUITES = {
+    "hard": lambda: hard(),
+    "bvwidth": lambda: bvwidth(),
+    "quant": lambda: [quant(n) for n in (2, 4, 8, 16, 32)],
+    "euf": lambda: [euf(n) for n in (4, 16, 64, 128)],
+    "nonlin": lambda: nonlin(),
+    "mixed": lambda: [mixed(n) for n in (8, 32, 64, 128)],
     "misc": lambda: misc(),
     "coverage": lambda: coverage(),
     "reals": lambda: reals(),
@@ -250,6 +336,20 @@ def main() -> None:
         (proj / f"Bench/{r}/CmpBase.lean").write_text(imp + "\n")
         run(proj, f"Bench/{r}/CmpBase.lean", a.timeout)
         base[r] = min(run(proj, f"Bench/{r}/CmpBase.lean", a.timeout)["time"] for _ in range(a.repeat))
+
+    def rebase() -> None:
+        """Measure the baseline again and keep the minimum: a baseline taken
+        under load would make every net time too small, even negative."""
+        for r in routes:
+            base[r] = min(base[r], run(PROJ[r][0], f"Bench/{r}/CmpBase.lean", a.timeout)["time"])
+
+    def save() -> None:
+        for row in results:
+            for r in routes:
+                c = row[r]
+                c["net"] = None if c["err"] == "timeout" else round(c["time"] - base[r], 2)
+        Path(a.out).write_text(json.dumps({"baseline": base, "results": results}, indent=1) + "\n")
+
     print("baseline (imports only): " + ", ".join(f"{r} {base[r]:.2f}s" for r in routes), flush=True)
 
     results = []
@@ -279,8 +379,14 @@ def main() -> None:
             for r in routes:
                 if not row[r]["ok"] and row[r]["err"] != "timeout":
                     print(f"    {r}: {row[r]['err']}", flush=True)
-            Path(a.out).write_text(json.dumps({"baseline": base, "results": results}, indent=1) + "\n")
-    Path(a.out).write_text(json.dumps({"baseline": base, "results": results}, indent=1) + "\n")
+            save()
+        rebase()
+    save()
+    print("final baseline: " + ", ".join(f"{r} {base[r]:.2f}s" for r in routes), flush=True)
+    for row in results:
+        cells = [f"{r} " + (f"{row[r]['net']:.2f}s" if row[r]["ok"] else
+                            ("TIMEOUT" if row[r]["err"] == "timeout" else "fail")) for r in routes]
+        print(f"{row['suite']:9} {row['goal']:15} " + "  ".join(cells))
 
 
 if __name__ == "__main__":
