@@ -88,7 +88,8 @@ status now refers to these, not to the September baseline above.
 | Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `0f883db69e66636462925f5e78c2429801fb07e5` (from 2026-12-08; 2026-12-06 to 12-08, `f129cb1`; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
-| cvc5 that produced `p-not-p.cpc`, and that `kairos` runs | `1.4.3.dev+main@a307c0f79e` |
+| cvc5 pinned for `kairos` (`cvc5.toml`, from 2026-12-09) | `e77d6770c89172e4df26187e169e803414a87ead` (pins Logos `926cb3a`) |
+| cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
 
 Rebuilt 2026-12-06 at the new pins; these are the revisions in

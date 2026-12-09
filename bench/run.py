@@ -21,7 +21,9 @@ reconstruction.
     bench/run.py [--cvc5 PATH] [--sizes 2,4,8,16] [--timeout 600]
 """
 import argparse
+import re
 import subprocess
+import tomllib
 import time
 from pathlib import Path
 
@@ -184,6 +186,16 @@ def elaborate(proj: Path, rel: str, timeout: int) -> tuple[float, bool, str]:
     return dt, p.returncode == 0 and not errs, (errs[0][:160] if errs else "")
 
 
+def warn_cvc5_pin(cvc5: str) -> None:
+    """Say which cvc5 runs, and warn if it is not the pinned one (cvc5.toml)."""
+    pin = tomllib.loads((ROOT / "cvc5.toml").read_text())["commit"]
+    out = subprocess.run([cvc5, "--version"], capture_output=True, text=True).stdout
+    print(f"cvc5: {out.splitlines()[0] if out else '?'}")
+    h = re.search(r"\[git ([0-9a-f]+)", out)
+    if not h or not pin.startswith(h.group(1)):
+        print(f"warning: {cvc5} is not the pinned cvc5 {pin[:12]} (cvc5.toml)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cvc5", default="cvc5")
@@ -194,6 +206,7 @@ def main() -> None:
     ap.add_argument("--raise-limits", action="store_true",
                     help="maxRecDepth 100000 and maxHeartbeats 0 in every generated file")
     a = ap.parse_args()
+    warn_cvc5_pin(a.cvc5)
     sizes = [int(s) for s in a.sizes.split(",")]
     routes = a.routes.split(",")
 

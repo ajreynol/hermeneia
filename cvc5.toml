@@ -1,0 +1,19 @@
+# The cvc5 that the `kairos` tactic runs and that Hermeneia is tested with.
+# Hermeneia owns this pin because it is the only consumer that runs cvc5:
+# Kairos checks CPC as Logos defines it, whatever produced it, and pins only
+# Logos. `scripts/check-cvc5-pin.py` checks this file (README, "cvc5").
+#
+# To move the pin: set `commit` to a commit of cvc5 main and `logos` to the
+# Logos commit it pins, then run `scripts/check-cvc5-pin.py` and update
+# `cvc5Pin` in `Instances/HermeneiaKairos/Prover.lean`. Telos's own cvc5 pin
+# (its `cvc5.toml`, the cvc5 its port follows) is a sensible default, since it
+# is held to the same Logos, but this pin need not follow it.
+
+# A commit of cvc5 main.
+commit = "e77d6770c89172e4df26187e169e803414a87ead"
+
+# The Logos commit that `commit` pins (`LOGOS_VERSION` in cvc5's
+# `contrib/get-logos-checker`). cvc5 pins Logos, not the other way round.
+# Hermeneia's Logos pin (`Instances/lakefile.toml`) is this commit, or a
+# descendant of it with the same CPC signature (`install/defs/Cpc.cached.eo`).
+logos = "926cb3a112b288b417981f1ae2f8a4a64ef3d8d0"

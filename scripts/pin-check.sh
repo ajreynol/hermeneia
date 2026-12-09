@@ -28,6 +28,7 @@ json="bench/pin-$date-$commit.json"
   echo "commit: $commit$([ "$dirty" -gt 0 ] && echo " (with $dirty uncommitted changes)")"
   echo "toolchain: $(cat Instances/lean-toolchain)"
   echo "cvc5: $(cvc5 --version | head -n 1)"
+  python3 scripts/check-cvc5-pin.py || echo "cvc5 pin check: FAILED"
   for m in Instances/lake-manifest.json bench/lean-smt/lake-manifest.json; do
     python3 - "$m" <<'EOF'
 import json, sys

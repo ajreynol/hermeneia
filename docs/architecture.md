@@ -59,7 +59,8 @@ installed.
   is `(forall ((b{k} S)) …)`, binder `k` from the outside),
   written to a temporary file.
 - **cvc5, at elaboration time.** The tactic runs the `cvc5` binary found on
-  `PATH` with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
+  `PATH` (or `kairos.cvc5`), warns if its `--version` is not the commit
+  pinned in [`cvc5.toml`](../cvc5.toml), and runs it with `IO.Process.output`, with `--dump-proofs --proof-format=cpc
   --dag-thresh=0 --proof-granularity=dsl-rewrite --enum-inst` among its options, and reads
   `unsat` and the CPC proof from stdout. `--dag-thresh=0` is required by
   Logos's parser.
@@ -102,7 +103,10 @@ proof by running a verified checker under `native_decide`.
 ## Costs of the `kairos` choices, and an alternative
 
 - **cvc5 version drift.** The tactic uses whatever `cvc5` is on `PATH`: the
-  2026-12-05 comparison ran 1.4.3.dev, while lean-smt bundles 1.3.2.
+  2026-12-05 comparison ran 1.4.3.dev, while lean-smt bundles 1.3.2. Since
+  2026-12-09 [`cvc5.toml`](../cvc5.toml) pins the cvc5 Hermeneia is tested
+  with, and the tactic and `bench/run.py` warn on another one; the binary is
+  still the user's to provide.
 - **A process and a temporary file per goal.**
 - **Proof size in the proof term.** The proof text is a literal; diamonds n=16
   printed 549 MB ([`comparison.md`](comparison.md) §6).

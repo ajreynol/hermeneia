@@ -119,6 +119,37 @@ register_option kairos.timeout : Nat := {
   descr := "cvc5's time limit for `kairos`, in seconds (0: none)"
 }
 
+/-- The cvc5 commit Hermeneia pins: a prefix of `commit` in `cvc5.toml`
+(`scripts/check-cvc5-pin.py` checks that they agree). -/
+def cvc5Pin : String := "e77d6770c8"
+
+/-- The cvc5 binary `kairos` runs. -/
+register_option kairos.cvc5 : String := {
+  defValue := "cvc5"
+  descr := "the cvc5 binary `kairos` runs (default: `cvc5` on PATH)"
+}
+
+/-- Warn when the cvc5 `kairos` runs is not the pinned commit. -/
+register_option kairos.warnCvc5Pin : Bool := {
+  defValue := true
+  descr := "warn when the cvc5 `kairos` runs is not the pinned commit (`cvc5.toml`)"
+}
+
+/-- The commit `cvc5 --version` names (`[git <hash> …]`), if it runs and names one. -/
+def cvc5Commit (cvc5 : String) : IO (Option String) := do
+  try
+    let out ← IO.Process.output { cmd := cvc5, args := #["--version"] }
+    match out.stdout.splitOn "[git " with
+    | _ :: rest :: _ =>
+      let h := String.ofList (rest.toList.takeWhile fun c => c.isDigit || ('a' ≤ c && c ≤ 'f'))
+      return if h.isEmpty then none else some h
+    | _ => return none
+  catch _ => return none
+
+/-- Two abbreviated commit hashes name the same commit. -/
+def sameCommit (a b : String) : Bool :=
+  a.length ≥ 7 && b.length ≥ 7 && (a.startsWith b || b.startsWith a)
+
 def cvc5Opts : Array String :=
   #["--dag-thresh=0", "--simplification=none", "--proof-elim-subtypes", "--enum-inst",
     "--proof-granularity=dsl-rewrite", "--no-proof-chain-m-res",
@@ -128,7 +159,8 @@ def cvc5Opts : Array String :=
 or function), the function table (function → Logos number), and the
 uninterpreted sorts in the order the proof declares them. -/
 def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
-    (funRes : Array ResKind) (hyps : List BForm) (timeout : Nat := 0) :
+    (funRes : Array ResKind) (hyps : List BForm) (timeout : Nat := 0)
+    (cvc5 : String := "cvc5") :
     IO (String × List Nat × List Nat × List Nat) := do
   let sdecls := (List.range nsorts).map fun j => s!"(declare-sort U{j} 0)"
   let decls := (List.range sorts.size).map fun i =>
@@ -142,7 +174,7 @@ def solve (nsorts : Nat) (sorts : Array GS) (funArgs : Array (Array ArgKind))
   let q := "\n".intercalate ("(set-logic ALL)" :: decls ++ hyps.map (s!"(assert {smtT 0 ·})") ++ ["(check-sat)", ""])
   IO.FS.withTempFile fun h path => do
     h.putStr q; h.flush
-    let out ← IO.Process.output { cmd := "cvc5", args := (cvc5Opts.push s!"--tlimit={timeout * 1000}").push path.toString }
+    let out ← IO.Process.output { cmd := cvc5, args := (cvc5Opts.push s!"--tlimit={timeout * 1000}").push path.toString }
     let lines := out.stdout.splitOn "\n" |>.filter (· ≠ "")
     match lines with
     | "unsat" :: body =>
@@ -175,11 +207,19 @@ open Lean Elab Tactic in
   -- `[h₁, …]`, if given: the optional node holds `[`, the terms and `]`
   let hints : Array Lean.Term :=
     if stx[1].getNumArgs == 0 then #[] else stx[1][1].getSepArgs.map (⟨·⟩)
+  let opts ← getOptions
+  let cvc5 := kairos.cvc5.get opts
+  if kairos.warnCvc5Pin.get opts then
+    let found ← cvc5Commit cvc5
+    unless found.any (sameCommit cvc5Pin) do
+      logWarning m!"kairos: {cvc5} is {found.getD "of no known commit"}, not the pinned cvc5 \
+        {cvc5Pin} (cvc5.toml); point `set_option kairos.cvc5` at a build of it, or \
+        `set_option kairos.warnCvc5Pin false`"
   reflectWith (hints := hints) fun g => do
     let k := g.atoms.utys.size
     let (txt, tbl, ftbl, usorts) ←
       solve k g.atoms.sorts g.atoms.funArgs g.atoms.funRes g.hyps
-        (kairos.timeout.get (← getOptions))
+        (kairos.timeout.get opts) cvc5
     -- Logos numbers the proof's sorts `1, 2, …` in the order it declares them:
     -- renumber the goal's to match (the rest after them; `0` is unused)
     let rest := (List.range k).filter (!usorts.contains ·)

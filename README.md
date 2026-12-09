@@ -200,6 +200,17 @@ The full inventory, with an axiom report for each claim:
   holds both tactics and compiles the bridge once
   ([`docs/replay.md`](docs/replay.md) §5). The discipline means a new Telos
   or Kairos waits until the other is on its Logos.
+- **Hermeneia pins cvc5.** [`cvc5.toml`](cvc5.toml) names the cvc5 commit that
+  `kairos` runs (now `e77d677`, which pins Logos `926cb3a`; `1400f58`
+  descends from it with the same CPC signature). The pin is Hermeneia's, not
+  Kairos's: Kairos checks CPC whatever produced it, and Hermeneia is the only
+  consumer that runs cvc5. cvc5 pins Logos, so the invariant is that the
+  pinned cvc5's Logos is Hermeneia's, or an ancestor of it with the same
+  signature; [`scripts/check-cvc5-pin.py`](scripts/check-cvc5-pin.py) checks
+  it. Telos's own cvc5 pin (the cvc5 its port follows) is a default for this
+  one, not a constraint. The tactic still runs a binary, `cvc5` on `PATH` or
+  `set_option kairos.cvc5 "<path>"`, and warns when that binary's
+  `--version` is not the pinned commit (`kairos.warnCvc5Pin` turns it off).
 - **Maintenance grows with what is certified, not with CPC.** The bridge
   depends on 45 declarations of the SMT-LIB semantics, 5 of the calculus, and no
   proof rules. A new CPC rule costs nothing, and a new `SmtTerm` constructor
@@ -248,7 +259,8 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |
 | [`probes/kernel-replay/`](probes/kernel-replay/README.md) | Kernel-only checking of cvc5 proofs with Logos's checker and theorem, standard axioms only: works on propositional, arithmetic and case-split proofs (T1); 20–35× slower than lean-smt; a first measurement of T2 |
-| [`scripts/`](scripts/) | Generator for the coverage classifier |
+| [`cvc5.toml`](cvc5.toml) | The cvc5 that `kairos` runs, and the Logos commit it pins |
+| [`scripts/`](scripts/) | Generator for the coverage classifier; the cvc5 pin check; the dated pin record |
 
 All pins use `leanprover/lean4:v4.36.0`. [`Instances/README.md`](Instances/README.md)
 explains why the instances sit outside the package build.
@@ -261,6 +273,7 @@ Instances/check-cpc.sh --telos    # bridge, real discharge, and the telos path
 Instances/check-kairos.sh         # the kairos path (≈4 min, ≤5 GB per process)
 bench/compare.py                  # telos vs kairos vs lean-smt
 scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
+scripts/check-cvc5-pin.py         # the cvc5 pin agrees with the Logos pin
 ```
 
 ## Documents

@@ -308,7 +308,9 @@ depend on the port.
   `kairos` and 319 s for lean-smt).
 - **Reproducibility.** Its proofs depend only on packages pinned by Lake.
   `kairos` uses whatever `cvc5` is on `PATH`, so a cvc5 update can change
-  which goals pass. Pinning cvc5 in-process through lean-cvc5 would remove
+  which goals pass. [`cvc5.toml`](../cvc5.toml) now names the cvc5 to use
+  and the tactic warns on another, but the binary is still the user's.
+  Pinning cvc5 in-process through lean-cvc5 would remove
   this ([`architecture.md`](architecture.md)).
 
 ### What favours `kairos`
