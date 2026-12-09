@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # A dated record of what builds and what is proved at the current commit,
-# for when no CI can build the instance projects (Kairos alone needs ~15 GB to
-# elaborate). Builds both instance projects and their test suites, prints the
-# axioms of the reflection theorems, reruns bench/compare.py, and writes
-# bench/pin-<date>-<commit>.txt (and the comparison's JSON beside it).
+# while no CI builds the instance projects (memory no longer prevents it: see
+# README.md, "There is no CI build yet"). Builds both instance projects and
+# their test suites, prints the axioms of the reflection theorems, reruns
+# bench/compare.py, and writes bench/pin-<date>-<commit>.txt (and the
+# comparison's JSON beside it).
 #
 #   scripts/pin-check.sh [--repeat N]        (default 1)
 #

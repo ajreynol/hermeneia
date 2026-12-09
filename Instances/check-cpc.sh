@@ -18,8 +18,8 @@
 #          builds Telos and its proofs.
 # --kairos: also the Kairos path (HermeneiaKairos): cvc5's proof checked by
 #          Kairos inside Lean. Implies --full's fetch, and builds Kairos, its
-#          generated verification and its soundness composition (about 20 GB
-#          of memory at its peak).
+#          generated verification and its soundness composition (about
+#          4 minutes on 24 threads; no module needs more than 5 GB).
 #
 # Everything is written under Instances/.lake/; no neighbouring checkout is
 # read or written.

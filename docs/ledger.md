@@ -83,9 +83,9 @@ status now refers to these, not to the September baseline above.
 | tree | revision |
 | --- | --- |
 | Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
-| Logos, `Instances/` | `c88e4c2d16e9e5da9c5a234552a259092a669219` (from 2026-12-06; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
-| Telos, `Instances/` | `24ef7bf7fe9fb9afa47da348655de2734d2a2062` (from 2026-12-06; before, `11f2d74`) |
-| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `f129cb1f941928ee9a73122de262ddc2e7eda607` (from 2026-12-06; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
+| Logos, `Instances/` | `1400f582080044a1807380422c6c03e6ebfd01c3` (from 2026-12-08; 2026-12-06 to 12-08, `c88e4c2`; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
+| Telos, `Instances/` | `f4f3dcc4e451adb8edd54c3aa0d284ca2a2d8981` (from 2026-12-08; 2026-12-06 to 12-08, `24ef7bf`; before, `11f2d74`) |
+| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `0f883db69e66636462925f5e78c2429801fb07e5` (from 2026-12-08; 2026-12-06 to 12-08, `f129cb1`; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
 | cvc5 that produced `p-not-p.cpc`, and that `kairos` runs | `1.4.3.dev+main@a307c0f79e` |
@@ -93,6 +93,19 @@ status now refers to these, not to the September baseline above.
 
 Rebuilt 2026-12-06 at the new pins; these are the revisions in
 `Instances/lake-manifest.json` and `bench/lean-smt/lake-manifest.json`.
+
+Rebuilt again 2026-12-08 at Logos `1400f58`, Telos `f4f3dcc`, Kairos
+`0f883db`. Telos `8069fb7`, its tip a few minutes earlier, did not build
+(`Telos/Frontend/Elab.lean` named `Logos.Parser.proofKeywords`, which Logos
+does not have); `f4f3dcc` fixes it. `HermeneiaCpc`, `HermeneiaCpcFull`,
+`HermeneiaTelos` and `HermeneiaKairos` build, both test suites pass, every
+theorem reports standard axioms (plus one `native_decide` per goal), and
+`Coverage.lean` is unchanged. On 24 threads, with Logos's proofs fetched:
+the Telos path in 57 s, the Kairos path in 3 min 49 s; the largest Lean
+process 4.9 GB, the whole build about 8 GB at its peak (about 20 GB before
+Kairos split its generated proofs in `183ac9a` and `0f883db`). The speeds in
+[`results.md`](results.md) were measured at the 2026-12-06 pins and have not
+been rerun.
 
 What was read to write [`replay.md`](replay.md) is in its §7.
 

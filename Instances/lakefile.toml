@@ -22,7 +22,7 @@ rev = "v4.36.0"
 [[require]]
 name = "LogosVerification"
 git = "https://github.com/cvc5/logos"
-rev = "c88e4c2d16e9e5da9c5a234552a259092a669219"
+rev = "1400f582080044a1807380422c6c03e6ebfd01c3"
 subDir = "verification"
 
 # The bridge and the conditional example: the semantics and its
@@ -40,11 +40,12 @@ roots = ["HermeneiaCpc.Refutation"]
 
 # Kairos's verification package (`correct___kairos_check` and friends, in
 # KairosVerification.Soundness), for the Kairos path (docs/replay.md, R3). It
-# pins the same Logos commit. Building it peaks at about 20 GB of memory.
+# pins the same Logos commit. Its generated proofs build in parallel modules
+# of at most about 5 GB each.
 [[require]]
 name = "KairosVerification"
 git = "https://github.com/ajreynol/kairos"
-rev = "f129cb1f941928ee9a73122de262ddc2e7eda607"
+rev = "0f883db69e66636462925f5e78c2429801fb07e5"
 subDir = "verification"
 
 # Lake resolves a package first through the requirement listed last: Telos's
@@ -55,7 +56,7 @@ subDir = "verification"
 [[require]]
 name = "TelosVerification"
 git = "https://github.com/ajreynol/telos"
-rev = "24ef7bf7fe9fb9afa47da348655de2734d2a2062"
+rev = "f4f3dcc4e451adb8edd54c3aa0d284ca2a2d8981"
 subDir = "verification"
 
 # The Telos path: not a default target, it imports Telos's verification.

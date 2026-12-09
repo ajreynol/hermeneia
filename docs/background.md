@@ -157,9 +157,10 @@ What exists is enough evidence to answer two questions — what serving
 tables below say exactly which parts of that evidence are machine-checked.
 
 Everything below was rebuilt on 2026-12-05 on `leanprover/lean4:v4.36.0`, and
-again on 2026-12-06 at the current pins, in
-[the ledger](ledger.md#rebuilt-2026-12-05): Logos `c88e4c2`, shared by Telos
-and Kairos (before 2026-12-06: `926cb3a` with Telos, `0fddfb6` with Kairos). The instances are Lake
+again on 2026-12-06 and 2026-12-08 at the current pins, in
+[the ledger](ledger.md#rebuilt-2026-12-05): Logos `1400f58`, shared by Telos
+and Kairos (2026-12-06 to 12-08: `c88e4c2`; before 2026-12-06: `926cb3a` with
+Telos, `0fddfb6` with Kairos). The instances are Lake
 projects under `Instances/` that fetch their dependencies by commit; no
 neighbouring checkout is read or written. There is no CI; every check is a
 script a person runs.
@@ -303,7 +304,8 @@ scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 
 `--full`, `--telos` and the Kairos path fetch Logos CI's published build of
 its proofs (≈2 GB each pin) instead of building them for hours, which trusts
-that CI run; the Kairos path wants about 20 GB of memory. See
+that CI run; the Kairos path builds in about 4 minutes, no Lean process
+needing more than 5 GB. See
 [`Instances/README.md`](../Instances/README.md).
 
 ## The name

@@ -9,8 +9,8 @@ Logos matches Lean, only a family of contracts and a proof per configuration.
 
 ## What is here
 
-One Lake project, pinned to Logos `c88e4c2`, Telos `24ef7bf` and Kairos
-`f129cb1`. One Lake project resolves one Logos, so Telos and Kairos are
+One Lake project, pinned to Logos `1400f58`, Telos `f4f3dcc` and Kairos
+`0f883db`. One Lake project resolves one Logos, so Telos and Kairos are
 pinned only at revisions whose Logos is the same commit; both producers of
 [`docs/replay.md`](../docs/replay.md) then rest on one semantics and one
 bridge. (Until 2026-12-06 their Logos pins differed, and Kairos had a
@@ -18,10 +18,14 @@ project of its own under `Kairos/`.) After moving a Logos pin, run
 `scripts/gen-coverage.py --check` against it.
 
 Targets: `HermeneiaCpc` (the default), `HermeneiaCpcFull`, `HermeneiaTelos`
-and `HermeneiaKairos`. `HermeneiaKairos` builds Kairos's verification, which
-peaks at about 20 GB of memory. In `lakefile.toml`, Telos's requirement must
-stay below Kairos's: Lake resolves `Cpc` through the requirement listed last,
-and Kairos's manifest names `Cpc` by a path inside its own checkout.
+and `HermeneiaKairos`. `HermeneiaKairos` builds Kairos's verification: since
+Kairos split its generated proofs (2026-12-08) that takes about 4 minutes on
+24 threads, no Lean process needs more than 5 GB, and the whole build used
+about 8 GB at its peak (20 GB before the split). With less than about 2.5 GB
+of memory per processor, cap it with `LEAN_NUM_THREADS=<n> lake build`.
+In `lakefile.toml`, Telos's requirement must stay below Kairos's: Lake
+resolves `Cpc` through the requirement listed last, and Kairos's manifest
+names `Cpc` by a path inside its own checkout.
 
 | file | target | what it is |
 | --- | --- | --- |

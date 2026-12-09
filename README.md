@@ -188,12 +188,15 @@ The full inventory, with an axiom report for each claim:
 - **Dependency weight.** The tactics import Logos's proof development:
   820 files, about 690k lines, and a full build of more than two hours. Each
   pin fetches about 2 GB of prebuilt oleans from Logos CI, so that CI build is
-  trusted. Building Kairos peaks at about 20 GB of memory. This is a
-  distribution problem for anyone adopting the tactics, including lean-smt
-  ([`docs/lean-smt.md`](docs/lean-smt.md) §5.4).
+  trusted. This is a distribution problem for anyone adopting the tactics,
+  including lean-smt ([`docs/lean-smt.md`](docs/lean-smt.md) §5.4). Memory is
+  no longer part of it: Kairos now splits its generated proofs into modules
+  that build in parallel, so the whole Kairos path builds in about 4 minutes
+  and no Lean process needs more than 5 GB (it peaked at 20 GB before
+  2026-12-08; see [`docs/ledger.md`](docs/ledger.md#rebuilt-2026-12-05)).
 - **One Logos, one project.** Telos and Kairos are pinned only at revisions
-  whose Logos is the same (now `c88e4c2`, for Telos `24ef7bf` and Kairos
-  `f129cb1`), so both routes rest on one semantics, and one instance project
+  whose Logos is the same (now `1400f58`, for Telos `f4f3dcc` and Kairos
+  `0f883db`), so both routes rest on one semantics, and one instance project
   holds both tactics and compiles the bridge once
   ([`docs/replay.md`](docs/replay.md) §5). The discipline means a new Telos
   or Kairos waits until the other is on its Logos.
@@ -205,11 +208,14 @@ The full inventory, with an axiom report for each claim:
   check compares, not about what the parser produced. That takes the parser and
   the reifier out of the trusted base, but the comparison has to run for every
   goal ([`docs/replay.md`](docs/replay.md) §0).
-- **There is no CI build.** CI runs only the policy check: the instance
-  projects need more memory than hosted runners have (Kairos alone needs about
-  15 GB to elaborate). Instead, [`scripts/pin-check.sh`](scripts/pin-check.sh)
-  builds both instances and their test suites, prints the reflection
-  theorems' axioms, reruns `bench/compare.py`, and writes a dated record
+- **There is no CI build yet.** CI runs only the policy check. Memory was the
+  reason (the Kairos path peaked at about 20 GB), and it no longer applies:
+  Kairos's own CI now builds its proofs, `Soundness.lean` included, on a
+  standard hosted runner in about 24 minutes. A CI build of the instances is
+  now feasible but not set up. Until it is,
+  [`scripts/pin-check.sh`](scripts/pin-check.sh) builds both instances and
+  their test suites, prints the reflection theorems' axioms, reruns
+  `bench/compare.py`, and writes a dated record
   `bench/pin-<date>-<commit>.txt`, to be committed with the pin.
 
 ## Next steps
@@ -236,8 +242,8 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | --- | --- |
 | [`Hermeneia/`](Hermeneia/) | The generic contract library: no Logos, no external dependencies |
 | [`Instances/HermeneiaCpc/`](Instances/HermeneiaCpc/) | The bridge for Logos's CPC semantics: models, evaluator, reflection, coverage classifier |
-| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `c88e4c2`, Telos `24ef7bf`) |
-| [`Instances/HermeneiaKairos/`](Instances/HermeneiaKairos/) | The `kairos` tactic, its examples and tests (Logos `c88e4c2`, Kairos `f129cb1`) |
+| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `1400f58`, Telos `f4f3dcc`) |
+| [`Instances/HermeneiaKairos/`](Instances/HermeneiaKairos/) | The `kairos` tactic, its examples and tests (Logos `1400f58`, Kairos `0f883db`) |
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |
@@ -252,7 +258,7 @@ explains why the instances sit outside the package build.
 ```bash
 lake build                        # contract library only; no external dependencies
 Instances/check-cpc.sh --telos    # bridge, real discharge, and the telos path
-Instances/check-kairos.sh         # the kairos path (≈20 GB memory)
+Instances/check-kairos.sh         # the kairos path (≈4 min, ≤5 GB per process)
 bench/compare.py                  # telos vs kairos vs lean-smt
 scripts/gen-coverage.py --check   # the classifier matches the pinned Logos
 ```
