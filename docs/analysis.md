@@ -159,9 +159,10 @@ This one table predicts every scaling result measured so far:
   (30 s) and so does Telos. Both are limits of the solvers, not of how they are
   integrated, and no choice in this analysis changes them.
 
-One cost is an artifact rather than a design choice: **Telos and Kairos run
-in Lean's interpreter**. The producers do not precompile their modules, so
-`native_decide` evaluates them in the interpreter. A compiled Telos was
+One cost was an artifact rather than a design choice: **in every measurement
+here, Telos and Kairos ran in Lean's interpreter**. The producers did not
+precompile their modules, so `native_decide` evaluated them in the interpreter.
+At the pins of 2026-12-10 they do, which has not been measured yet. A compiled Telos was
 20–65× faster on diamonds ([`comparison.md`](comparison.md) §6). The design
 has a reserve here that lean-smt's does not, because kernel checking has no
 compiled mode.

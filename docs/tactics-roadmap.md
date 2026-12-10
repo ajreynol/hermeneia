@@ -22,6 +22,15 @@ nothing outside this repository.
 
 ## 2. Speed: compiled producer code
 
+**Done by the producers, 2026-12-10; not yet remeasured here.** Telos
+(`48a7189`) and Kairos (`8c030e9`) set `precompileLibrary`, and Logos
+(`7d6ace3`) names its parser library so that the shared libraries load in
+order. A file that imports either tactic now runs the solver, the checker and
+Logos's parser as native code, with nothing to set in Hermeneia. The producers'
+lakefiles report 10–20× (Kairos, checking) and 15–20× (Telos, where solving
+dominates). What follows is the plan as it stood before, when all of it was
+interpreted.
+
 **The finding.** `native_decide` runs the check in Lean's **interpreter**,
 because none of Telos, Kairos or Logos precompiles its modules. A compiled
 `telos` binary (a local build from 2026-12-02, not the pinned commit) was 20–65×
@@ -52,10 +61,12 @@ way.
 
 **Plan:**
 
-- **S1. Measure Kairos compiled (Hermeneia only).** Time the local `kairos`
+- **S1. Measure Kairos compiled (Hermeneia only).** *Superseded: rerun
+  `compare.py` at the new pins instead.* Time the local `kairos`
   binary on the cvc5 proofs `compare.py` already writes. This gives a
   compiled-checking estimate for the `kairos` route.
-- **S2. Try `precompileModules` in Hermeneia's own instance projects.**
+- **S2. Try `precompileModules` in Hermeneia's own instance projects.** *Not
+  needed: the producers set it themselves.*
   - **The question:** whether Lake then also compiles the imported Telos,
     Kairos and Logos modules.
   - **If it does:** it measures the real gain at the pinned commits, with all
@@ -65,7 +76,9 @@ way.
   - Time-boxed.
 - **S3. Proposal to Telos, Kairos and Logos:** ship compiled modules
   (`precompileModules`, or a published shared library per commit). Make it
-  only with S1/S2's numbers in hand. Nothing changes in what is trusted.
+  only with S1/S2's numbers in hand. *Done 2026-12-10, with
+  `precompileLibrary`. One thing does change in what is trusted:
+  `native_decide` now also rests on the C compiler that comes with Lean.*
 - **S4. Hermeneia's own fixed costs.**
   - Raise `maxRecDepth` locally inside the tactics, so chain256/512 pass at
     default settings.
@@ -660,11 +673,11 @@ axioms.
 
 ## 5. Order of work
 
-1. **S1, S4:** cheap, Hermeneia only, and they sharpen every number in
-   `comparison.md`.
+1. **Rerun `comparison.md`'s measurements** at the 2026-12-10 pins (native
+   producers), then **S4**.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
 3. **C1–C4, C6–C19:** done (§4).
-4. **S2:** time-boxed.
-5. **S3**, and T1 if K4 points there: proposals, carried by a person, with
+4. **S1–S3:** done by the producers (§2).
+5. **T1** if K4 points there: a proposal, carried by a person, with
    measurements attached.
 6. **K3/K4:** if the above go well.

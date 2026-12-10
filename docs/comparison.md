@@ -255,7 +255,8 @@ Only goals every route proved are included.
 - **Trust is not in the means either.** The speed is bought with
   `native_decide`, which puts the compiler in the trust base.
 
-**Projection, not measured.** If Telos, Kairos and Logos precompiled their
+**Projection, not measured.** (Since 2026-12-10 the pinned producers are
+precompiled, so this can now be measured; it has not been yet.) If Telos, Kairos and Logos precompiled their
 modules (§8.1):
 - The interpreted part would run 20–65× faster (§6).
 - The fixed costs would stay: reading the goal, the tactic and the kernel, about
@@ -268,7 +269,9 @@ Treat this as an order of magnitude until a precompiled build is measured.
 
 ## 6. Where the time goes
 
-- **Telos and Kairos run in Lean's interpreter.**
+- **Telos and Kairos run in Lean's interpreter** at the commits measured here.
+  They are precompiled at the pins of 2026-12-10, which this page does not
+  cover.
   - `native_decide` evaluates the check with the interpreter, and none of
     Telos, Kairos or Logos precompiles its modules.
   - The profile of `diamonds10` under `telos` shows 23.7 s of 26 s in
@@ -330,11 +333,12 @@ The design choices behind these tactics, and the plans below in more detail
 (with the options for removing `native_decide`), are in
 [`tactics-roadmap.md`](tactics-roadmap.md).
 
-1. **Precompile the producers (proposal to Telos, Kairos and Logos).**
+1. **Precompile the producers (proposal to Telos, Kairos and Logos).** *Done
+   by them, 2026-12-10; the measurement is still to come.*
    - `precompileModules` (or a shipped shared library) would let
      `native_decide` call compiled code.
-   - On §6's evidence this is a 20–65× gain on the solving and checking, with
-     no change to what is trusted.
+   - On §6's evidence this is a 20–65× gain on the solving and checking. It adds
+     the C compiler that comes with Lean to what `native_decide` trusts.
    - A person would carry this. Hermeneia can measure it only once a producer
      offers it.
 2. **Raise `maxRecDepth` inside the tactics.** The depth is spent on goal-sized

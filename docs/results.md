@@ -1,5 +1,8 @@
 # Results (2026-12-06)
 
+> Measured with Telos and Kairos running in Lean's interpreter. Since the pins
+> of 2026-12-10 they run as native code; nothing here has been rerun since.
+
 All figures: 2026-12-06, one machine, Lean v4.36.0, best of three runs, time
 above the imports (about 2.2 s for every route). Raw data:
 [`bench/compare-2026-12-06.txt`](../bench/compare-2026-12-06.txt),
@@ -63,9 +66,10 @@ Seconds above the imports; default limits unless *raised* (`maxRecDepth`
   (cvc5's proof is large to check); `telos` is 2.6× slower on diamonds 12
   (its search is weaker on case splits).
 - **Why the gap grows.** lean-smt rebuilds a kernel term the size of cvc5's
-  proof; the Hermeneia tactics check one Boolean. Telos and Kairos run in
-  Lean's interpreter today: a compiled `telos` was 20–65× faster on diamonds,
-  so precompiled producers are the largest remaining lever (a projection).
+  proof; the Hermeneia tactics check one Boolean. Telos and Kairos ran in
+  Lean's interpreter here: a compiled `telos` was 20–65× faster on diamonds,
+  so precompiled producers are the largest remaining lever (a projection; the
+  pins of 2026-12-10 have them, not yet measured).
 - **Not measured.** Strings, arrays and datatypes (outside the fragment);
   compiled producers at the pinned commits; interactive use.
 

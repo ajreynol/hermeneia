@@ -10,10 +10,10 @@
 # is held to the same Logos, but this pin need not follow it.
 
 # A commit of cvc5 main.
-commit = "e77d6770c89172e4df26187e169e803414a87ead"
+commit = "e34f48e6824a03767c5d3d8f8ca51dd80b43bba0"
 
 # The Logos commit that `commit` pins (`LOGOS_VERSION` in cvc5's
 # `contrib/get-logos-checker`). cvc5 pins Logos, not the other way round.
 # Hermeneia's Logos pin (`Instances/lakefile.toml`) is this commit, or a
 # descendant of it with the same CPC signature (`install/defs/Cpc.cached.eo`).
-logos = "926cb3a112b288b417981f1ae2f8a4a64ef3d8d0"
+logos = "82b5d701322946888b8b3f4a384b7542265761b0"

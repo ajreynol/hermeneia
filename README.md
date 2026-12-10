@@ -106,6 +106,11 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
   leaves the gap above in place
   ([`docs/results.md`](docs/results.md#lean-smts-native-mode-2026-12-07)).
 
+These figures predate the current pins. When they were measured, Telos and
+Kairos ran in Lean's interpreter; since 2026-12-10 both are precompiled and run
+as native code inside Lean. They have not been rerun
+([`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §2).
+
 Full tables, per-area breakdown and caveats: [`docs/results.md`](docs/results.md).
 
 ## Trust and limits
@@ -119,7 +124,8 @@ hypotheses.* Lean can discharge that fact in two ways.
 - **`native_decide`** (what the tactics use): compile and run the check, then
   admit the result as an axiom (`<goal>._native.native_decide.ax`). This
   **adds the Lean compiler and runtime to the trusted base**, in the same trust
-  class as `bv_decide`.
+  class as `bv_decide`. The producers are precompiled, so this includes the C
+  compiler that comes with Lean.
 - **The kernel** (`decide +kernel`): works for Logos, but slowly. Logos's
   checker is stuck in the kernel as shipped: 33 of its functions use
   well-founded recursion, which the kernel will not evaluate. Hermeneia
@@ -175,7 +181,8 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
   uninterpreted sort is accepted only at positive polarity. The fragment
   reaches 46 of Logos's 149 `SmtTerm` constructors, including function
   application, bound variables, `exists` and bit-vectors at numeral widths.
-- **Not measured:** compiled speeds at the pinned commits, interactive use
+- **Not measured:** speeds at the current pins, where the producers run as
+  native code (the published figures are interpreted); interactive use
   (error messages, what happens on `sat`), and breadth beyond four goal
   families plus 42 small goals.
 
@@ -195,13 +202,13 @@ The full inventory, with an axiom report for each claim:
   and no Lean process needs more than 5 GB (it peaked at 20 GB before
   2026-12-08; see [`docs/ledger.md`](docs/ledger.md#rebuilt-2026-12-05)).
 - **One Logos, one project.** Telos and Kairos are pinned only at revisions
-  whose Logos is the same (now `1400f58`, for Telos `f4f3dcc` and Kairos
-  `0f883db`), so both routes rest on one semantics, and one instance project
+  whose Logos is the same (now `7d6ace3`, for Telos `48a7189` and Kairos
+  `8c030e9`), so both routes rest on one semantics, and one instance project
   holds both tactics and compiles the bridge once
   ([`docs/replay.md`](docs/replay.md) §5). The discipline means a new Telos
   or Kairos waits until the other is on its Logos.
 - **Hermeneia pins cvc5.** [`cvc5.toml`](cvc5.toml) names the cvc5 commit that
-  `kairos` runs (now `e77d677`, which pins Logos `926cb3a`; `1400f58`
+  `kairos` runs (now `e34f48e`, which pins Logos `82b5d70`; `7d6ace3`
   descends from it with the same CPC signature). The pin is Hermeneia's, not
   Kairos's: Kairos checks CPC whatever produced it, and Hermeneia is the only
   consumer that runs cvc5. cvc5 pins Logos, so the invariant is that the
@@ -233,18 +240,16 @@ The full inventory, with an axiom report for each claim:
 
 In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §5:
 
-1. **Fixed costs:** raise `maxRecDepth` locally inside the tactics, and time a
-   compiled Kairos (S1, S4).
+1. **Rerun the measurements** at the 2026-12-10 pins, where Telos, Kairos and
+   Logos run as native code (S1–S3, done by the producers), then the fixed
+   costs: raise `maxRecDepth` locally inside the tactics (S4).
 2. **Kernel-only feasibility:** survey Logos's per-rule theorems, then replay
    the one-step `p ∧ ¬p` proof with standard axioms only (K1, K2).
-3. **Precompiled producers:** try `precompileModules` in the instance
-   projects (S2, time-boxed). Then propose it to Telos, Kairos and Logos with
-   the measured gains (S3). A person carries any such proposal.
-4. **Coverage:** on lean-smt's own test suite the tactics prove 220–221 of 236
+3. **Coverage:** on lean-smt's own test suite the tactics prove 220–221 of 236
    goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)),
    bit-vectors included (C17, C19), and definitions unfolded by
    `@[hermeneia_unfold]` or a hint (C18).
-5. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
+4. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
    reports them.
 
 ## Repository layout
@@ -253,8 +258,8 @@ In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) 
 | --- | --- |
 | [`Hermeneia/`](Hermeneia/) | The generic contract library: no Logos, no external dependencies |
 | [`Instances/HermeneiaCpc/`](Instances/HermeneiaCpc/) | The bridge for Logos's CPC semantics: models, evaluator, reflection, coverage classifier |
-| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `1400f58`, Telos `f4f3dcc`) |
-| [`Instances/HermeneiaKairos/`](Instances/HermeneiaKairos/) | The `kairos` tactic, its examples and tests (Logos `1400f58`, Kairos `0f883db`) |
+| [`Instances/HermeneiaTelos/`](Instances/HermeneiaTelos/) | The `telos` tactic, its examples and tests (Logos `7d6ace3`, Telos `48a7189`) |
+| [`Instances/HermeneiaKairos/`](Instances/HermeneiaKairos/) | The `kairos` tactic, its examples and tests (Logos `7d6ace3`, Kairos `8c030e9`) |
 | [`bench/`](bench/) | The three-way comparison harness and dated results |
 | [`probes/cpc-coverage/`](probes/cpc-coverage/) | cvc5 → CPC → `logos` on small queries |
 | [`probes/lean-smt-demand/`](probes/lean-smt-demand/) | lean-smt's own test goals: what they need, and what each tactic proves (C9) |

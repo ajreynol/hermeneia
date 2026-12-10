@@ -83,12 +83,12 @@ status now refers to these, not to the September baseline above.
 | tree | revision |
 | --- | --- |
 | Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
-| Logos, `Instances/` | `1400f582080044a1807380422c6c03e6ebfd01c3` (from 2026-12-08; 2026-12-06 to 12-08, `c88e4c2`; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
-| Telos, `Instances/` | `f4f3dcc4e451adb8edd54c3aa0d284ca2a2d8981` (from 2026-12-08; 2026-12-06 to 12-08, `24ef7bf`; before, `11f2d74`) |
-| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `0f883db69e66636462925f5e78c2429801fb07e5` (from 2026-12-08; 2026-12-06 to 12-08, `f129cb1`; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
+| Logos, `Instances/` | `7d6ace3cf9d21769b302b3ceb912ef097b3fadad` (from 2026-12-10; 2026-12-08 to 12-10, `1400f58`; 2026-12-06 to 12-08, `c88e4c2`; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
+| Telos, `Instances/` | `48a7189673a06806c9928a73d04c6cbee519f927` (from 2026-12-10; 2026-12-08 to 12-10, `f4f3dcc`; 2026-12-06 to 12-08, `24ef7bf`; before, `11f2d74`) |
+| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `8c030e9186beef6f04efd3dedbbf388d018c4a3d` (from 2026-12-10; 2026-12-08 to 12-10, `0f883db`; 2026-12-06 to 12-08, `f129cb1`; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
-| cvc5 pinned for `kairos` (`cvc5.toml`, from 2026-12-09) | `e77d6770c89172e4df26187e169e803414a87ead` (pins Logos `926cb3a`) |
+| cvc5 pinned for `kairos` (`cvc5.toml`) | `e34f48e6824a03767c5d3d8f8ca51dd80b43bba0` (from 2026-12-10, pins Logos `82b5d70`; 2026-12-09 to 12-10, `e77d677`, pins Logos `926cb3a`) |
 | cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
 
@@ -107,6 +107,21 @@ process 4.9 GB, the whole build about 8 GB at its peak (about 20 GB before
 Kairos split its generated proofs in `183ac9a` and `0f883db`). The speeds in
 [`results.md`](results.md) were measured at the 2026-12-06 pins and have not
 been rerun.
+
+Rebuilt again 2026-12-10 at Logos `7d6ace3`, Telos `48a7189`, Kairos
+`8c030e9`, the first pins whose producers are precompiled: Lake builds shared
+libraries of Logos's checker and parser, Telos and Kairos, and loads them for
+every file that imports a tactic. `HermeneiaCpc`, `HermeneiaCpcFull`,
+`HermeneiaTelos` and `HermeneiaKairos` build with no change to Hermeneia's Lean
+files but `cvc5Pin`, both test suites pass, `refute`, `refuteT` and `refuteK`
+report standard axioms, and `Coverage.lean` is unchanged. The whole check, with
+Logos's proofs downloaded and the native libraries compiled, took 12 min 56 s
+on 24 threads; its largest process, not identified, used 7.6 GB. The `kairos` tests ran with cvc5
+`eb203989c3`, **not the pinned `e34f48e`**, which has not been run here. No
+speed was measured. Telos's own CI fails at `48a7189`, in one unit test
+(`TelosTests/ArithRestart.lean`): it expects arithmetic's state to be restored
+with arithmetic switched off, which Telos `795961e` stopped doing. It passes
+with arithmetic on, and Hermeneia does not build it.
 
 What was read to write [`replay.md`](replay.md) is in its §7.
 

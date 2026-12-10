@@ -121,7 +121,7 @@ register_option kairos.timeout : Nat := {
 
 /-- The cvc5 commit Hermeneia pins: a prefix of `commit` in `cvc5.toml`
 (`scripts/check-cvc5-pin.py` checks that they agree). -/
-def cvc5Pin : String := "e77d6770c8"
+def cvc5Pin : String := "e34f48e682"
 
 /-- The cvc5 binary `kairos` runs. -/
 register_option kairos.cvc5 : String := {

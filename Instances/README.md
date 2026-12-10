@@ -9,8 +9,8 @@ Logos matches Lean, only a family of contracts and a proof per configuration.
 
 ## What is here
 
-One Lake project, pinned to Logos `1400f58`, Telos `f4f3dcc` and Kairos
-`0f883db`. One Lake project resolves one Logos, so Telos and Kairos are
+One Lake project, pinned to Logos `7d6ace3`, Telos `48a7189` and Kairos
+`8c030e9`. One Lake project resolves one Logos, so Telos and Kairos are
 pinned only at revisions whose Logos is the same commit; both producers of
 [`docs/replay.md`](../docs/replay.md) then rest on one semantics and one
 bridge. (Until 2026-12-06 their Logos pins differed, and Kairos had a
