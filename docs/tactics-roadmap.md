@@ -706,11 +706,4 @@ axioms.
 
 ## 5. Order of work
 
-1. The rest of **S5**: a precompiled lean-smt, timed with the faster tactics (S4,
-   done 2026-12-11) on the CPU's fast cores.
-2. **K1, K2:** settle whether T2 is feasible before investing in it.
-3. **C1–C4, C6–C19:** done (§4).
-4. **S1–S3:** done by the producers (§2). **S4:** done.
-5. **T1** if K4 points there: a proposal, carried by a person, with
-   measurements attached.
-6. **K3/K4:** if the above go well.
+What is open, in order, is in [`todo.md`](todo.md).

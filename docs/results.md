@@ -6,8 +6,11 @@
   suite `kairos` proves 221 of 236 goals, `telos` 220 and lean-smt 217. `kairos`
   proves 13 that lean-smt does not, and lean-smt 9 that `kairos` does not.
 - **Speed: a tie on small goals, ahead on every family as goals grow.** The
-  better of the two tactics is about 4× to about 50× faster than lean-smt's
-  default mode, and about 3× to about 110× faster than its `+native` mode.
+  better of the two tactics is about 4× to about 70× faster than lean-smt's
+  default mode, and about 3× to about 110× faster than its `+native` mode. The
+  70× is chain 256 (raised): 0.80 s on 2026-12-11, after the
+  [cut in our overhead](#hermeneias-own-overhead-2026-12-11), against lean-smt's
+  56.7 s on 2026-12-10. The two were not timed in one run.
 - **Trust: behind.** Every Hermeneia proof relies on the Lean compiler through
   one `native_decide`. lean-smt's default mode needs only the kernel.
 - **Open.** lean-smt was not precompiled, as our producers are, so part of the

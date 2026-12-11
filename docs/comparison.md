@@ -334,6 +334,8 @@ costs dominate as expected.
 
 ## 8. Next steps
 
+*As they stood on 2026-12-05. What is open now is in [`todo.md`](todo.md).*
+
 The design choices behind these tactics, and the plans below in more detail
 (with the options for removing `native_decide`), are in
 [`tactics-roadmap.md`](tactics-roadmap.md).

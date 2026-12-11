@@ -84,13 +84,13 @@ How each tactic calls its producer, what crosses as data and what as text,
 and what is not borrowed from lean-smt: [`docs/architecture.md`](docs/architecture.md).
 Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
-## Results in brief (2026-12-10)
+## Results in brief (2026-12-11)
 
 **Where we are against lean-smt.** The tactics prove slightly more of lean-smt's
 own test suite: `kairos` 221 and `telos` 220 of 236 goals, against 217, though
 each side proves some the other does not. Small goals are a tie. As goals grow,
 the better of the two tactics is faster in every family timed, from about 4× to
-about 50×, and it is also ahead of lean-smt's opt-in `+native` mode, which
+about 70×, and it is also ahead of lean-smt's opt-in `+native` mode, which
 trusts the compiler for some steps. The price is trust: every Hermeneia proof
 relies on the Lean compiler, where lean-smt by default needs only the kernel.
 Two caveats: lean-smt was not precompiled, as our producers are, and strings,
@@ -101,16 +101,22 @@ arrays and datatypes are outside our fragment and were not compared.
 | lean-smt's own test suite (236 goals) | 220 | **221** | 217 |
 | Hermeneia's comparison suite (64 valid goals) | **64** | **64** | 48 |
 | false goals proved (8) | 0 | 0 | 0 |
-| linear chain, 128 hypotheses | **about 1 s** | **about 1 s** | 13.8 s (`+native` 7.3 s) |
-| diamonds 12 (case splits), limits raised | **3.7 s** | 6.8 s | 189 s (`+native` 411 s) |
+| linear chain, 128 hypotheses | 0.9 s | **0.5 s** | 13.8 s (`+native` 7.3 s) |
+| linear chain, 256 hypotheses, limits raised | 0.9 s | **0.8 s** | 56.7 s (`+native` 25.6 s) |
+| diamonds 12 (case splits), limits raised | **3.9 s** | 6.8 s | 189 s (`+native` 411 s) |
 | largest goal passing at default limits | 512 hyps | 512 hyps | 128 hyps |
 | trusted base | kernel + compiler | kernel + compiler | **kernel only** (default mode) |
+
+Times are above the imports: the tactics' from 2026-12-11, after Hermeneia's own
+overhead was cut, and lean-smt's from 2026-12-10. lean-smt's count on its own
+suite is from 2026-12-06, at the same version.
 
 - **Coverage:** `Int`, `Nat`, `ℚ`, `ℝ`, `Bool`, bit-vectors, uninterpreted
   functions and sorts, quantifiers.
 - **lean-smt's `+native` mode** trusts the compiler for arithmetic normalisation
   and evaluation steps. It is up to 2× faster than the default on arithmetic and
-  slower on case splits; the gap narrows (7× on the chain above) but stays
+  slower on case splits; the gap narrows (about 15× on the 128 chain, where the
+  default's is about 30×) but stays
   ([`docs/results.md`](docs/results.md#lean-smts-native-mode)).
 
 Full tables, per-area breakdown and caveats: [`docs/results.md`](docs/results.md).
@@ -237,22 +243,6 @@ The full inventory, with an axiom report for each claim:
   `bench/compare.py`, and writes a dated record
   `bench/pin-<date>-<commit>.txt`, to be committed with the pin.
 
-## Next steps
-
-In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §5:
-
-1. **Time a precompiled lean-smt** (S5), against the tactics as they are since
-   2026-12-11, when Hermeneia's own overhead was cut (S4: a 512-hypothesis chain
-   went from about 11 s to under 2 s).
-2. **Kernel-only feasibility:** survey Logos's per-rule theorems, then replay
-   the one-step `p ∧ ¬p` proof with standard axioms only (K1, K2).
-3. **Coverage:** on lean-smt's own test suite the tactics prove 220–221 of 236
-   goals against lean-smt's 217 ([`probes/lean-smt-demand/`](probes/lean-smt-demand/README.md)),
-   bit-vectors included (C17, C19), and definitions unfolded by
-   `@[hermeneia_unfold]` or a hint (C18).
-4. **Upstream:** recheck lean-smt's failures with a matched cvc5 before anyone
-   reports them.
-
 ## Repository layout
 
 | path | what |
@@ -288,9 +278,10 @@ scripts/check-cvc5-pin.py         # the cvc5 pin agrees with the Logos pin
 | --- | --- |
 | [`docs/architecture.md`](docs/architecture.md) | **How the two tactics are built:** producers as Lean libraries, cvc5 as a subprocess, CPC as text, and the differences from lean-smt |
 | [`docs/analysis.md`](docs/analysis.md) | **Why the three routes behave as they do:** reflection against reconstruction, coverage per rule against per symbol, what each design makes expensive, the empty kernel-checked corner, and which tactic to build on |
-| [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale, with lean-smt's `+native` mode (2026-12-10) |
+| [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale, with lean-smt's `+native` mode (2026-12-10, and 2026-12-11 for the tactics' overhead) |
 | [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
 | [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |
+| [`docs/todo.md`](docs/todo.md) | Internal: what is open, in order |
 | [`docs/replay.md`](docs/replay.md) | The two replay paths and the R0–R5 build log |
 | [`docs/lean-smt.md`](docs/lean-smt.md) | What serving lean-smt would take (plan L0–L5) |
 | [`docs/generality.md`](docs/generality.md) | The dependency boundary, and what growth costs to maintain |
