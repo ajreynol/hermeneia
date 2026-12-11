@@ -1,0 +1,2 @@
+baseline (imports only): telos 2.71s, kairos 2.83s
+chain512  chain512        telos 9.82s  kairos 9.79s

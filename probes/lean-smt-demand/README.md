@@ -134,6 +134,11 @@ gains are in `BitVec/Rewrites` (`BitVec/` 36 of 37; the last is `smtRedor`).
 lean-smt proves 9 sites `kairos` does not (`Auto.lean` 5, `Rat/linarith` 2,
 `EUF/Issue126` 1, `smtRedor`); `kairos` proves 13 lean-smt does not.
 
+**Rerun 2026-12-10** (Telos `48a7189`, Kairos `8c030e9`, Logos `7d6ace3`, the
+pinned cvc5 `e34f48e`; [`sites-2026-12-10.json`](sites-2026-12-10.json)):
+`kairos` **221**, `telos` **220**, the same verdict at every site. lean-smt's
+verdicts were not rerun.
+
 The transplant now runs files in parallel (`--jobs`, default 2), with a
 180 s timeout per file run (`--timeout`), and caches each file's reachability
 probe. A full run of both tactics went from 70–90 minutes to 9.5 minutes.

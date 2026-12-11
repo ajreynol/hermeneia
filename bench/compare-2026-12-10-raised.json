@@ -1,0 +1,173 @@
+{
+ "note": "2026-12-10. Telos 48a7189, Kairos 8c030e9, Logos 7d6ace3, cvc5 e34f48e, lean-smt 253c9233. 'native_axioms' counts smt +native's per-step axioms, left out of 'axioms'. Each suite has its own baseline.",
+ "baseline": {
+  "large-light": {
+   "telos": 2.5995633670245297,
+   "kairos": 2.6995160290098283,
+   "smt": 3.68609922498581,
+   "smt-native": 3.56132346400409
+  }
+ },
+ "results": [
+  {
+   "suite": "large-light",
+   "goal": "chain256",
+   "hyps": 256,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 5.513186417025281,
+    "err": "",
+    "rss": 4713,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 2.91
+   },
+   "kairos": {
+    "ok": true,
+    "time": 5.048434409982292,
+    "err": "",
+    "rss": 4522,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 2.35
+   },
+   "smt": {
+    "ok": true,
+    "time": 60.423445491003804,
+    "err": "",
+    "rss": 10115,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 56.74
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 29.184056584024802,
+    "err": "",
+    "rss": 4898,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 25.62,
+    "native_axioms": 781
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "php7",
+   "hyps": 204,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.1840880660165567,
+    "err": "",
+    "rss": 4433,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php7._native.native_decide.ax_1_15",
+    "net": 0.58
+   },
+   "kairos": {
+    "ok": true,
+    "time": 5.035516250994988,
+    "err": "",
+    "rss": 4241,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php7._native.native_decide.ax_1_15",
+    "net": 2.34
+   },
+   "smt": {
+    "ok": true,
+    "time": 18.798500008007977,
+    "err": "",
+    "rss": 5777,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 15.11
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 18.031261411990272,
+    "err": "",
+    "rss": 5777,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 14.47,
+    "native_axioms": 0
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "diamonds10",
+   "hyps": 12,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 4.187533229007386,
+    "err": "",
+    "rss": 4345,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds10._native.native_decide.ax_1_15",
+    "net": 1.59
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.52399219898507,
+    "err": "",
+    "rss": 4226,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds10._native.native_decide.ax_1_15",
+    "net": 1.82
+   },
+   "smt": {
+    "ok": true,
+    "time": 36.75751354300883,
+    "err": "",
+    "rss": 6732,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 33.07
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 72.02739206000115,
+    "err": "",
+    "rss": 6937,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 68.47,
+    "native_axioms": 15943
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "diamonds12",
+   "hyps": 14,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 6.342463038978167,
+    "err": "",
+    "rss": 4352,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds12._native.native_decide.ax_1_15",
+    "net": 3.74
+   },
+   "kairos": {
+    "ok": true,
+    "time": 9.483958019991405,
+    "err": "",
+    "rss": 4480,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds12._native.native_decide.ax_1_15",
+    "net": 6.78
+   },
+   "smt": {
+    "ok": true,
+    "time": 192.99289735400816,
+    "err": "",
+    "rss": 17141,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 189.31
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 415.03236370999366,
+    "err": "",
+    "rss": 18098,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 411.47,
+    "native_axioms": 67673
+   }
+  }
+ ]
+}

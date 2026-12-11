@@ -105,8 +105,8 @@ theorem reports standard axioms (plus one `native_decide` per goal), and
 the Telos path in 57 s, the Kairos path in 3 min 49 s; the largest Lean
 process 4.9 GB, the whole build about 8 GB at its peak (about 20 GB before
 Kairos split its generated proofs in `183ac9a` and `0f883db`). The speeds in
-[`results.md`](results.md) were measured at the 2026-12-06 pins and have not
-been rerun.
+`bench/compare-2026-12-06*` were measured at the 2026-12-06 pins, and were not
+rerun at these.
 
 Rebuilt again 2026-12-10 at Logos `7d6ace3`, Telos `48a7189`, Kairos
 `8c030e9`, the first pins whose producers are precompiled: Lake builds shared
@@ -117,8 +117,10 @@ files but `cvc5Pin`, both test suites pass, `refute`, `refuteT` and `refuteK`
 report standard axioms, and `Coverage.lean` is unchanged. The whole check, with
 Logos's proofs downloaded and the native libraries compiled, took 12 min 56 s
 on 24 threads; its largest process, not identified, used 7.6 GB. The `kairos` tests ran with cvc5
-`eb203989c3`, **not the pinned `e34f48e`**, which has not been run here. No
-speed was measured. Telos's own CI fails at `48a7189`, in one unit test
+`eb203989c3`. Later the same day the pinned `e34f48e` was built from source
+(without CoCoALib): both test suites pass with it, and lean-smt's own suite gives
+the same verdicts as on 2026-12-06. The speeds in [`results.md`](results.md)
+were measured at these pins, with that cvc5. Telos's own CI fails at `48a7189`, in one unit test
 (`TelosTests/ArithRestart.lean`): it expects arithmetic's state to be restored
 with arithmetic switched off, which Telos `795961e` stopped doing. It passes
 with arithmetic on, and Hermeneia does not build it.

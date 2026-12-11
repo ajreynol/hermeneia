@@ -1,0 +1,34 @@
+{
+ "note": "2026-12-10. Telos 48a7189, Kairos 8c030e9, Logos 7d6ace3, cvc5 e34f48e, lean-smt 253c9233. 'native_axioms' counts smt +native's per-step axioms, left out of 'axioms'. Each suite has its own baseline.",
+ "baseline": {
+  "chain512": {
+   "telos": 2.707696430996293,
+   "kairos": 2.825558225013083
+  }
+ },
+ "results": [
+  {
+   "suite": "chain512",
+   "goal": "chain512",
+   "hyps": 512,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 12.524103096977342,
+    "err": "",
+    "rss": 5645,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 9.82
+   },
+   "kairos": {
+    "ok": true,
+    "time": 12.612693564005895,
+    "err": "",
+    "rss": 5466,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 9.79
+   }
+  }
+ ]
+}

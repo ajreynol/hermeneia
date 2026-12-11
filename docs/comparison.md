@@ -1,5 +1,9 @@
 # Three provers for Lean goals: `telos`, `kairos`, lean-smt
 
+> The speeds here are from 2026-12-05, with Telos and Kairos running in Lean's
+> interpreter. Both now run as native code and have been measured again, on
+> 2026-12-10: [`results.md`](results.md) has the current figures.
+
 2026-12-05. One machine, one set of goals, three tactics that start from the
 same Lean goal and end in a kernel-checked theorem. Raw results:
 [`bench/compare-2026-12-05.txt`](../bench/compare-2026-12-05.txt) and
@@ -255,9 +259,8 @@ Only goals every route proved are included.
 - **Trust is not in the means either.** The speed is bought with
   `native_decide`, which puts the compiler in the trust base.
 
-**Projection, not measured.** (Since 2026-12-10 the pinned producers are
-precompiled, so this can now be measured; it has not been yet.) If Telos, Kairos and Logos precompiled their
-modules (§8.1):
+**Projection, made before it was measured.** If Telos, Kairos and Logos
+precompiled their modules (§8.1):
 - The interpreted part would run 20–65× faster (§6).
 - The fixed costs would stay: reading the goal, the tactic and the kernel, about
   1.5 s at chain256.
@@ -265,13 +268,15 @@ modules (§8.1):
   diamonds cases near 1× today, and less gain on chains, where the fixed costs
   dominate.
 
-Treat this as an order of magnitude until a precompiled build is measured.
+**Measured 2026-12-10** ([`results.md`](results.md)), with newer producers as
+well as native code: 21–51× over lean-smt on the larger diamonds, above the
+projection, and 1.0–1.3× faster than before on chains 256 and 512, where fixed
+costs dominate as expected.
 
 ## 6. Where the time goes
 
 - **Telos and Kairos run in Lean's interpreter** at the commits measured here.
-  They are precompiled at the pins of 2026-12-10, which this page does not
-  cover.
+  They are precompiled from the pins of 2026-12-10 on.
   - `native_decide` evaluates the check with the interpreter, and none of
     Telos, Kairos or Logos precompiles its modules.
   - The profile of `diamonds10` under `telos` shows 23.7 s of 26 s in
@@ -322,8 +327,8 @@ Treat this as an order of magnitude until a precompiled build is measured.
   strong and the Hermeneia fragment has nothing.
 - **Same solver.** The two cvc5s differ (1.3.2 against 1.4.3.dev), so some of
   lean-smt's failures may be its cvc5's proofs.
-- **Compiled speeds.** Every Telos/Kairos number here is interpreted. §6
-  estimates the gap; it was not measured under the pinned commits.
+- **Compiled speeds.** Every Telos/Kairos number here is interpreted; for
+  compiled ones see [`results.md`](results.md).
 - **Interactive use.** No measurement of error messages, of partial goals, or
   of what happens on `sat` beyond failing.
 
@@ -334,7 +339,7 @@ The design choices behind these tactics, and the plans below in more detail
 [`tactics-roadmap.md`](tactics-roadmap.md).
 
 1. **Precompile the producers (proposal to Telos, Kairos and Logos).** *Done
-   by them, 2026-12-10; the measurement is still to come.*
+   by them and measured, 2026-12-10 ([`results.md`](results.md)).*
    - `precompileModules` (or a shipped shared library) would let
      `native_decide` call compiled code.
    - On §6's evidence this is a 20–65× gain on the solving and checking. It adds

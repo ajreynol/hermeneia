@@ -22,14 +22,22 @@ nothing outside this repository.
 
 ## 2. Speed: compiled producer code
 
-**Done by the producers, 2026-12-10; not yet remeasured here.** Telos
+**Done by the producers and measured here, 2026-12-10.** Telos
 (`48a7189`) and Kairos (`8c030e9`) set `precompileLibrary`, and Logos
 (`7d6ace3`) names its parser library so that the shared libraries load in
 order. A file that imports either tactic now runs the solver, the checker and
 Logos's parser as native code, with nothing to set in Hermeneia. The producers'
 lakefiles report 10–20× (Kairos, checking) and 15–20× (Telos, where solving
-dominates). What follows is the plan as it stood before, when all of it was
-interpreted.
+dominates).
+
+**What it bought** ([`results.md`](results.md), with newer producers as well as
+native code):
+- Diamonds and pigeonhole at the largest sizes: 5–93× faster than on
+  2026-12-06, and 21–51× faster than lean-smt on diamonds 10 and 12.
+- Chains 256 and 512: 1.0–1.3× faster. The producer is now 0.6 s or less of the
+  10 s at chain 512, so **S4 is the next lever**.
+
+What follows is the plan as it stood before, when all of it was interpreted.
 
 **The finding.** `native_decide` runs the check in Lean's **interpreter**,
 because none of Telos, Kairos or Logos precompiles its modules. A compiled
@@ -42,9 +50,8 @@ would not help small goals, which are dominated by imports and fixed cost, and
 would help chains only partly: about half of `telos`'s time at chain256 is not
 producer code.
 
-**The "10–20× over lean-smt" figure is a projection, not a measurement.** It
-rests on one producer, one family and an unpinned binary. Compiled Kairos has
-not been timed at all.
+**The "10–20× over lean-smt" figure was a projection.** It rested on one
+producer, one family and an unpinned binary. The measurement is above.
 
 **Who acts:**
 
@@ -61,8 +68,8 @@ way.
 
 **Plan:**
 
-- **S1. Measure Kairos compiled (Hermeneia only).** *Superseded: rerun
-  `compare.py` at the new pins instead.* Time the local `kairos`
+- **S1. Measure Kairos compiled (Hermeneia only).** *Superseded by
+  running `compare.py` at the new pins.* Time the local `kairos`
   binary on the cvc5 proofs `compare.py` already writes. This gives a
   compiled-checking estimate for the `kairos` route.
 - **S2. Try `precompileModules` in Hermeneia's own instance projects.** *Not
@@ -79,11 +86,28 @@ way.
   only with S1/S2's numbers in hand. *Done 2026-12-10, with
   `precompileLibrary`. One thing does change in what is trusted:
   `native_decide` now also rests on the C compiler that comes with Lean.*
+- **S5. Compare against lean-smt's `+native` too.** It is lean-smt's mode in
+  our trust class: polynomial normalisation, `evaluate` and `absorb` go through
+  `Lean.ofReduceBool`, so it trusts the compiler for those steps. From the
+  2026-12-10 rerun on, `smt-native` is a route of the main comparison, beside
+  default `smt`, which stays the kernel-only reference.
+  - **Measured 2026-12-10** ([`results.md`](results.md#lean-smts-native-mode)):
+    up to 2× faster than default on arithmetic, about 2× slower on diamonds. The
+    tactics stay 7–11× ahead of it on chains 128 and 256.
+  - **Not yet like for like.** lean-smt is not precompiled, so its native steps
+    (and its whole tactic) run in Lean's interpreter, as our producers did
+    before 2026-12-10. A fair follow-up precompiles lean-smt in
+    `bench/lean-smt` and times it again.
+  - Its other fast mode, `+trust`, closes the goal with `sorry` when cvc5 says
+    `unsat`. It checks nothing, so it is not comparable.
 - **S4. Hermeneia's own fixed costs.**
-  - Raise `maxRecDepth` locally inside the tactics, so chain256/512 pass at
-    default settings.
-  - Profile the reader and the kernel's `AllHold` check, which matter more once
-    the producer is compiled.
+  - ~~Raise `maxRecDepth` locally inside the tactics, so chain256/512 pass at
+    default settings.~~ Not needed: both pass at default limits.
+  - Profile the reader and the kernel's `AllHold` check. At chain 512 the tactic
+    takes 5.3 s and the kernel 4 s of about 10 s, for either producer. The
+    split within the tactic is not known yet.
+  - Pin timed runs to the CPU's fast cores (`taskset`), so that gains below a
+    second can be seen.
 
 ## 3. Trust: removing `native_decide`
 
@@ -673,8 +697,8 @@ axioms.
 
 ## 5. Order of work
 
-1. **Rerun `comparison.md`'s measurements** at the 2026-12-10 pins (native
-   producers), then **S4**.
+1. **S4**, Hermeneia's own fixed costs, then the rest of **S5** (a precompiled
+   lean-smt). The measurements were rerun on 2026-12-10.
 2. **K1, K2:** settle whether T2 is feasible before investing in it.
 3. **C1–C4, C6–C19:** done (§4).
 4. **S1–S3:** done by the producers (§2).

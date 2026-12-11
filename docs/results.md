@@ -1,18 +1,41 @@
-# Results (2026-12-06)
+# Results (2026-12-10)
 
-> Measured with Telos and Kairos running in Lean's interpreter. Since the pins
-> of 2026-12-10 they run as native code; nothing here has been rerun since.
+## Where we are against lean-smt
 
-All figures: 2026-12-06, one machine, Lean v4.36.0, best of three runs, time
-above the imports (about 2.2 s for every route). Raw data:
-[`bench/compare-2026-12-06.txt`](../bench/compare-2026-12-06.txt),
-[`…-raised.txt`](../bench/compare-2026-12-06-raised.txt),
-[`probes/lean-smt-demand/sites-2026-12-06-c19.json`](../probes/lean-smt-demand/sites-2026-12-06-c19.json).
+- **Coverage: slightly ahead, with differences both ways.** On lean-smt's own
+  suite `kairos` proves 221 of 236 goals, `telos` 220 and lean-smt 217. `kairos`
+  proves 13 that lean-smt does not, and lean-smt 9 that `kairos` does not.
+- **Speed: a tie on small goals, ahead on every family as goals grow.** The
+  better of the two tactics is about 4× to about 50× faster than lean-smt's
+  default mode, and about 3× to about 110× faster than its `+native` mode.
+- **Trust: behind.** Every Hermeneia proof relies on the Lean compiler through
+  one `native_decide`. lean-smt's default mode needs only the kernel.
+- **Open.** lean-smt was not precompiled, as our producers are, so part of the
+  speed gap may close. Strings, arrays and datatypes are outside our fragment
+  and were not compared.
+
+## Setup
+
+All figures: 2026-12-10, one machine, Lean v4.36.0, best of three runs, time
+above the imports (2.2–3.7 s). Telos `48a7189`, Kairos `8c030e9` and Logos
+`7d6ace3` run as native code; `kairos` uses the pinned cvc5 `e34f48e`; lean-smt
+is `253c9233`, as before. Raw data:
+[`bench/compare-2026-12-10.txt`](../bench/compare-2026-12-10.txt),
+[`…-raised.txt`](../bench/compare-2026-12-10-raised.txt),
+[`…-chain512.txt`](../bench/compare-2026-12-10-chain512.txt),
+[`probes/lean-smt-demand/sites-2026-12-10.json`](../probes/lean-smt-demand/sites-2026-12-10.json).
+
+**How far to trust a time.** To within about 0.7 s. Nothing else was using the
+machine, but its CPU has fast and slow cores, and the runs were not pinned to
+either: the same import-only file takes 30–40% longer on a slow core. So times
+below about 1 s, and the ratios built on them (marked ~), are rough.
 
 ## Coverage: lean-smt's own test suite
 
 Every `smt` call in lean-smt's tests, with the tactic swapped in
-([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)):
+([`probes/lean-smt-demand/`](../probes/lean-smt-demand/README.md)). `telos` and
+`kairos` were rerun, with the same verdict as on 2026-12-06 at every site;
+lean-smt's column is from 2026-12-06:
 
 | area | goals | `telos` | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: | ---: |
@@ -29,6 +52,9 @@ Every `smt` call in lean-smt's tests, with the tactic swapped in
 
 ## Coverage: Hermeneia's comparison suite
 
+All rerun, with the same verdicts as on 2026-12-06. lean-smt's `+native` mode
+proves exactly what its default mode does here.
+
 | suite | goals | `telos` | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: | ---: |
 | small valid goals (linear, parity, `%`, nonlinear, UF) | 12 | 12 | 12 | 11 |
@@ -43,70 +69,93 @@ through proved preprocessing before the solver runs.
 ## Speed at scale
 
 Seconds above the imports; default limits unless *raised* (`maxRecDepth`
-100000, no heartbeat limit, every route alike).
+100000, no heartbeat limit, every route alike). The last two columns divide
+lean-smt's time by the better Hermeneia tactic's.
 
-| family | size | `telos` | `kairos` | lean-smt | best speedup |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| linear chain (`Int`) | 64 | 0.54 | 0.47 | 2.62 | 5.6× |
-| | 128 | 1.23 | 1.12 | 10.26 | 9.2× |
-| | 256 | 3.46 | 2.95 | fails; 39.8 raised | 13× |
-| | 512 | 11.05 | 9.46 | fails; 157 raised (25 GB, 2026-12-05) | 17× |
-| linear chain (`ℝ`) | 64 | 0.69 | 0.81 | 4.53 | 6.6× |
-| | 128 | 1.47 | 1.57 | fails | — |
-| pigeonhole | 5 | 0.30 | 0.47 | 1.28 | 4.3× |
-| | 6 | 0.73 | 2.11 | 5.21 | 7.1× |
-| | 7 (raised) | 2.96 | 14.0 | 12.3 | 4.2× |
-| diamonds (case splits) | 8 | 2.86 | 2.26 | 4.60 | 2.0× |
-| | 10 | fails; 28.2 raised | 9.87 | 24.5 | 2.5× |
-| | 12 (raised) | 348 | 45.6 | 133 | 2.9× |
+| family | size | `telos` | `kairos` | lean-smt | lean-smt `+native` | speedup | over `+native` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| linear chain (`Int`) | 64 | 0.85 | 0.84 | 3.61 | 2.28 | ~4× | ~3× |
+| | 128 | 1.05 | 1.04 | 13.8 | 7.33 | 13× | 7× |
+| | 256 | 2.71 | 3.03 | fails | fails | — | — |
+| | 256 (raised) | 2.91 | 2.35 | 56.7 | 25.6 | 24× | 11× |
+| | 512 | 10.5 | 9.83 | fails | fails | — | — |
+| linear chain (`ℝ`) | 64 | 0.37 | 0.80 | 5.61 | 4.31 | ~15× | ~12× |
+| | 128 | 0.96 | 1.22 | fails | fails | — | — |
+| mixed | 64 | 0.64 | 0.48 | 3.58 | 1.76 | ~7× | ~4× |
+| | 128 | 0.94 | 1.05 | 12.8 | 6.28 | ~14× | ~7× |
+| pigeonhole | 5 | 0.68 | 0.56 | 2.33 | 1.91 | ~4× | ~3× |
+| | 6 | 0.62 | 1.09 | 7.00 | 7.29 | ~11× | ~12× |
+| | 7 (raised) | 0.58 | 2.34 | 15.1 | 14.5 | ~26× | ~25× |
+| diamonds (case splits) | 8 | 0.26 | 0.71 | 6.71 | 13.8 | ~26× | ~53× |
+| | 10 | 0.91 | 1.77 | 33.8 | fails | ~37× | — |
+| | 10 (raised) | 1.59 | 1.82 | 33.1 | 68.5 | 21× | 43× |
+| | 12 | 3.49 | 7.29 | fails | fails | — | — |
+| | 12 (raised) | 3.74 | 6.78 | 189 | 411 | 51× | 110× |
 
-- **Small goals** (72 in the comparison suite): every route between 0 and
-  0.5 s. Differences below 0.2 s are noise.
-- **Where each tactic loses.** `kairos` is level with lean-smt on pigeonhole 7
-  (cvc5's proof is large to check); `telos` is 2.6× slower on diamonds 12
-  (its search is weaker on case splits).
-- **Why the gap grows.** lean-smt rebuilds a kernel term the size of cvc5's
-  proof; the Hermeneia tactics check one Boolean. Telos and Kairos ran in
-  Lean's interpreter here: a compiled `telos` was 20–65× faster on diamonds,
-  so precompiled producers are the largest remaining lever (a projection; the
-  pins of 2026-12-10 have them, not yet measured).
+- **Neither tactic loses a row any more.** On 2026-12-06 `telos` was 2.6×
+  slower than lean-smt on diamonds 12, and `kairos` was level with it on
+  pigeonhole 7.
+- **Small goals** (64 valid ones in the comparison suite): every
+  route that proves one takes at most 1.3 s above the imports. The noise is
+  nearly as large, so this run does not rank them.
+- **Limits.** Both tactics now prove every goal in the table at default limits,
+  except pigeonhole 7, tried only raised. lean-smt stops at chain 128, `ℝ` chain
+  64 and diamonds 10 (`+native`: diamonds 8).
+- **Memory.** On diamonds 12 both tactics peak at 4.4–4.5 GB, of which 4.1–4.3 GB
+  is the imports. lean-smt peaks at 17–18 GB in either mode.
+- **What is left is Hermeneia's own cost.** A profile of chain 512 (one run,
+  on fast cores) splits its 10 s into about 5.3 s in the tactic and 4 s in the
+  kernel. Running the checked code takes 0.6 s for `telos` and 0.16 s for
+  `kairos`; cvc5's own run is in the tactic's share.
 - **Not measured.** Strings, arrays and datatypes (outside the fragment);
-  compiled producers at the pinned commits; interactive use.
+  lean-smt on chain 512 (about 25 GB on 2026-12-05); a precompiled lean-smt;
+  interactive use.
 
-### lean-smt's native mode (2026-12-07)
+### What changed since 2026-12-06
 
-All lean-smt figures above are its default mode, which trusts only the kernel.
-lean-smt also has an opt-in `smt +native`. It runs three kinds of step as
-compiled code instead of in the kernel:
+**The two dates' seconds do not compare directly.** lean-smt is the same
+version in both, yet its default mode took 1.2–1.5× longer this time on every
+goal above 5 s. The cause was not found. Today's times are therefore, if
+anything, pessimistic beside the older ones.
+
+| goal (raised limits) | `telos` 12-06 → 12-10 | `kairos` 12-06 → 12-10 | lean-smt 12-06 → 12-10 |
+| --- | ---: | ---: | ---: |
+| diamonds 12 | 348 → 3.74 (93×) | 45.6 → 6.78 (6.7×) | 133 → 189 |
+| diamonds 10 | 28.2 → 1.59 (18×) | 10.3 → 1.82 (5.7×) | 25.8 → 33.1 |
+| pigeonhole 7 | 2.96 → 0.58 (~5×) | 14.0 → 2.34 (6.0×) | 12.3 → 15.1 |
+| chain 256 | 3.81 → 2.91 (1.3×) | 3.09 → 2.35 (1.3×) | 39.8 → 56.7 |
+| chain 512 | 11.9 → 9.82 (1.2×) | 9.85 → 9.79 (1.0×) | not rerun |
+
+- **Goals where the solver or checker does the work gained most;** chains,
+  where Hermeneia's own cost dominates, hardly moved.
+- **Native code is not the only change.** Telos moved by 77 commits, some of
+  them speeding up its SAT solver and certificates, and Kairos and cvc5 moved
+  too. This run does not separate the causes.
+
+The older tables: [`bench/compare-2026-12-06.txt`](../bench/compare-2026-12-06.txt)
+and [`…-raised.txt`](../bench/compare-2026-12-06-raised.txt).
+
+### lean-smt's native mode
+
+lean-smt's default mode trusts only the kernel. Its opt-in `smt +native` hands
+three kinds of step to `Lean.ofReduceBool` instead of the kernel:
 - polynomial normalisation over `Int`, `ℚ` and `ℝ`;
 - `evaluate`;
 - `absorb`.
 
 Every other step is still rebuilt as a kernel-checked term. Each native step
-adds its own axiom, by the same mechanism as `native_decide`. A proof of
-diamonds 8 ends with about 1,000 such axioms. A Hermeneia proof has exactly one.
+adds its own axiom, by the same mechanism as `native_decide`: 3,765 of them for
+diamonds 8, and 67,673 for diamonds 12. A Hermeneia proof has exactly one.
 
-Default and native modes run side by side
-([`bench/compare-2026-12-07-native.txt`](../bench/compare-2026-12-07-native.txt);
-the machine was under heavy load, so compare within a row only):
-
-| family | size | lean-smt | lean-smt `+native` | native / default |
-| --- | ---: | ---: | ---: | ---: |
-| linear chain (`Int`) | 64 / 128 | 5.21 / 11.57 | 3.71 / 8.70 | 0.71 / 0.75 |
-| linear chain (`ℝ`) | 64 | 4.98 | 2.95 | 0.59 |
-| mixed | 64 / 128 | 2.80 / 9.67 | 1.55 / 4.71 | 0.55 / 0.49 |
-| pigeonhole | 5 / 6 | 3.75 / 10.18 | 3.33 / 10.71 | ~1 (no arithmetic) |
-| diamonds | 6 / 8 | 2.90 / 6.09 | 4.12 / 11.46 | 1.4 / 1.9 |
-| | 10 | 26.2 | fails (heartbeats, in the compiler) | — |
-
-- **Native mode helps arithmetic-heavy proofs by up to 2×.** It does nothing
-  for propositional proofs. It is slower on many small normalisation steps
-  (diamonds), because each step compiles its own auxiliary definition.
-- **It does not change the comparison's conclusion.** Hermeneia's own runs
-  are on a different, unloaded day, so the following estimate scales the
-  table above by each row's native/default ratio. On chain 128, lean-smt
-  native would be about 7.7 s against `kairos`'s 1.1 s, a 7× gap where
-  default mode's is 9×.
+- **It helps arithmetic-heavy proofs by up to about 2×** (chains and mixed). It
+  does nothing for pigeonhole, which has no arithmetic. It is about 2× slower
+  on diamonds, where each of many small steps compiles its own definition.
+- **It narrows the gap on arithmetic and does not close it:** 7× instead of 13×
+  on chain 128, 11× instead of 24× on chain 256.
+- **It is not yet like for like.** lean-smt is not precompiled, so its native
+  steps, like the rest of its tactic, run in Lean's interpreter. A precompiled
+  lean-smt would be faster by an unknown amount
+  ([`tactics-roadmap.md`](tactics-roadmap.md) §2, S5).
 - **The trust comparison changes in form, not class.** With `+native`,
   lean-smt also trusts the compiler, but only for those three kinds of step.
   Hermeneia trusts it for the whole check.

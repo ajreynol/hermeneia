@@ -1,7 +1,7 @@
 # Three ways to trust an SMT solver in Lean
 
-2026-12-06. A research analysis of `telos`, `kairos` and lean-smt. The goal is
-to explain, from how each system is designed, why each one succeeds, fails and
+2026-12-06; speeds updated 2026-12-10. A research analysis of `telos`, `kairos`
+and lean-smt. The goal is to explain, from how each system is designed, why each one succeeds, fails and
 scales as it does. The measurements are in [`results.md`](results.md) and
 [`comparison.md`](comparison.md). They are cited here as evidence, not repeated.
 
@@ -133,25 +133,30 @@ Each design makes a different quantity the dominant cost.
 | | dominant cost | grows with |
 | --- | --- | --- |
 | lean-smt | building and kernel-checking a Lean term per step | proof size, times the cost of each step's term |
-| `kairos` | running Kairos (interpreted) on cvc5's proof | proof size, at a smaller constant |
-| `telos` | Telos's search (interpreted) | search effort; no proof is kept |
+| `kairos` | running Kairos on cvc5's proof | proof size, at a smaller constant |
+| `telos` | Telos's search | search effort; no proof is kept |
 
-This one table predicts every scaling result measured so far:
+This one table accounts for the scaling results below. Since the producers run
+as native code, a fourth cost has come to the front on large, easy goals:
+Hermeneia's own (the last paragraph of this section).
 
-- **Linear chains.** Proofs are linear in n and search is trivial. Both
-  Hermeneia routes grow linearly. lean-smt grows superlinearly (0.85 → 11.2 →
+- **Linear chains.** Proofs are linear in n and search is trivial. The
+  solver and the checker stay under a second; Hermeneia's own cost around them
+  grows faster than linearly (2.7 → 10.5 s for `telos` from 256 to 512).
+  lean-smt grows superlinearly from much earlier (0.85 → 11.2 →
   37.7 → 157 s as n doubles from 32 to 512), because each step's term carries
-  the growing arithmetic context. This is where every double-digit ratio comes
-  from, and it is a property of reconstruction, not of cvc5.
+  the growing arithmetic context. That is a property of
+  reconstruction, not of cvc5.
 - **Diamonds (case splits).** Here proofs are exponential: 344k steps at
   n=12, and 549 MB of text at n=16. `kairos` pays proof size, at a constant
-  well below lean-smt's, so it wins (about 3×). `telos` pays search effort,
-  and its port of cvc5's search is weaker here, so it loses to both (0.33×).
-  This is the only family where the producer's search matters more than how
-  the evidence is checked.
+  far below lean-smt's (6.8 s against 189 s at n=12). `telos` pays search
+  effort and keeps no proof, and is faster still (3.7 s). Until 2026-12-06 it
+  lost to both here (348 s). That was mostly the interpreter, not a weaker
+  search: an older compiled Telos already took 6.1 s
+  ([`comparison.md`](comparison.md) §6).
 - **Pigeonhole.** The proofs are large relative to the search. `telos`, which
-  keeps no proof, wins; `kairos` is level with lean-smt at n=7. So the rule
-  is: when the proof is much larger than the search that found it, the
+  keeps no proof, wins (0.6 s at n=7, against 2.3 s for `kairos` and 15 s for
+  lean-smt). So the rule is: when the proof is much larger than the search that found it, the
   route that keeps no proof wins.
 - **Hard for any integration.** `x * x ≠ 2` at 32 bits times out on all
   three, because it is bit-level search that no integration can make
@@ -159,13 +164,16 @@ This one table predicts every scaling result measured so far:
   (30 s) and so does Telos. Both are limits of the solvers, not of how they are
   integrated, and no choice in this analysis changes them.
 
-One cost was an artifact rather than a design choice: **in every measurement
-here, Telos and Kairos ran in Lean's interpreter**. The producers did not
-precompile their modules, so `native_decide` evaluated them in the interpreter.
-At the pins of 2026-12-10 they do, which has not been measured yet. A compiled Telos was
-20–65× faster on diamonds ([`comparison.md`](comparison.md) §6). The design
-has a reserve here that lean-smt's does not, because kernel checking has no
-compiled mode.
+One cost was an artifact rather than a design choice: **until 2026-12-10, Telos
+and Kairos ran in Lean's interpreter**. As native code (and in newer versions)
+they are 5–93× faster on diamonds and pigeonhole at the largest sizes
+([`results.md`](results.md)). lean-smt has less of this reserve. It could be
+precompiled too, but in its default mode the kernel's share would stay, because
+kernel checking has no compiled mode.
+
+**What limits Hermeneia now is Hermeneia.** On the 512-hypothesis chain, about
+5.3 s of 10 s is the tactic and 4 s the kernel's check of the goal-sized terms.
+The solver or checker runs for 0.6 s or less.
 
 ## 4. Trust: what each one asks you to believe
 
@@ -248,9 +256,10 @@ is reachable.
 Two other combinations follow directly from §§2–3. Neither needs new theory.
 
 - **A portfolio.** `telos` wins when proofs are large relative to the search
-  (pigeonhole). `kairos` wins when cvc5's search is much better than Telos's
-  (diamonds). Both close the same goals with the same theorem, so trying one
-  and falling back to the other is sound for free.
+  (pigeonhole and, since 2026-12-10, diamonds). `kairos` wins where cvc5 solves
+  what Telos does not, or solves it much faster. Both close the same goals with
+  the same theorem, so trying one and falling back to the other is sound for
+  free.
 - **A gap-filler for lean-smt** ([`lean-smt.md`](lean-smt.md) L4). When
   lean-smt reaches `addTrust`, as for `BV_POLY_NORM`, the step's statement is
   an ordinary SMT lemma. Ask cvc5 for a proof of that lemma and close it with
@@ -296,10 +305,10 @@ keep them.**
 `kairos` is as complete as cvc5. `telos` is as complete as the part of cvc5
 it has ported and certified. Coverage is level today (220 against 221 on
 lean-smt's suite; the one difference, `Int/DvdTimeout`, is a resource limit)
-because Hermeneia's fragment bounds both before either producer does. The
-gap shows where search is hard: diamonds 12 takes `telos` 348 s and `kairos`
-46 s, and `x * x ≠ 2` on 16 bits takes 3.4 s and 0.6 s. As the reader grows
-to strings, arrays and datatypes, which cvc5 already has, coverage will
+because Hermeneia's fragment bounds both before either producer does. Search
+speed no longer shows a gap on diamonds 12 (`telos` 3.7 s, `kairos` 6.8 s). It
+did on `x * x ≠ 2` on 16 bits (3.4 s and 0.6 s, interpreted, not rerun). As
+the reader grows to strings, arrays and datatypes, which cvc5 already has, coverage will
 depend on the port.
 
 ### What favours `telos`
@@ -342,7 +351,8 @@ finishing the port of cvc5. So:
 Four questions could change this:
 
 - **Q1.** Is Telos's search gap a missing technique, or the interpreter?
-  Compare a compiled Telos with cvc5 on diamonds 10–12.
+  *Answered for diamonds, 2026-12-10: mostly the interpreter* (§3). Open for
+  bit-level search.
 - **Q2.** What does Telos's printed CPC cost to check in Kairos? If it is
   cheap, both producers can sit behind one checker, and the kernel argument
   becomes producer-neutral.
