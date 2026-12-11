@@ -14,17 +14,6 @@ It pursues **two reconstruction strategies** that share one bridge into Lean:
 
 Both are working Lean tactics.
 
-**Where we are against lean-smt (2026-12-10).** The tactics prove slightly more
-of lean-smt's own test suite: `kairos` 221 and `telos` 220 of 236 goals, against
-217, though each side proves some the other does not. Small goals are a tie. As
-goals grow, the better of the two tactics is faster in every family timed, from
-about 4× to about 50×, and it is also ahead of lean-smt's opt-in `+native` mode,
-which trusts the compiler for some steps. The price is trust: every Hermeneia
-proof relies on the Lean compiler, where lean-smt by default needs only the
-kernel. Two caveats: lean-smt was not precompiled, as our producers are, and
-strings, arrays and datatypes are outside our fragment and were not compared.
-Details: [`docs/results.md`](docs/results.md).
-
 ## How it works
 
 Every route starts from a Lean goal and ends in a kernel-checked theorem. A
@@ -97,6 +86,16 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
 ## Results in brief (2026-12-10)
 
+**Where we are against lean-smt.** The tactics prove slightly more of lean-smt's
+own test suite: `kairos` 221 and `telos` 220 of 236 goals, against 217, though
+each side proves some the other does not. Small goals are a tie. As goals grow,
+the better of the two tactics is faster in every family timed, from about 4× to
+about 50×, and it is also ahead of lean-smt's opt-in `+native` mode, which
+trusts the compiler for some steps. The price is trust: every Hermeneia proof
+relies on the Lean compiler, where lean-smt by default needs only the kernel.
+Two caveats: lean-smt was not precompiled, as our producers are, and strings,
+arrays and datatypes are outside our fragment and were not compared.
+
 | | `telos` | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: |
 | lean-smt's own test suite (236 goals) | 220 | **221** | 217 |
@@ -109,16 +108,10 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 
 - **Coverage:** `Int`, `Nat`, `ℚ`, `ℝ`, `Bool`, bit-vectors, uninterpreted
   functions and sorts, quantifiers.
-- **Speed:** no measurable difference on small goals; faster than lean-smt in
-  every family as goals grow, from about 4× to about 50× at the largest sizes.
-- **The price:** each proof ends in one `native_decide`, which trusts the Lean
-  compiler. lean-smt by default trusts only the kernel. Its opt-in `+native`
-  mode trusts the compiler for arithmetic normalisation and evaluation steps.
-  That mode is up to 2× faster on arithmetic and slower on case splits; the
-  gap narrows (7× on the chain above) but stays
+- **lean-smt's `+native` mode** trusts the compiler for arithmetic normalisation
+  and evaluation steps. It is up to 2× faster than the default on arithmetic and
+  slower on case splits; the gap narrows (7× on the chain above) but stays
   ([`docs/results.md`](docs/results.md#lean-smts-native-mode)).
-- **Like for like?** Telos and Kairos run as native code inside Lean; lean-smt
-  is not precompiled, in either mode.
 
 Full tables, per-area breakdown and caveats: [`docs/results.md`](docs/results.md).
 
