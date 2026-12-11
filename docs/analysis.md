@@ -136,13 +136,13 @@ Each design makes a different quantity the dominant cost.
 | `kairos` | running Kairos on cvc5's proof | proof size, at a smaller constant |
 | `telos` | Telos's search | search effort; no proof is kept |
 
-This one table accounts for the scaling results below. Since the producers run
-as native code, a fourth cost has come to the front on large, easy goals:
-Hermeneia's own (the last paragraph of this section).
+This one table accounts for the scaling results below. On large, easy
+goals a fourth cost mattered too, until 2026-12-11: Hermeneia's own (the last
+paragraph of this section).
 
 - **Linear chains.** Proofs are linear in n and search is trivial. The
-  solver and the checker stay under a second; Hermeneia's own cost around them
-  grows faster than linearly (2.7 → 10.5 s for `telos` from 256 to 512).
+  solver and the checker stay under a second, and since 2026-12-11 the whole
+  tactic grows about linearly (0.9 → 1.9 s for `telos` from 256 to 512).
   lean-smt grows superlinearly from much earlier (0.85 → 11.2 →
   37.7 → 157 s as n doubles from 32 to 512), because each step's term carries
   the growing arithmetic context. That is a property of
@@ -171,9 +171,10 @@ they are 5–93× faster on diamonds and pigeonhole at the largest sizes
 precompiled too, but in its default mode the kernel's share would stay, because
 kernel checking has no compiled mode.
 
-**What limits Hermeneia now is Hermeneia.** On the 512-hypothesis chain, about
-5.3 s of 10 s is the tactic and 4 s the kernel's check of the goal-sized terms.
-The solver or checker runs for 0.6 s or less.
+**With native producers, Hermeneia's own code became the limit.** On the
+512-hypothesis chain it was over 90% of 10 s. That was not inherent: it came from
+three quadratic steps, removed on 2026-12-11, and the same goal now takes under
+2 s ([`results.md`](results.md#hermeneias-own-overhead-2026-12-11)).
 
 ## 4. Trust: what each one asks you to believe
 

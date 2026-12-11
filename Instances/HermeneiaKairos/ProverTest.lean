@@ -231,3 +231,13 @@ def max'kairos (x y : Nat) : Nat := if x ≤ y then y else x
 example : ∀ x y : Nat, x ≤ max'kairos x y ∧ y ≤ max'kairos x y := by kairos [max'kairos]
 -- a `Nat`-valued `if`: the cast to `Int` pushed into its branches
 example (x y : Nat) : x ≤ (if x ≤ y then y else x) := by kairos
+
+/-! ## One atom or two: terms equal by unfolding are one (`varOf?`) -/
+
+-- a type with one element: its variables are all equal
+structure Pointkairos where
+example (P : Pointkairos → Prop) (a b : Pointkairos) (h : P a) (h' : ¬ P b) : False := by kairos
+example (P : PUnit → Prop) (a b : PUnit) (h : P a) (h' : ¬ P b) : False := by kairos
+-- two variables of any other type are not
+example (n m : Nat) (h : n < m) (h' : (m : ℝ) ≤ n) (h'' : m ≤ n) : False := by kairos
+example (A : Type) (a b : A) (P : A → Prop) (h : P a) (h' : a = b) : P b := by kairos

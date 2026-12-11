@@ -289,11 +289,12 @@ def tyAt : List (Sort u) → Nat → Sort u
   | _ :: l, n + 1 => tyAt l n
 
 /-- For each uninterpreted sort of `l`: a default value, its atoms and its
-function symbols (by global index; other indices hold the default). -/
+function symbols (by global index; other indices hold the default). The tables
+are `Lean.RArray`s, decision trees the kernel looks up in logarithmic time. -/
 inductive UTab (L : List (Sort u)) : List (Sort u) → Type (u + 1) where
   | nil : UTab L []
-  | cons {T : Sort u} {l : List (Sort u)} (d : T) (atoms : List (Box T))
-      (fns : List (List (GVal (tyAt L)) → Box T)) (rest : UTab L l) : UTab L (T :: l)
+  | cons {T : Sort u} {l : List (Sort u)} (d : T) (atoms : Lean.RArray (Box T))
+      (fns : Lean.RArray (List (GVal (tyAt L)) → Box T)) (rest : UTab L l) : UTab L (T :: l)
 
 def UTab.dflt {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Box (tyAt l j)
   | _, .nil, _ => ⟨PUnit.unit⟩
@@ -303,13 +304,13 @@ def UTab.dflt {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Na
 def UTab.atom {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Nat →
     Box (tyAt l j)
   | _, .nil, _, _ => ⟨PUnit.unit⟩
-  | _, .cons d as _ _, 0, i => as.getD i ⟨d⟩
+  | _, .cons _ as _ _, 0, i => as.get i
   | _, .cons _ _ _ r, n + 1, i => r.atom n i
 
 def UTab.fn {L : List (Sort u)} : {l : List (Sort u)} → UTab L l → (j : Nat) → Nat →
     List (GVal (tyAt L)) → Box (tyAt l j)
   | _, .nil, _, _, _ => ⟨PUnit.unit⟩
-  | _, .cons d _ fs _, 0, f, args => (fs.getD f fun _ => ⟨d⟩) args
+  | _, .cons _ _ fs _, 0, f, args => fs.get f args
   | _, .cons _ _ _ r, n + 1, f, args => r.fn n f args
 
 /-- A `Val` from one table per sort: what the reader builds. -/

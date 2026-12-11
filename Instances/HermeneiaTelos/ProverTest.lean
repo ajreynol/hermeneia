@@ -238,3 +238,13 @@ def max'telos (x y : Nat) : Nat := if x ≤ y then y else x
 example : ∀ x y : Nat, x ≤ max'telos x y ∧ y ≤ max'telos x y := by telos [max'telos]
 -- a `Nat`-valued `if`: the cast to `Int` pushed into its branches
 example (x y : Nat) : x ≤ (if x ≤ y then y else x) := by telos
+
+/-! ## One atom or two: terms equal by unfolding are one (`varOf?`) -/
+
+-- a type with one element: its variables are all equal
+structure Pointtelos where
+example (P : Pointtelos → Prop) (a b : Pointtelos) (h : P a) (h' : ¬ P b) : False := by telos
+example (P : PUnit → Prop) (a b : PUnit) (h : P a) (h' : ¬ P b) : False := by telos
+-- two variables of any other type are not
+example (n m : Nat) (h : n < m) (h' : (m : ℝ) ≤ n) (h'' : m ≤ n) : False := by telos
+example (A : Type) (a b : A) (P : A → Prop) (h : P a) (h' : a = b) : P b := by telos

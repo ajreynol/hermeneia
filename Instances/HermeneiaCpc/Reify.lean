@@ -90,6 +90,12 @@ def ResKind.gs : ResKind → GS
 structure Atoms where
   exprs : Array Expr := #[]
   sorts : Array GS := #[]
+  /-- Where each atom is in `exprs`, so that one met again is found at once. -/
+  index : Std.HashMap Expr Nat := {}
+  /-- The atoms that are one variable (`varOf?`), by that variable, and the
+  others: a variable is compared, up to unfolding, with these only. -/
+  byVar : Std.HashMap FVarId (Array Nat) := {}
+  compound : Array Nat := #[]
   /-- Proofs of facts about atoms, added when the atom is first met: `0 ≤ ↑n`
   for a natural number, the two branches of an `if`, division identities. Each
   is read like a hypothesis. -/
@@ -170,16 +176,46 @@ def boundIdx? (e : Expr) (s : GS) : ReifyM (Option Nat) := do
     if x == e then return if t == s then some k else none
   return none
 
-/-- The atom of `e`, and whether it is new. -/
+/-- The local variable that `e` is, by itself or under a cast, if two terms of
+different such variables are never equal by unfolding. So not a `let`, which
+unfolds, nor a variable of a type with one constructor and no fields (`PUnit`),
+whose terms are all equal. -/
+def varOf? (e : Expr) : MetaM (Option FVarId) := do
+  let x := match e.getAppFnArgs with
+    | (``Nat.cast, #[_, _, x]) | (``Int.cast, #[_, _, x]) | (``Rat.cast, #[_, _, x])
+    | (``Int.ofNat, #[x]) => x
+    | _ => e
+  let .fvar v := x | return none
+  if ← v.isLetVar then return none
+  if let .const c _ := (← whnfR (← v.getType)).getAppFn then
+    if let some (.inductInfo { ctors := [k], .. }) := (← getEnv).find? c then
+      if let some (.ctorInfo k) := (← getEnv).find? k then
+        if k.numFields == 0 then return none
+  return some v
+
+/-- The atom of `e`, and whether it is new. Two terms that unfold to each other
+are one atom. Terms of different variables never do, and are not compared: a
+goal of `n` variables would cost `n²` comparisons. -/
 def atomIdx' (e : Expr) (srt : GS) : ReifyM (Nat × Bool) := do
   ensureClosed e
   let s ← get
-  for h : i in [:s.exprs.size] do
+  if let some i := s.index[e]? then
+    if s.sorts[i]! == srt then return (i, false)
+  let v? ← varOf? e
+  let others := match v? with
+    | some v => s.compound ++ s.byVar.getD v #[]
+    | none => Array.range s.exprs.size
+  for i in others do
     if s.sorts[i]! == srt then
-      if s.exprs[i] == e then return (i, false)
-      if ← withReducible (isDefEq s.exprs[i] e) then return (i, false)
-  set { s with exprs := s.exprs.push e, sorts := s.sorts.push srt }
-  return (s.exprs.size, true)
+      if ← withReducible (isDefEq s.exprs[i]! e) then return (i, false)
+  let n := s.exprs.size
+  modify fun s => { s with
+    exprs := s.exprs.push e, sorts := s.sorts.push srt, index := s.index.insert e n
+    byVar := match v? with
+      | some v => s.byVar.insert v ((s.byVar.getD v #[]).push n)
+      | none => s.byVar
+    compound := if v?.isNone then s.compound.push n else s.compound }
+  return (n, true)
 
 def atomIdx (e : Expr) (srt : GS) : ReifyM Nat := return (← atomIdx' e srt).1
 
@@ -890,6 +926,18 @@ def nativeDecide (c : Expr) : TacticM Expr := do
   unless gs.isEmpty do throwError "native_decide left goals"
   instantiateMVars mv
 
+/-- `xs`, of type `ty`, as a `Lean.RArray`: a decision tree over the index, in
+which the kernel finds a place in logarithmic time (a list takes linear time,
+and a reading looks up every atom it meets). Empty, it holds `dflt`. -/
+def tree (ty dflt : Expr) (xs : Array Expr) : MetaM Expr :=
+  if h : 0 < xs.size then (RArray.ofArray xs h).toExpr ty id
+  else (RArray.leaf dflt).toExpr ty id
+
+/-- `xs` as a function of the index, `fun i => xs[i]`. -/
+def treeFun (ty dflt : Expr) (xs : Array Expr) : MetaM Expr := do
+  return mkLambda `i .default (mkConst ``Nat)
+    (mkApp3 (mkConst ``RArray.get [← getDecLevel ty]) ty (← tree ty dflt xs) (.bvar 0))
+
 /-- Function `j` as a function of its argument list: `fun l => g (l[0] …) …`,
 with each argument read back at its kind and the result wrapped at its. -/
 def funLambda (lu : Level) (U : Expr) (tys wit : Array Expr) (g : Expr) (ks : Array ArgKind)
@@ -1209,11 +1257,9 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
     -- the assignment: atom `i` is the `i`-th term read from the goal
     let n := st.exprs.size
     let real0 ← realOfInt 0
-    let table (srt : GS) (ty dflt : Expr) : MetaM Expr := do
-      let l ← mkListLit ty ((List.range n).map fun i =>
+    let table (srt : GS) (ty dflt : Expr) : MetaM Expr :=
+      treeFun ty dflt ((Array.range n).map fun i =>
         if st.sorts[i]! == srt then st.exprs[i]! else dflt)
-      return mkLambda `i .default (mkConst ``Nat)
-        (mkAppN (mkConst ``List.getD [Level.zero]) #[ty, l, .bvar 0, dflt])
     let vp ← table .prop (mkSort Level.zero) (mkConst ``True)
     let vz ← table (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let vr ← table (.num .real) (mkConst ``Real) real0
@@ -1229,10 +1275,8 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
     let ftable (srt : GS) (ty dflt : Expr) : MetaM Expr := do
       let fty := Expr.forallE `l listG ty .default
       let f0 := mkLambda `l .default listG dflt
-      let l ← mkListLit fty ((List.range nf).map fun j =>
+      treeFun fty f0 ((Array.range nf).map fun j =>
         if st.funRes[j]!.gs == srt then lam j else f0)
-      return mkLambda `i .default (mkConst ``Nat)
-        (mkAppN (mkConst ``List.getD [← getDecLevel fty]) #[fty, l, .bvar 0, f0])
     let fp ← ftable .prop (mkSort Level.zero) (mkConst ``False)
     let fz ← ftable (.num .int) (mkConst ``Int) (Lean.toExpr (0 : Int))
     let fr ← ftable (.num .real) (mkConst ``Real) real0
@@ -1243,28 +1287,25 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       let d := st.uwit[j]!
       let box (x : Expr) := mkApp2 (mkConst ``Box.up [lu]) T x
       let rest ← mkListLit (mkSort lu) (st.utys.toList.drop (j + 1))
-      let atoms ← mkListLit (mkApp (mkConst ``Box [lu]) T) ((List.range n).map fun i =>
+      let atoms ← tree (mkApp (mkConst ``Box [lu]) T) (box d) ((Array.range n).map fun i =>
         box (if st.sorts[i]! == .usort j then st.exprs[i]! else d))
       let fty := Expr.forallE `l listG (mkApp (mkConst ``Box [lu]) T) .default
-      let fns ← mkListLit fty ((List.range nf).map fun f =>
-        if st.funRes[f]!.gs == .usort j then lam f else mkLambda `l .default listG (box d))
+      let f0 := mkLambda `l .default listG (box d)
+      let fns ← tree fty f0 ((Array.range nf).map fun f =>
+        if st.funRes[f]!.gs == .usort j then lam f else f0)
       tab := mkAppN (mkConst ``UTab.cons [lu]) #[L, T, rest, d, atoms, fns, tab]
     -- bit-vector atoms and functions: one table of `GVal`s each, read back at
     -- each width by `GVal.toBv`, which reduces to the atom
     let gvalT := mkApp (mkConst ``GVal [lu]) U
     let gv0 := mkApp2 (mkConst ``GVal.int [lu]) U (Lean.toExpr (0 : Int))
-    let vbl ← mkListLit gvalT ((List.range n).map fun i => match st.sorts[i]! with
+    let vb ← treeFun gvalT gv0 ((Array.range n).map fun i => match st.sorts[i]! with
       | .bv w => mkApp3 (mkConst ``GVal.bv [lu]) U (mkNatLit w) st.exprs[i]!
       | _ => gv0)
-    let vb := mkLambda `i .default (mkConst ``Nat)
-      (mkAppN (mkConst ``List.getD [lu]) #[gvalT, vbl, .bvar 0, gv0])
     let fbty := Expr.forallE `l listG gvalT .default
     let fb0 := mkLambda `l .default listG gv0
-    let fbl ← mkListLit fbty ((List.range nf).map fun j => match st.funRes[j]! with
+    let fb ← treeFun fbty fb0 ((Array.range nf).map fun j => match st.funRes[j]! with
       | .bv _ => lam j
       | _ => fb0)
-    let fb := mkLambda `i .default (mkConst ``Nat)
-      (mkAppN (mkConst ``List.getD [← getDecLevel fbty]) #[fbty, fbl, .bvar 0, fb0])
     let V := mkAppN (mkConst ``Val.ofTables [lu]) #[L, tab, vp, vz, vr, fp, fz, fr, vb, fb]
     -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
@@ -1274,18 +1315,17 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       pf := mkApp4 (mkConst ``And.intro) hty pty h pf
       pty := mkApp2 (mkConst ``And) hty pty
     let want := mkApp2 (mkConst ``AllHold [lu]) V hypsE
-    -- checked by the kernel first, which unfolds the reading much faster than
-    -- `isDefEq` (0.3 s against 1.3 s at 128 hypotheses), and by `isDefEq` only
-    -- if the kernel does not agree. The kernel checks the proof again anyway:
-    -- this is for a clear error
-    let wantI ← instantiateMVars want
-    let ptyI ← instantiateMVars pty
-    let kernelOk : Bool ← try ofExceptKernelException (Kernel.isDefEq (← getEnv) (← getLCtx) wantI ptyI)
-      catch _ => pure false
-    unless kernelOk do
-      unless ← isDefEq want pty do
-        throwError "the hypotheses do not match their reading (a bug in the reifier)"
-    g.assign (mkApp2 refuter V (← mkExpectedTypeHint pf want))
+    -- a lemma of its own, which the kernel checks here and once: it unfolds the
+    -- reading much faster than `isDefEq`, and a mismatch fails the tactic rather
+    -- than the theorem. `isDefEq` is tried only if the kernel does not agree
+    let holds ← try
+        withOptions (Elab.async.set · false) <|
+          mkAuxTheorem (← instantiateMVars want) (← instantiateMVars pf) (cache := false)
+      catch _ =>
+        unless ← isDefEq want pty do
+          throwError "the hypotheses do not match their reading (a bug in the reifier)"
+        mkExpectedTypeHint pf want
+    g.assign (mkApp2 refuter V holds)
     replaceMainGoal []
 
 end Hermeneia.Cpc.Reflect

@@ -70,7 +70,10 @@ through proved preprocessing before the solver runs.
 
 Seconds above the imports; default limits unless *raised* (`maxRecDepth`
 100000, no heartbeat limit, every route alike). The last two columns divide
-lean-smt's time by the better Hermeneia tactic's.
+lean-smt's time by the better Hermeneia tactic's. The `telos` and `kairos`
+columns predate the cut in Hermeneia's own overhead
+[below](#hermeneias-own-overhead-2026-12-11); the table is kept as one run, since
+lean-smt has not been timed again.
 
 | family | size | `telos` | `kairos` | lean-smt | lean-smt `+native` | speedup | over `+native` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -103,13 +106,43 @@ lean-smt's time by the better Hermeneia tactic's.
   64 and diamonds 10 (`+native`: diamonds 8).
 - **Memory.** On diamonds 12 both tactics peak at 4.4–4.5 GB, of which 4.1–4.3 GB
   is the imports. lean-smt peaks at 17–18 GB in either mode.
-- **What is left is Hermeneia's own cost.** A profile of chain 512 (one run,
+- **On large, easy goals what was left was Hermeneia's own cost**, since cut
+  ([below](#hermeneias-own-overhead-2026-12-11)). A profile of chain 512 (one run,
   on fast cores) splits its 10 s into about 5.3 s in the tactic and 4 s in the
   kernel. Running the checked code takes 0.6 s for `telos` and 0.16 s for
   `kairos`; cvc5's own run is in the tactic's share.
 - **Not measured.** Strings, arrays and datatypes (outside the fragment);
   lean-smt on chain 512 (about 25 GB on 2026-12-05); a precompiled lean-smt;
   interactive use.
+
+### Hermeneia's own overhead (2026-12-11)
+
+Three costs in Hermeneia's own code grew with the square of the number of
+variables, and are gone ([`tactics-roadmap.md`](tactics-roadmap.md) §2, S4).
+Seconds above the imports, before and after, raised limits, best of five
+alternating runs on the CPU's fast cores
+([`bench/overhead-2026-12-11.txt`](../bench/overhead-2026-12-11.txt)):
+
+| goal | `telos` | `kairos` |
+| --- | ---: | ---: |
+| chain 128 (`Int`) | 1.57 → 0.93 | 0.99 → 0.45 |
+| chain 256 | 3.15 → 0.87 | 2.98 → 0.80 |
+| chain 512 | 10.6 → 1.87 | 11.4 → 1.63 |
+| `ℝ` chain 128 | 1.20 → 0.63 | 1.41 → 0.75 |
+| mixed 128 | 1.01 → 0.45 | 1.38 → 0.80 |
+| pigeonhole 7 | 1.89 → 1.45 | 2.08 → 1.81 |
+| diamonds 12 | 3.91 → 3.88 | 7.41 → 6.75 |
+| 256 variables over `Nat` | 6.34 → 2.00 | 5.40 → 1.37 |
+| over `ℚ` | 3.53 → 1.13 | 3.72 → 1.31 |
+| over `Bool` | 6.08 → 2.03 | 4.36 → 1.10 |
+| over an uninterpreted sort | 3.99 → 1.38 | 3.05 → 0.77 |
+
+- **The gain grows with the number of variables:** 5.7–7.0× at 512, about 3–4×
+  at 256. Goals where the producer does the work (diamonds) do not change, and
+  differences below about 0.5 s are within the noise. `kairos` on diamonds 12
+  is from eight runs; the first five gave 7.75 → 8.89.
+- **Nothing proved or trusted changed.** Every verdict is the same on lean-smt's
+  suite and on the comparison suite, and each proof still has one native axiom.
 
 ### What changed since 2026-12-06
 

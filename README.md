@@ -241,9 +241,9 @@ The full inventory, with an axiom report for each claim:
 
 In order of priority, from [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) §5:
 
-1. **Hermeneia's own fixed costs** (S4). With native producers, over 90% of the
-   time on a 512-hypothesis chain is Hermeneia's tactic and the kernel's check,
-   not the solver or checker. Then time a precompiled lean-smt (S5).
+1. **Time a precompiled lean-smt** (S5), against the tactics as they are since
+   2026-12-11, when Hermeneia's own overhead was cut (S4: a 512-hypothesis chain
+   went from about 11 s to under 2 s).
 2. **Kernel-only feasibility:** survey Logos's per-rule theorems, then replay
    the one-step `p ∧ ¬p` proof with standard axioms only (K1, K2).
 3. **Coverage:** on lean-smt's own test suite the tactics prove 220–221 of 236

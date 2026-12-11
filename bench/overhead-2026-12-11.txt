@@ -1,0 +1,25 @@
+# Hermeneia's own overhead, before (8efacc6) and after the change of 2026-12-11.
+# Wall seconds above the same version's import-only file; raised limits; best of five
+# alternating runs on the CPU's fast cores, with other programs running.
+# nat256, rat256, bool256, usort256: a chain of 256 variables of that type.
+# imports: telos 2.23 -> 2.70, kairos 2.17 -> 2.65 (two checkouts; the gap is Lake's, not the tactic's)
+goal                    telos             kairos
+chain64         0.54 ->  0.34      0.45 ->  0.39
+chain128        1.57 ->  0.93      0.99 ->  0.45
+chain256        3.15 ->  0.87      2.98 ->  0.80
+chain512       10.60 ->  1.87     11.35 ->  1.63
+rchain64        1.00 ->  0.99      0.66 ->  0.47
+rchain128       1.20 ->  0.63      1.41 ->  0.75
+mixed64         0.47 ->  0.34      0.77 ->  0.63
+mixed128        1.01 ->  0.45      1.38 ->  0.80
+php6            1.61 ->  0.94      2.01 ->  1.61
+php7            1.89 ->  1.45      2.08 ->  1.81
+diamonds8       0.41 ->  0.41      0.73 ->  0.64
+diamonds10      1.05 ->  1.02      1.57 ->  1.54
+diamonds12      3.91 ->  3.88      7.75 ->  8.89
+nat256          6.34 ->  2.00      5.40 ->  1.37
+rat256          3.53 ->  1.13      3.72 ->  1.31
+bool256         6.08 ->  2.03      4.36 ->  1.10
+usort256        3.99 ->  1.38      3.05 ->  0.77
+# diamonds12 under kairos again, eight alternating runs:
+diamonds12                         7.41 ->  6.75
