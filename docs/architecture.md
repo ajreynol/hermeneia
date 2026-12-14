@@ -25,6 +25,19 @@ Both tactics share everything except the producer.
    `eo_satisfiability t false`; the generic theorem `refute` turns that and a
    passing `checkCore` into `False` from the hypotheses.
 
+**The shared bridge is proved once, with standard axioms only.** It consists of:
+
+- a model for every native Boolean/integer assignment, and for uninterpreted
+  functions of any arity;
+- a native evaluator that agrees with Logos's evaluation;
+- `refute`, which turns any producer's `eo_satisfiability t false` into a
+  contradiction with the hypotheses.
+
+Each producer adds about 30 lines: a check function, plus a short theorem that
+applies the producer's own correctness theorem (`Telos.solve_unsat_correct`, or
+`Kairos.Soundness.correct___kairos_check`). Both producers end in the same
+semantics, so the bridge needs no change for either.
+
 Neither tactic runs the `telos` or `kairos` executables. Both use the projects
 as **Lean libraries**, pinned by commit in the instance lakefiles, whose
 functions are evaluated by `native_decide`.
