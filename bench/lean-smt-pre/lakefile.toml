@@ -1,0 +1,14 @@
+name = "HermeneiaBenchLeanSmt"
+version = "0.1.0"
+
+# lean-smt precompiled: the same pins as bench/lean-smt, with its `Smt` library
+# run as native code. Build with setup.sh, which patches lean-smt's lakefile in
+# .lake/packages; nothing here is proposed to lean-smt.
+[[require]]
+name = "Smt"
+git = "https://github.com/ufmg-smite/lean-smt"
+rev = "253c9233ae636fb2665b44f05f72909019eb8f7d"
+
+[[lean_lib]]
+name = "Bench"
+globs = ["Bench.+"]

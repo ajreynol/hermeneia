@@ -169,7 +169,9 @@ and Kairos ran in Lean's interpreter**. As native code (and in newer versions)
 they are 5–93× faster on diamonds and pigeonhole at the largest sizes
 ([`results.md`](results.md)). lean-smt has less of this reserve. It could be
 precompiled too, but in its default mode the kernel's share would stay, because
-kernel checking has no compiled mode.
+kernel checking has no compiled mode. *Measured 2026-12-11: precompiled,
+lean-smt is 1.0–1.6× faster, in either mode
+([`results.md`](results.md#precompiled-lean-smt)).*
 
 **With native producers, Hermeneia's own code became the limit.** On the
 512-hypothesis chain it was over 90% of 10 s. That was not inherent: it came from

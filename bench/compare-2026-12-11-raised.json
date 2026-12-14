@@ -1,0 +1,241 @@
+{
+ "note": "2026-12-11, every route in one session, pinned to the CPU's fast cores (taskset -c 0-15), no other benchmark running. Hermeneia dadca43 (after the overhead cut of 103281e); Telos 48a7189, Kairos 8c030e9, Logos 7d6ace3, cvc5 e34f48e; lean-smt 253c9233: smt and smt-native as before (its Smt library interpreted), smt-pre and smt-pre-native with it precompiled (bench/lean-smt-pre). 'native_axioms' counts smt +native's per-step axioms, left out of 'axioms'. Each suite has its own baseline.",
+ "baseline": {
+  "large-light": {
+   "telos": 3.2098746100091375,
+   "kairos": 3.181873513996834,
+   "smt": 2.848859043995617,
+   "smt-native": 3.0654391019779723,
+   "smt-pre": 2.8983706329890992,
+   "smt-pre-native": 2.7176458679896314
+  }
+ },
+ "results": [
+  {
+   "suite": "large-light",
+   "goal": "chain256",
+   "hyps": 256,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.642362762009725,
+    "err": "",
+    "rss": 4432,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 0.43
+   },
+   "kairos": {
+    "ok": true,
+    "time": 3.500543865986401,
+    "err": "",
+    "rss": 4246,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain256._native.native_decide.ax_1_15",
+    "net": 0.32
+   },
+   "smt": {
+    "ok": true,
+    "time": 63.309021342982305,
+    "err": "",
+    "rss": 10175,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 60.46
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 28.53325257898541,
+    "err": "",
+    "rss": 4958,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 781,
+    "net": 25.47
+   },
+   "smt-pre": {
+    "ok": true,
+    "time": 61.72512594598811,
+    "err": "",
+    "rss": 10201,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 58.83
+   },
+   "smt-pre-native": {
+    "ok": true,
+    "time": 27.182011312019313,
+    "err": "",
+    "rss": 4973,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 781,
+    "net": 24.46
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "php7",
+   "hyps": 204,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.6413288500043564,
+    "err": "",
+    "rss": 4419,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php7._native.native_decide.ax_1_15",
+    "net": 0.43
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.948232187016401,
+    "err": "",
+    "rss": 4255,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_php7._native.native_decide.ax_1_15",
+    "net": 1.77
+   },
+   "smt": {
+    "ok": true,
+    "time": 18.496932643000036,
+    "err": "",
+    "rss": 5837,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 15.65
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 18.30607776500983,
+    "err": "",
+    "rss": 5842,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 15.24
+   },
+   "smt-pre": {
+    "ok": true,
+    "time": 16.698570709006162,
+    "err": "",
+    "rss": 5858,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 13.8
+   },
+   "smt-pre-native": {
+    "ok": true,
+    "time": 17.33908661600435,
+    "err": "",
+    "rss": 5858,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 14.62
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "diamonds10",
+   "hyps": 12,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 3.866205689002527,
+    "err": "",
+    "rss": 4370,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds10._native.native_decide.ax_1_15",
+    "net": 0.66
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.704642668017186,
+    "err": "",
+    "rss": 4283,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds10._native.native_decide.ax_1_15",
+    "net": 1.52
+   },
+   "smt": {
+    "ok": true,
+    "time": 36.540287094016094,
+    "err": "",
+    "rss": 6789,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 33.69
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 72.73122992602293,
+    "err": "",
+    "rss": 6997,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 15943,
+    "net": 69.67
+   },
+   "smt-pre": {
+    "ok": true,
+    "time": 28.579332441993756,
+    "err": "",
+    "rss": 6766,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 25.68
+   },
+   "smt-pre-native": {
+    "ok": true,
+    "time": 61.95838109898614,
+    "err": "",
+    "rss": 6941,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 15943,
+    "net": 59.24
+   }
+  },
+  {
+   "suite": "large-light",
+   "goal": "diamonds12",
+   "hyps": 14,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 6.570011359988712,
+    "err": "",
+    "rss": 4386,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds12._native.native_decide.ax_1_15",
+    "net": 3.36
+   },
+   "kairos": {
+    "ok": true,
+    "time": 10.942247044004034,
+    "err": "",
+    "rss": 4654,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_diamonds12._native.native_decide.ax_1_15",
+    "net": 7.76
+   },
+   "smt": {
+    "ok": true,
+    "time": 201.07847522900556,
+    "err": "",
+    "rss": 17214,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 198.23
+   },
+   "smt-native": {
+    "ok": true,
+    "time": 420.0866850099992,
+    "err": "",
+    "rss": 18195,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 67673,
+    "net": 417.02
+   },
+   "smt-pre": {
+    "ok": true,
+    "time": 164.00230096498854,
+    "err": "",
+    "rss": 16924,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "net": 161.1
+   },
+   "smt-pre-native": {
+    "ok": true,
+    "time": 355.5582996059966,
+    "err": "",
+    "rss": 17834,
+    "axioms": "propext, Classical.choice, Quot.sound",
+    "native_axioms": 67673,
+    "net": 352.84
+   }
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+baseline (imports only, lowest of the suite): telos 3.21s, kairos 3.18s, smt 2.85s, smt-native 3.07s, smt-pre 2.90s, smt-pre-native 2.72s
+large-light chain256        telos 0.43s  kairos 0.32s  smt 60.46s  smt-native 25.47s  smt-pre 58.83s  smt-pre-native 24.46s
+large-light php7            telos 0.43s  kairos 1.77s  smt 15.65s  smt-native 15.24s  smt-pre 13.80s  smt-pre-native 14.62s
+large-light diamonds10      telos 0.66s  kairos 1.52s  smt 33.69s  smt-native 69.67s  smt-pre 25.68s  smt-pre-native 59.24s
+large-light diamonds12      telos 3.36s  kairos 7.76s  smt 198.23s  smt-native 417.02s  smt-pre 161.10s  smt-pre-native 352.84s

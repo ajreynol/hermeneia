@@ -1,0 +1,34 @@
+{
+ "note": "2026-12-11, every route in one session, pinned to the CPU's fast cores (taskset -c 0-15), no other benchmark running. Hermeneia dadca43 (after the overhead cut of 103281e); Telos 48a7189, Kairos 8c030e9, Logos 7d6ace3, cvc5 e34f48e; lean-smt 253c9233: smt and smt-native as before (its Smt library interpreted), smt-pre and smt-pre-native with it precompiled (bench/lean-smt-pre). 'native_axioms' counts smt +native's per-step axioms, left out of 'axioms'. Each suite has its own baseline.",
+ "baseline": {
+  "chain512": {
+   "telos": 2.924729815014871,
+   "kairos": 2.8684501399984583
+  }
+ },
+ "results": [
+  {
+   "suite": "chain512",
+   "goal": "chain512",
+   "hyps": 512,
+   "expect": true,
+   "note": "",
+   "telos": {
+    "ok": true,
+    "time": 4.60641904498334,
+    "err": "",
+    "rss": 4480,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 1.68
+   },
+   "kairos": {
+    "ok": true,
+    "time": 4.670697513007326,
+    "err": "",
+    "rss": 4293,
+    "axioms": "propext, Classical.choice, Quot.sound, cmp_chain512._native.native_decide.ax_1_15",
+    "net": 1.8
+   }
+  }
+ ]
+}

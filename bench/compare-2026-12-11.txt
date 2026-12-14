@@ -1,0 +1,223 @@
+baseline (imports only, lowest of the suite): telos 3.07s, kairos 2.68s, smt 2.54s, smt-native 2.52s, smt-pre 2.48s, smt-pre-native 2.51s
+misc      lin_solve       telos -0.14s  kairos 0.19s  smt 0.05s  smt-native 0.28s  smt-pre 0.14s  smt-pre-native 0.21s
+misc      parity          telos -0.30s  kairos 0.09s  smt 0.38s  smt-native 0.60s  smt-pre 0.45s  smt-pre-native 0.49s
+misc      neg_lits        telos 0.19s  kairos 0.42s  smt 0.30s  smt-native 0.35s  smt-pre 0.47s  smt-pre-native 0.24s
+misc      ne_cases        telos 0.24s  kairos 0.84s  smt 0.54s  smt-native 0.27s  smt-pre 0.45s  smt-pre-native 0.39s
+misc      iff_chain       telos 0.16s  kairos 0.72s  smt 0.27s  smt-native 0.29s  smt-pre 0.35s  smt-pre-native 0.22s
+misc      not_iff         telos 0.48s  kairos 0.83s  smt 0.54s  smt-native 0.24s  smt-pre 0.39s  smt-pre-native 0.35s
+misc      imp_arith       telos 0.13s  kairos 0.56s  smt 0.30s  smt-native 0.62s  smt-pre 0.39s  smt-pre-native 0.39s
+misc      mod_atoms       telos 0.07s  kairos 0.67s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+misc      nonlin_sq       telos 0.08s  kairos 0.75s  smt 0.38s  smt-native 0.44s  smt-pre 0.34s  smt-pre-native 0.31s
+misc      nonlin_pos      telos 0.07s  kairos 0.74s  smt 0.45s  smt-native 0.21s  smt-pre 0.33s  smt-pre-native 0.32s
+misc      distrib         telos -0.18s  kairos 0.19s  smt 0.18s  smt-native 0.15s  smt-pre 0.43s  smt-pre-native 0.23s
+misc      uf_congr        telos 0.11s  kairos 0.42s  smt 0.29s  smt-native 0.37s  smt-pre 0.30s  smt-pre-native 0.48s
+misc      not_a_theorem   telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+baseline (imports only, lowest of the suite): telos 2.88s, kairos 2.69s, smt 2.83s, smt-native 2.82s, smt-pre 2.73s, smt-pre-native 2.95s
+coverage  nat_between     telos 0.50s  kairos 0.42s  smt -0.09s  smt-native 0.12s  smt-pre 0.27s  smt-pre-native -0.17s
+coverage  nat_nonneg      telos 0.36s  kairos 0.64s  smt 0.02s  smt-native 0.03s  smt-pre 0.09s  smt-pre-native -0.10s
+coverage  nat_sub         telos 0.30s  kairos 0.71s  smt 0.04s  smt-native 0.04s  smt-pre -0.04s  smt-pre-native -0.21s
+coverage  nat_sub_zero    telos 0.37s  kairos 0.42s  smt 0.15s  smt-native 0.15s  smt-pre 0.28s  smt-pre-native -0.23s
+coverage  nat_mod         telos -0.11s  kairos 0.12s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+coverage  nat_div         telos -0.07s  kairos 0.19s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+coverage  nat_parity      telos 0.12s  kairos 0.79s  smt 0.31s  smt-native 0.04s  smt-pre 0.32s  smt-pre-native -0.04s
+coverage  nat_succ        telos 0.22s  kairos 0.93s  smt 0.03s  smt-native 0.04s  smt-pre 0.16s  smt-pre-native 0.06s
+coverage  int_mod_range   telos 0.26s  kairos 0.68s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+coverage  int_divmod      telos 0.25s  kairos 0.63s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+coverage  ite_abs         telos 0.16s  kairos 0.46s  smt 0.23s  smt-native 0.25s  smt-pre 0.04s  smt-pre-native 0.08s
+coverage  max_ge          telos 0.33s  kairos 0.69s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Max
+    smt-native: incorrect number of universe levels Max
+    smt-pre: incorrect number of universe levels Max
+    smt-pre-native: incorrect number of universe levels Max
+coverage  min_le          telos 0.28s  kairos 0.65s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Min
+    smt-native: incorrect number of universe levels Min
+    smt-pre: incorrect number of universe levels Min
+    smt-pre-native: incorrect number of universe levels Min
+coverage  bool_and        telos 0.33s  kairos 0.55s  smt 0.38s  smt-native 0.04s  smt-pre -0.02s  smt-pre-native -0.09s
+coverage  bool_decide     telos 0.25s  kairos 0.47s  smt 0.07s  smt-native 0.10s  smt-pre 0.45s  smt-pre-native -0.06s
+coverage  bool_beq        telos 0.32s  kairos 0.78s  smt 0.05s  smt-native 0.03s  smt-pre 0.19s  smt-pre-native 0.05s
+coverage  bool_not        telos 0.24s  kairos 0.71s  smt 0.08s  smt-native 0.01s  smt-pre 0.15s  smt-pre-native -0.09s
+coverage  uf_congr1       telos 0.36s  kairos 0.55s  smt 0.18s  smt-native 0.07s  smt-pre 0.14s  smt-pre-native -0.21s
+coverage  uf_congr2       telos 0.25s  kairos 0.27s  smt -0.04s  smt-native 0.09s  smt-pre 0.28s  smt-pre-native -0.21s
+coverage  uf_pred         telos 0.22s  kairos 0.70s  smt -0.11s  smt-native -0.07s  smt-pre 0.32s  smt-pre-native 0.19s
+coverage  uf_nested       telos 0.23s  kairos 0.72s  smt 0.12s  smt-native 0.07s  smt-pre 0.17s  smt-pre-native 0.27s
+coverage  uf_arith        telos 0.36s  kairos 0.55s  smt 0.03s  smt-native 0.04s  smt-pre 0.27s  smt-pre-native -0.10s
+coverage  uf_antisym      telos 0.20s  kairos 0.54s  smt -0.06s  smt-native 0.45s  smt-pre 0.27s  smt-pre-native 0.08s
+coverage  uf_div          telos 0.43s  kairos 0.64s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: unsolved goals
+    smt-native: unsolved goals
+    smt-pre: unsolved goals
+    smt-pre-native: unsolved goals
+coverage  uf_pred3        telos 0.35s  kairos 0.78s  smt -0.06s  smt-native -0.14s  smt-pre 0.14s  smt-pre-native -0.10s
+coverage  uf_nat          telos 0.18s  kairos 0.74s  smt -0.04s  smt-native 0.17s  smt-pre 0.19s  smt-pre-native -0.30s
+coverage  abs_nonneg      telos 0.39s  kairos 0.73s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Lattice
+    smt-native: incorrect number of universe levels Lattice
+    smt-pre: incorrect number of universe levels Lattice
+    smt-pre-native: incorrect number of universe levels Lattice
+coverage  abs_lt_one      telos 0.49s  kairos 0.38s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Lattice
+    smt-native: incorrect number of universe levels Lattice
+    smt-pre: incorrect number of universe levels Lattice
+    smt-pre-native: incorrect number of universe levels Lattice
+coverage  dvd_int         telos 0.08s  kairos 0.43s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Dvd.dvd
+    smt-native: incorrect number of universe levels Dvd.dvd
+    smt-pre: incorrect number of universe levels Dvd.dvd
+    smt-pre-native: incorrect number of universe levels Dvd.dvd
+coverage  dvd_nat         telos 0.38s  kairos 0.21s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Dvd.dvd
+    smt-native: incorrect number of universe levels Dvd.dvd
+    smt-pre: incorrect number of universe levels Dvd.dvd
+    smt-pre-native: incorrect number of universe levels Dvd.dvd
+coverage  ite_prop        telos 0.35s  kairos 0.75s  smt 0.27s  smt-native 0.00s  smt-pre -0.19s  smt-pre-native -0.02s
+coverage  uf_arity4       telos 0.53s  kairos 0.77s  smt 0.10s  smt-native 0.08s  smt-pre -0.02s  smt-pre-native -0.08s
+coverage  uf_prop_arg     telos 0.29s  kairos 0.22s  smt 0.04s  smt-native 0.02s  smt-pre 0.21s  smt-pre-native -0.34s
+coverage  uf_nat_arg      telos 0.39s  kairos 0.48s  smt 0.07s  smt-native 0.13s  smt-pre 0.11s  smt-pre-native 0.01s
+coverage  uf_nat_res      telos 0.35s  kairos 0.61s  smt 0.31s  smt-native -0.01s  smt-pre 0.11s  smt-pre-native 0.23s
+coverage  uf_nat_nat      telos 0.20s  kairos 0.64s  smt -0.03s  smt-native 0.25s  smt-pre 0.11s  smt-pre-native -0.39s
+coverage  uf_bool_res     telos 0.51s  kairos 0.56s  smt -0.03s  smt-native 0.10s  smt-pre 0.19s  smt-pre-native 0.03s
+coverage  false_uf_inj    telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_pred      telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+coverage  false_nat       telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+baseline (imports only, lowest of the suite): telos 3.15s, kairos 3.31s, smt 2.63s, smt-native 2.81s, smt-pre 2.75s, smt-pre-native 3.02s
+reals     r_cycle         telos -0.11s  kairos -0.10s  smt 0.26s  smt-native 0.28s  smt-pre 0.57s  smt-pre-native 0.03s
+reals     r_solve         telos 0.31s  kairos 0.11s  smt 0.33s  smt-native 0.18s  smt-pre 0.36s  smt-pre-native 0.13s
+reals     r_decimal       telos 0.07s  kairos 0.06s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: cannot translate 5
+    smt-native: cannot translate 5
+    smt-pre: cannot translate 5
+    smt-pre-native: cannot translate 5
+reals     r_div_const     telos 0.54s  kairos -0.16s  smt 0.21s  smt-native 0.13s  smt-pre 0.17s  smt-pre-native -0.12s
+reals     r_dense         telos -0.11s  kairos 0.18s  smt 0.26s  smt-native 0.18s  smt-pre 0.09s  smt-pre-native -0.01s
+reals     r_convex        telos 0.21s  kairos 0.15s  smt 0.63s  smt-native 0.51s  smt-pre 0.44s  smt-pre-native 0.03s
+reals     r_ineq_sys      telos 0.07s  kairos 0.10s  smt 0.40s  smt-native 0.24s  smt-pre 0.47s  smt-pre-native 0.02s
+reals     r_abs           telos 0.25s  kairos -0.29s  smt 0.35s  smt-native 0.22s  smt-pre 0.20s  smt-pre-native 0.28s
+reals     r_max           telos -0.22s  kairos -0.00s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Max
+    smt-native: incorrect number of universe levels Max
+    smt-pre: incorrect number of universe levels Max
+    smt-pre-native: incorrect number of universe levels Max
+reals     r_uf            telos 0.49s  kairos -0.02s  smt 0.22s  smt-native 0.16s  smt-pre 0.22s  smt-pre-native 0.22s
+reals     r_uf_mixed      telos 0.26s  kairos -0.29s  smt 0.57s  smt-native 0.06s  smt-pre 0.10s  smt-pre-native 0.11s
+reals     r_div_var       telos 0.36s  kairos 0.07s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: [poly_norm] expected a rational number, got z
+    smt-native: [poly_norm] expected a rational number, got z
+    smt-pre: [poly_norm] expected a rational number, got z
+    smt-pre-native: [poly_norm] expected a rational number, got z
+reals     mix_cast        telos 0.10s  kairos 0.12s  smt 0.37s  smt-native 0.16s  smt-pre 0.08s  smt-pre-native -0.21s
+reals     mix_half        telos -0.04s  kairos -0.40s  smt 0.25s  smt-native 0.08s  smt-pre 0.12s  smt-pre-native -0.07s
+reals     mix_nat         telos -0.06s  kairos -0.32s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: incorrect number of universe levels Nat.cast
+    smt-native: incorrect number of universe levels Nat.cast
+    smt-pre: incorrect number of universe levels Nat.cast
+    smt-pre-native: incorrect number of universe levels Nat.cast
+reals     false_r_int     telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+reals     false_r_div0    telos fail  kairos fail  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    telos: telos: Telos found the hypotheses satisfiable (in its reading of them)
+    kairos: cvc5 answered sat
+    smt: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+    smt-pre-native: unable to prove goal, either it is false or you need to provide more facts. Try adding '+model' config option to display a potential counter-example (experimental).
+baseline (imports only, lowest of the suite): telos 3.22s, kairos 3.24s, smt 2.82s, smt-native 2.85s, smt-pre 3.01s, smt-pre-native 2.82s
+chain     chain2          telos 0.07s  kairos -0.03s  smt -0.10s  smt-native 0.20s  smt-pre -0.19s  smt-pre-native 0.15s
+chain     chain8          telos 0.04s  kairos -0.30s  smt 0.26s  smt-native 0.37s  smt-pre 0.05s  smt-pre-native 0.40s
+chain     chain32         telos -0.02s  kairos -0.12s  smt 1.53s  smt-native 1.00s  smt-pre 1.18s  smt-pre-native 0.76s
+chain     chain64         telos 0.41s  kairos 0.27s  smt 4.55s  smt-native 2.77s  smt-pre 3.90s  smt-pre-native 2.47s
+chain     chain128        telos 0.67s  kairos 0.43s  smt 16.47s  smt-native 7.63s  smt-pre 15.57s  smt-pre-native 7.16s
+chain     chain256        telos 0.65s  kairos 0.84s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: Tactic `simp` failed with a nested error:
+    smt-native: Tactic `simp` failed with a nested error:
+    smt-pre: Tactic `simp` failed with a nested error:
+    smt-pre-native: Tactic `simp` failed with a nested error:
+chain     chain512        telos 1.71s  kairos 1.65s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: Tactic `simp` failed with a nested error:
+    smt-native: Tactic `simp` failed with a nested error:
+    smt-pre: Tactic `simp` failed with a nested error:
+    smt-pre-native: Tactic `simp` failed with a nested error:
+baseline (imports only, lowest of the suite): telos 3.00s, kairos 3.22s, smt 2.93s, smt-native 2.81s, smt-pre 2.67s, smt-pre-native 2.73s
+php       php2            telos 0.29s  kairos 0.07s  smt 0.07s  smt-native 0.08s  smt-pre 0.35s  smt-pre-native 0.28s
+php       php3            telos 0.25s  kairos 0.19s  smt 0.16s  smt-native 0.30s  smt-pre 0.35s  smt-pre-native 0.25s
+php       php4            telos 0.45s  kairos 0.34s  smt 0.87s  smt-native 0.75s  smt-pre 0.94s  smt-pre-native 0.78s
+php       php5            telos 0.38s  kairos 0.68s  smt 2.43s  smt-native 2.30s  smt-pre 1.98s  smt-pre-native 1.78s
+php       php6            telos 0.39s  kairos 0.26s  smt 8.63s  smt-native 8.73s  smt-pre 7.72s  smt-pre-native 7.56s
+baseline (imports only, lowest of the suite): telos 2.87s, kairos 2.95s, smt 2.69s, smt-native 2.58s, smt-pre 2.73s, smt-pre-native 2.72s
+rchain    rchain2         telos 0.34s  kairos 0.17s  smt -0.16s  smt-native 0.01s  smt-pre 0.11s  smt-pre-native -0.01s
+rchain    rchain8         telos 0.52s  kairos 0.29s  smt 0.70s  smt-native 0.32s  smt-pre 0.34s  smt-pre-native 0.26s
+rchain    rchain32        telos 0.44s  kairos 0.56s  smt 1.94s  smt-native 1.59s  smt-pre 1.96s  smt-pre-native 1.72s
+rchain    rchain64        telos 0.62s  kairos 0.62s  smt 7.08s  smt-native 4.35s  smt-pre 6.93s  smt-pre-native 4.21s
+rchain    rchain128       telos 0.66s  kairos 0.99s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: Tactic `simp` failed with a nested error:
+    smt-native: Tactic `simp` failed with a nested error:
+    smt-pre: Tactic `simp` failed with a nested error:
+    smt-pre-native: Tactic `simp` failed with a nested error:
+baseline (imports only, lowest of the suite): telos 2.80s, kairos 2.68s, smt 2.52s, smt-native 2.61s, smt-pre 2.71s, smt-pre-native 2.93s
+diamonds  diamonds2       telos 0.36s  kairos 0.35s  smt 0.25s  smt-native 0.23s  smt-pre 0.35s  smt-pre-native 0.13s
+diamonds  diamonds4       telos 0.27s  kairos 0.59s  smt 0.70s  smt-native 1.08s  smt-pre 0.52s  smt-pre-native 0.52s
+diamonds  diamonds6       telos 0.53s  kairos 0.56s  smt 1.98s  smt-native 3.38s  smt-pre 1.24s  smt-pre-native 2.56s
+diamonds  diamonds8       telos 0.62s  kairos 1.24s  smt 7.55s  smt-native 14.75s  smt-pre 4.84s  smt-pre-native 11.56s
+diamonds  diamonds10      telos 0.93s  kairos 2.21s  smt 33.74s  smt-native fail  smt-pre 25.71s  smt-pre-native fail
+    smt-native: (deterministic) timeout at `«LCNF compiler»`, maximum number of heartbeats (200000) has been reached
+    smt-pre-native: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+diamonds  diamonds12      telos 3.74s  kairos 8.25s  smt fail  smt-native fail  smt-pre fail  smt-pre-native fail
+    smt: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+    smt-native: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+    smt-pre: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+    smt-pre-native: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+baseline (imports only, lowest of the suite): telos 2.89s, kairos 3.04s, smt 2.71s, smt-native 2.74s, smt-pre 2.82s, smt-pre-native 2.73s
+mixed     mixed8          telos 0.09s  kairos 0.36s  smt 0.27s  smt-native 0.38s  smt-pre 0.22s  smt-pre-native 0.24s
+mixed     mixed32         telos 0.30s  kairos 0.23s  smt 1.20s  smt-native 0.82s  smt-pre 0.95s  smt-pre-native 0.70s
+mixed     mixed64         telos 0.16s  kairos 0.24s  smt 3.60s  smt-native 2.37s  smt-pre 3.04s  smt-pre-native 1.81s
+mixed     mixed128        telos 0.41s  kairos 0.40s  smt 12.95s  smt-native 6.18s  smt-pre 12.37s  smt-pre-native 5.58s

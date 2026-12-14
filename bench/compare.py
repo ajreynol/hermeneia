@@ -5,7 +5,8 @@ Every goal is one Lean theorem; the three files for it differ only in the
 tactic. `telos` and `kairos` are Hermeneia's reflective tactics
 (Instances/HermeneiaTelos/Prover.lean, Instances/HermeneiaKairos/Prover.lean);
 `smt` is lean-smt's, given every hypothesis by name; `smt-native` is the same
-with `smt +native` (not run unless named in --routes).
+with `smt +native`; `smt-pre` and `smt-pre-native` are those two with lean-smt
+precompiled (the last three are not run unless named in --routes).
 
 What is timed is the whole `lake lean` of the file (reading the goal, solving,
 checking, the kernel), the minimum of --repeat runs, less the same for a file
@@ -36,6 +37,11 @@ PROJ = {
     # run as compiled code (`Lean.ofReduceBool`), the rest is still reconstructed.
     # Not in the default routes. Added 2026-12-07.
     "smt-native": (HERE / "lean-smt", "import Smt\nimport Smt.Real", "smt +native"),
+    # The same two modes with lean-smt precompiled, as Telos and Kairos are: its
+    # `Smt` library is built as a shared library and run as native code
+    # (bench/lean-smt-pre/setup.sh). Added 2026-12-11.
+    "smt-pre": (HERE / "lean-smt-pre", "import Smt\nimport Smt.Real", None),
+    "smt-pre-native": (HERE / "lean-smt-pre", "import Smt\nimport Smt.Real", "smt +native"),
 }
 ROUTES = ["telos", "kairos", "smt"]
 
@@ -316,10 +322,17 @@ def run(proj: Path, rel: str, timeout: int) -> dict:
     errs = [l for l in out.splitlines() if "error" in l]
     rss = re.search(r"MAXRSS (\d+)", out)
     ax = re.search(r"depends on axioms: \[([^\]]*)\]", out.replace("\n", " "))
-    return {"ok": p.returncode == 0 and not errs, "time": dt,
-            "err": errs[0].split("error:", 1)[-1].strip()[:200] if errs else "",
-            "rss": int(rss.group(1)) // 1024 if rss else None,
-            "axioms": re.sub(r"\s+", " ", ax.group(1)) if ax else ""}
+    axioms = [x.strip() for x in ax.group(1).split(",")] if ax else []
+    # `smt +native` adds one axiom per native step (`<thm>._native.Smt.polynorm.ax_…`):
+    # counted, not listed. A Hermeneia proof's one `native_decide` axiom is listed.
+    native = [x for x in axioms if "._native.Smt." in x]
+    res = {"ok": p.returncode == 0 and not errs, "time": dt,
+           "err": errs[0].split("error:", 1)[-1].strip()[:200] if errs else "",
+           "rss": int(rss.group(1)) // 1024 if rss else None,
+           "axioms": ", ".join(x for x in axioms if x not in native)}
+    if native:
+        res["native_axioms"] = len(native)
+    return res
 
 
 def main() -> None:

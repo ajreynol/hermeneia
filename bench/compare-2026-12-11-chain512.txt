@@ -1,0 +1,2 @@
+baseline (imports only, lowest of the suite): telos 2.92s, kairos 2.87s
+chain512  chain512        telos 1.68s  kairos 1.80s

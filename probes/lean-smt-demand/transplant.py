@@ -10,7 +10,7 @@ Then each call site is classified from Lean's errors: proved, failed in the
 tactic (it names itself in the error), or the file did not elaborate around it
 (lean-smt-specific syntax, attributes or notation).
 
-    usage: transplant.py <telos|kairos|smt> <lean-smt-tests> <out.json> [file-regex]
+    usage: transplant.py <telos|kairos|smt|smt-native> <lean-smt-tests> <out.json> [file-regex]
                          [--jobs N] [--timeout S]
 
 `--jobs` files run at once (default 2: each `lean` takes about 5 GB);
@@ -49,6 +49,8 @@ ROUTES = {
     "kairos": (ROOT / "Instances", "HermeneiaKairos/LS", "import HermeneiaKairos.Prover"),
     # lean-smt itself, on the same call sites: the calls are left as they are
     "smt": (ROOT / "bench/lean-smt", "Bench/LS", None),
+    # lean-smt's native mode: each call becomes `smt +native …`. Added 2026-12-11.
+    "smt-native": (ROOT / "bench/lean-smt", "Bench/LS-native", None),
 }
 SKIP = {"Unit", "Playground", "Reconstruction", "Solver", "Concretize"}
 
@@ -102,6 +104,11 @@ def one(route: str, tests: Path, p: Path, proj: Path, work: Path, imp, timeout: 
             shows.add(line)
         if route == "smt":
             return m.group(0)
+        if route == "smt-native":
+            call = m.group(0)
+            if call.startswith("smt_show") or re.search(r"\+native\b", call):
+                return call
+            return "smt +native" + call[len("smt"):]
         # the hints, kept: the Hermeneia tactics take them too
         hints = re.search(r"\[.*\]\s*$", m.group(0), re.S)
         if hints:
@@ -115,7 +122,9 @@ def one(route: str, tests: Path, p: Path, proj: Path, work: Path, imp, timeout: 
     # every call site must be reached: with each call replaced by `fail`,
     # each must fail; one that does not is never elaborated (cached: this
     # depends on the test file and the imports only)
-    key = CACHE / (route + "-" + hashlib.sha256(probe.encode()).hexdigest()[:20] + ".json")
+    # the two lean-smt routes probe the same text in the same project
+    key = CACHE / (("smt" if route.startswith("smt") else route) + "-"
+                   + hashlib.sha256(probe.encode()).hexdigest()[:20] + ".json")
     if key.exists():
         reached = set(json.loads(key.read_text()))
     else:
@@ -140,7 +149,7 @@ def one(route: str, tests: Path, p: Path, proj: Path, work: Path, imp, timeout: 
             verdict = "timeout"
         elif not mine:
             verdict = "proved"
-        elif route == "smt" or any(e.startswith(route + ":") for e in mine):
+        elif route.startswith("smt") or any(e.startswith(route + ":") for e in mine):
             verdict = "tactic-failed"
         else:
             verdict = "other-error"

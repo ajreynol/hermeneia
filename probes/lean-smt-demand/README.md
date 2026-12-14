@@ -22,7 +22,7 @@ suite at the commit pinned in [`bench/lean-smt`](../../bench/lean-smt)
 
 ```bash
 probes/lean-smt-demand/run.py bench/lean-smt <out-dir>
-probes/lean-smt-demand/transplant.py <telos|kairos|smt> bench/lean-smt/.lake/packages/Smt/Test <out.json>
+probes/lean-smt-demand/transplant.py <telos|kairos|smt|smt-native> bench/lean-smt/.lake/packages/Smt/Test <out.json>
 ```
 
 Results: [`queries-2026-12-05.json`](queries-2026-12-05.json) (features per
@@ -138,6 +138,14 @@ lean-smt proves 9 sites `kairos` does not (`Auto.lean` 5, `Rat/linarith` 2,
 pinned cvc5 `e34f48e`; [`sites-2026-12-10.json`](sites-2026-12-10.json)):
 `kairos` **221**, `telos` **220**, the same verdict at every site. lean-smt's
 verdicts were not rerun.
+
+**lean-smt rerun 2026-12-11, in both its modes**
+([`sites-2026-12-11.json`](sites-2026-12-11.json)). The new `smt-native` route
+makes every call `smt +native`. The default mode proves **217**, the same
+sites as on 2026-12-06. `+native` also proves **217**, the same sites as the
+default mode. Each file was allowed 600 s, and none ran out. `telos` and
+`kairos` are carried over from 2026-12-10. `kairos` proves 13 sites lean-smt
+does not, and lean-smt 9 that `kairos` does not, in either mode.
 
 The transplant now runs files in parallel (`--jobs`, default 2), with a
 180 s timeout per file run (`--timeout`), and caches each file's reachability

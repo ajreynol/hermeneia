@@ -94,10 +94,22 @@ way.
   - **Measured 2026-12-10** ([`results.md`](results.md#lean-smts-native-mode)):
     up to 2× faster than default on arithmetic, about 2× slower on diamonds. The
     tactics stay 7–11× ahead of it on chains 128 and 256.
-  - **Not yet like for like.** lean-smt is not precompiled, so its native steps
-    (and its whole tactic) run in Lean's interpreter, as our producers did
-    before 2026-12-10. A fair follow-up precompiles lean-smt in
-    `bench/lean-smt` and times it again.
+  - **Precompiled and timed in one session, 2026-12-11; done**
+    ([`results.md`](results.md#precompiled-lean-smt)). Lake's
+    `precompileLibrary` is set on lean-smt's `Smt` library in a copy of
+    `bench/lean-smt` (`bench/lean-smt-pre/setup.sh`, a one-line patch to its
+    lakefile). Its cvc5 bindings and lean-auto were native code already.
+    - *What it buys:* 1.0–1.3× on arithmetic and pigeonhole, and 1.2–1.6× on
+      diamonds. No verdict or limit changes.
+    - *The expectation that `+native` would gain most did not hold:* 1.07× on
+      chain 128 and 1.28× on diamonds 8, though profiles had put only about 26% of
+      its time there in the kernel. The rest is most likely in Lean itself,
+      which is native already.
+    - *Where it leaves the comparison:* against lean-smt's fastest route on each
+      goal, the better tactic is about 5× to about 76× faster, in one session
+      on the fast cores.
+    - *Coverage:* `+native` was also run on lean-smt's own 236 goals. It proves
+      the same 217 sites as the default mode.
   - Its other fast mode, `+trust`, closes the goal with `sorry` when cvc5 says
     `unsat`. It checks nothing, so it is not comparable.
 - **S4. Hermeneia's own fixed costs.**

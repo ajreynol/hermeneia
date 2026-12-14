@@ -89,35 +89,41 @@ Measured side by side: [`docs/comparison.md`](docs/comparison.md) §2.
 **Where we are against lean-smt.** The tactics prove slightly more of lean-smt's
 own test suite: `kairos` 221 and `telos` 220 of 236 goals, against 217, though
 each side proves some the other does not. Small goals are a tie. As goals grow,
-the better of the two tactics is faster in every family timed, from about 4× to
-about 70×, and it is also ahead of lean-smt's opt-in `+native` mode, which
-trusts the compiler for some steps. The price is trust: every Hermeneia proof
+the better of the two tactics is faster in every family timed. It is about 6× to
+about 190× faster than lean-smt's default mode. Against lean-smt's fastest route
+on each goal it is still about 5× to about 76× faster. That route is the opt-in
+`+native` mode, which trusts the compiler for some steps, or lean-smt
+precompiled, as our producers are. The price is trust: every Hermeneia proof
 relies on the Lean compiler, where lean-smt by default needs only the kernel.
-Two caveats: lean-smt was not precompiled, as our producers are, and strings,
-arrays and datatypes are outside our fragment and were not compared.
+Strings, arrays and datatypes are outside our fragment and were not compared.
 
 | | `telos` | `kairos` | lean-smt |
 | --- | ---: | ---: | ---: |
 | lean-smt's own test suite (236 goals) | 220 | **221** | 217 |
 | Hermeneia's comparison suite (64 valid goals) | **64** | **64** | 48 |
-| false goals proved (8) | 0 | 0 | 0 |
-| linear chain, 128 hypotheses | 0.9 s | **0.5 s** | 13.8 s (`+native` 7.3 s) |
-| linear chain, 256 hypotheses, limits raised | 0.9 s | **0.8 s** | 56.7 s (`+native` 25.6 s) |
-| diamonds 12 (case splits), limits raised | **3.9 s** | 6.8 s | 189 s (`+native` 411 s) |
+| false goals proved (6) | 0 | 0 | 0 |
+| linear chain, 128 hypotheses | 0.7 s | **0.4 s** | 16.5 s (fastest route 7.2 s) |
+| linear chain, 256 hypotheses, limits raised | 0.4 s | **0.3 s** | 60.5 s (fastest route 24.5 s) |
+| diamonds 12 (case splits), limits raised | **3.4 s** | 7.8 s | 198 s (fastest route 161 s) |
 | largest goal passing at default limits | 512 hyps | 512 hyps | 128 hyps |
 | trusted base | kernel + compiler | kernel + compiler | **kernel only** (default mode) |
 
-Times are above the imports: the tactics' from 2026-12-11, after Hermeneia's own
-overhead was cut, and lean-smt's from 2026-12-10. lean-smt's count on its own
-suite is from 2026-12-06, at the same version.
+Times are above the imports, every route timed in one session on 2026-12-11.
+lean-smt's first figure is its default mode. Its fastest route is the quickest
+of default or `+native`, interpreted or precompiled. lean-smt's count on its own
+suite was rerun on 2026-12-11, and is the same in both modes.
 
 - **Coverage:** `Int`, `Nat`, `ℚ`, `ℝ`, `Bool`, bit-vectors, uninterpreted
   functions and sorts, quantifiers.
 - **lean-smt's `+native` mode** trusts the compiler for arithmetic normalisation
-  and evaluation steps. It is up to 2× faster than the default on arithmetic and
-  slower on case splits; the gap narrows (about 15× on the 128 chain, where the
-  default's is about 30×) but stays
+  and evaluation steps. It is up to about 2.4× faster than the default on
+  arithmetic and about 2× slower on case splits. The gap narrows but stays: on
+  the 128 chain `kairos` is about 18× faster than `+native` and about 38× faster
+  than the default
   ([`docs/results.md`](docs/results.md#lean-smts-native-mode)).
+- **lean-smt precompiled** runs its own `Smt` library as native code, as Telos
+  and Kairos run theirs. That makes it 1.0–1.6× faster, most on case splits, and changes no
+  verdict ([`docs/results.md`](docs/results.md#precompiled-lean-smt)).
 
 Full tables, per-area breakdown and caveats: [`docs/results.md`](docs/results.md).
 
@@ -189,7 +195,7 @@ Evidence: [`docs/replay.md`](docs/replay.md) §§0 and 5,
   uninterpreted sort is accepted only at positive polarity. The fragment
   reaches 46 of Logos's 149 `SmtTerm` constructors, including function
   application, bound variables, `exists` and bit-vectors at numeral widths.
-- **Not measured:** a precompiled lean-smt; interactive use
+- **Not measured:** interactive use
   (error messages, what happens on `sat`), and breadth beyond four goal
   families plus 42 small goals.
 
@@ -278,7 +284,7 @@ scripts/check-cvc5-pin.py         # the cvc5 pin agrees with the Logos pin
 | --- | --- |
 | [`docs/architecture.md`](docs/architecture.md) | **How the two tactics are built:** producers as Lean libraries, cvc5 as a subprocess, CPC as text, and the differences from lean-smt |
 | [`docs/analysis.md`](docs/analysis.md) | **Why the three routes behave as they do:** reflection against reconstruction, coverage per rule against per symbol, what each design makes expensive, the empty kernel-checked corner, and which tactic to build on |
-| [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale, with lean-smt's `+native` mode (2026-12-10, and 2026-12-11 for the tactics' overhead) |
+| [`docs/results.md`](docs/results.md) | **Current results:** coverage on lean-smt's suite by area, our suite, speed at scale, against lean-smt's `+native` mode and a precompiled lean-smt (2026-12-11) |
 | [`docs/comparison.md`](docs/comparison.md) | **The three-way comparison:** coverage, scaling, memory, trust |
 | [`docs/tactics-roadmap.md`](docs/tactics-roadmap.md) | Design choices; plans for speed (S), trust (T, K) and coverage (C) |
 | [`docs/todo.md`](docs/todo.md) | Internal: what is open, in order |

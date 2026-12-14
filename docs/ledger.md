@@ -91,6 +91,7 @@ status now refers to these, not to the September baseline above.
 | cvc5 pinned for `kairos` (`cvc5.toml`) | `e34f48e6824a03767c5d3d8f8ca51dd80b43bba0` (from 2026-12-10, pins Logos `82b5d70`; 2026-12-09 to 12-10, `e77d677`, pins Logos `926cb3a`) |
 | cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
+| lean-smt precompiled, `bench/lean-smt-pre/` (from 2026-12-11) | the same commit, with `precompileLibrary` set on its `Smt` library by `setup.sh` |
 
 Rebuilt 2026-12-06 at the new pins; these are the revisions in
 `Instances/lake-manifest.json` and `bench/lean-smt/lake-manifest.json`.
