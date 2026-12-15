@@ -202,15 +202,15 @@ term decodes to conjuncts of the hypotheses". Nothing else needs it.
   diamonds 2, against 14 ms a step for T1's single run. Separate checks lose
   the kernel's cache between steps. T2 pays off only if steps are proved by
   rewriting rather than by evaluation.
-- **K4. Decide.**
-  - If K3 holds: a `kairos (kernel := true)` mode, and later the same for
-    Telos's proofs.
-  - If side conditions are stuck as in T1: record why, and send T1 to Logos
-    with that evidence.
+- **K4. Prototype a kernel-only Kairos mode.** Set as the next task on
+  2026-12-13. Use T1 for an opt-in `kairos (kernel := true)` on small proofs,
+  check the resulting goal's axioms and measure where the mode is practical.
+  If a side condition blocks reduction, record the case for Logos.
+  [Current tasks](todo.md)
 
-**Positioning meanwhile.** `native_decide` is the fast mode, and is in the same
-trust class as `bv_decide`. A proof that must be kernel-only uses lean-smt
-today, and T2 if it works.
+The existing `kairos` tactic uses `native_decide`, with the same compiler
+trust as `bv_decide`. The prototype would add a path for goals that need only
+the kernel.
 
 ## 4. Coverage: more of Lean
 
