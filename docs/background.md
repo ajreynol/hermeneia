@@ -122,7 +122,7 @@ it.
 
 ## Where the difficult choices live
 
-The [original proposal][proposal] identifies the central difficulty: operations
+The original proposal identifies the central difficulty: operations
 with similar names may make different choices at their boundaries. Division
 by zero, out-of-range string operations, and bit-vector widths belong in the
 correspondence statement, not in an unstated convention.
@@ -136,7 +136,7 @@ expose a wrong choice; the transfer claim requires a proof.
 
 | source | what Hermeneia takes from it |
 | --- | --- |
-| [Ynoia's Hermeneia proposal][proposal] and [work register][work] | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
+| Ynoia's Hermeneia proposal and work register | The project scope: connecting the embedded semantics to Lean's own logic, and the per-symbol obligations that entails. |
 | Eudaimonia's [signature contract](https://github.com/ajreynol/eudaimonia/blob/c402a1f/README.md#the-signature-contract) | The conjunction of assumptions and its SMT translation are part of what the checker theorem means. |
 | The [checker theorem template][checker] and [generated-checker guide](https://github.com/ajreynol/eudaimonia/blob/c402a1f/docs/generated-checker.md#invariants-proofs-and-the-runtime-boundary) | The interface to compose with, its side conditions, and the distinction between acceptance and proved soundness. |
 | [Kairos][kairos] | A fast CPC checker in Lean, proven to refine Logos (`kairos_refines_logos`, all CPC rules, standard axioms). The producer for replaying cvc5 proofs inside Lean — [`docs/replay.md`](replay.md) §3. |
@@ -314,16 +314,16 @@ needing more than 5 GB. See
 meaning from one account into another. Here the two accounts are the embedded
 SMT-LIB semantics and Lean's native logic.
 
-The name and this scope were already paired in [Ynoia's name register][names],
+The name and this scope were already paired in Ynoia's name register,
 the page consulted at launch, when the project started in Eudaimonia. The
-register is now [Kanon's glossary][glossary]; read on 2026-12-05, its entry
+register is now Kanon's glossary; read on 2026-12-05, its entry
 still names `hermeneia` a child project of eudaimonia and links the old
 charter path. Updating it is a person's edit in somebody else's tree, and
 nothing here makes one.
 
 ## An island
 
-Hermeneia began under the ecosystem's [child-project policy][policy] and keeps
+Hermeneia began under the ecosystem's child-project policy and keeps
 its island stance as its own repository. It reads Eudaimonia and neighboring
 projects and writes only inside this repository. It imports nothing from
 Eudaimonia, and Eudaimonia imports nothing from it. It is on no other project's
@@ -354,11 +354,6 @@ note recording what was learned, or continues. A proposal to put its output on
 another project's build path requires revisiting its island status.
 
 [checker]: https://github.com/ajreynol/eudaimonia/blob/c402a1f/new_checker/templates/pkg/Proofs/Checker.lean.in
-[proposal]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/why-eunoia.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
-[work]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/tools.md#hermeneia--from-the-embedded-semantics-to-leans-own-logic
-[names]: https://github.com/ajreynol/kanon/blob/4c4a78ae23c424e4fb6cc5e1cc8c4c3a4cec2f76/tools/ynoia/names.md#reserved-and-free-to-take
-[policy]: https://github.com/ajreynol/kanon/blob/main/docs/policy.md#child-projects
 [lean-smt]: https://github.com/ufmg-smite/lean-smt
-[glossary]: https://github.com/ajreynol/kanon/blob/main/docs/glossary.md#hermeneia
 [kairos]: https://github.com/ajreynol/kairos
 [telos]: https://github.com/ajreynol/telos

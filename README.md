@@ -156,9 +156,7 @@ logic.
 ## How this repository is maintained
 
 This repository is part of the **Eunoia ecosystem** and follows its shared
-repository policy, kept by [kanon](https://github.com/ajreynol/kanon) in
-[`docs/policy.md`](https://github.com/ajreynol/kanon/blob/main/docs/policy.md).
-Its CI runs the `anoieu / policy` check at policy contract `1`.
+repository policy.
 
 The work is written largely by AI coding agents at a human maintainer's
 direction, and the maintainer decides what is committed. That supervision is
