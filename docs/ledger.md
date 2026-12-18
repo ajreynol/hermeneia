@@ -1,9 +1,8 @@
 # Initial correspondence ledger
 
-**Current baseline: [Rebuilt 2026-12-05](#rebuilt-2026-12-05)**, with the pins
-moved on 2026-12-06. **Pin discipline:** Telos and Kairos are pinned only at
-revisions whose Logos pin is the same commit. The rows' *status* column is kept
-current; the September inspection below is the historical starting point.
+The [current baseline](#rebuilt-2026-12-05) uses the pins from 2026-12-18.
+Telos and Kairos must pin the same Logos commit. The rows' *status* column
+records progress since the September inspection.
 
 Inspected 2026-09-16. These are source findings and planned proof obligations,
 **not certified coverage**. What has been compiled is the generic interface, its
@@ -83,18 +82,20 @@ status now refers to these, not to the September baseline above.
 | tree | revision |
 | --- | --- |
 | Hermeneia toolchain | `leanprover/lean4:v4.36.0` |
-| Logos, `Instances/` | `7d6ace3cf9d21769b302b3ceb912ef097b3fadad` (from 2026-12-10; 2026-12-08 to 12-10, `1400f58`; 2026-12-06 to 12-08, `c88e4c2`; before, `926cb3a` with Telos and `0fddfb6` with Kairos) |
-| Telos, `Instances/` | `48a7189673a06806c9928a73d04c6cbee519f927` (from 2026-12-10; 2026-12-08 to 12-10, `f4f3dcc`; 2026-12-06 to 12-08, `24ef7bf`; before, `11f2d74`) |
-| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `8c030e9186beef6f04efd3dedbbf388d018c4a3d` (from 2026-12-10; 2026-12-08 to 12-10, `0f883db`; 2026-12-06 to 12-08, `f129cb1`; before, `e98c461`, package `KairosSoundness`, `soundness/`, in the separate project `Instances/Kairos/`) |
+| Logos, `Instances/` | `0da292a9ae331fabc740e39e9d805ddea9ec515d` |
+| Telos, `Instances/` | `d92b99db8afdb33e6413b5af0d6f435835849008` |
+| Kairos, `Instances/` (package `KairosVerification`, `verification/`) | `4c5fc3dd04365243395bc76b9ff902c9f7ba0232` |
 | Mathlib | `v4.36.0` |
 | Logos's rule proofs | Logos CI's published `build-<commit>` for each pin, not rebuilt |
-| cvc5 pinned for `kairos` (`cvc5.toml`) | `e34f48e6824a03767c5d3d8f8ca51dd80b43bba0` (from 2026-12-10, pins Logos `82b5d70`; 2026-12-09 to 12-10, `e77d677`, pins Logos `926cb3a`) |
+| cvc5 pinned for `kairos` (`cvc5.toml`) | `eb3d845132eae6363a40aa8c7c25aa77af2e2381` (pins Logos `8491220`) |
 | cvc5 that produced `p-not-p.cpc` | `1.4.3.dev+main@a307c0f79e` |
 | lean-smt, `bench/lean-smt/` | `ufmg-smite/lean-smt@253c9233ae636fb2665b44f05f72909019eb8f7d` |
 | lean-smt precompiled, `bench/lean-smt-pre/` (from 2026-12-11) | the same commit, with `precompileLibrary` set on its `Smt` library by `setup.sh` |
 
-Rebuilt 2026-12-06 at the new pins; these are the revisions in
-`Instances/lake-manifest.json` and `bench/lean-smt/lake-manifest.json`.
+Rebuilt 2026-12-06 at Telos `24ef7bf` and Kairos `f129cb1`, both using Logos
+`c88e4c2`. Previously Telos `11f2d74` used Logos `926cb3a` and Kairos
+`e98c461` used Logos `0fddfb6` through the `KairosSoundness` package in the
+separate `Instances/Kairos/` project.
 
 Rebuilt again 2026-12-08 at Logos `1400f58`, Telos `f4f3dcc`, Kairos
 `0f883db`. Telos `8069fb7`, its tip a few minutes earlier, did not build
@@ -108,6 +109,9 @@ process 4.9 GB, the whole build about 8 GB at its peak (about 20 GB before
 Kairos split its generated proofs in `183ac9a` and `0f883db`). The speeds in
 `bench/compare-2026-12-06*` were measured at the 2026-12-06 pins, and were not
 rerun at these.
+
+On 2026-12-09 Hermeneia pinned cvc5 `e77d677`, which pins Logos `926cb3a`.
+The 2026-12-10 update moved cvc5 to `e34f48e`, which pins Logos `82b5d70`.
 
 Rebuilt again 2026-12-10 at Logos `7d6ace3`, Telos `48a7189`, Kairos
 `8c030e9`, the first pins whose producers are precompiled: Lake builds shared
@@ -125,6 +129,18 @@ were measured at these pins, with that cvc5. Telos's own CI fails at `48a7189`, 
 (`TelosTests/ArithRestart.lean`): it expects arithmetic's state to be restored
 with arithmetic switched off, which Telos `795961e` stopped doing. It passes
 with arithmetic on, and Hermeneia does not build it.
+
+On 2026-12-18 both Telos `d92b99d` and Kairos `4c5fc3d` pinned Logos
+`0da292a`. The CPC signature changed, so Hermeneia moved to Telos's cvc5
+pin `eb3d845`. That binary reproduced both checked-in CPC proofs.
+Kairos's `correct___kairos_check` now requires a verdict of `some true`.
+The tactic and both examples check this explicitly.
+
+`HermeneiaCpc`, `HermeneiaCpcFull`, `HermeneiaTelos` and `HermeneiaKairos`
+built at these pins. Both tactic suites passed, `Coverage.lean` was unchanged,
+and `refute`, `refuteT` and `refuteK` reported only standard axioms.
+Telos fixed `TelosTests.ArithRestart` in `a6a790c`, and that test passed too.
+The benchmarks in [`results.md`](results.md) still describe the December 11 run.
 
 What was read to write [`replay.md`](replay.md) is in its §7.
 

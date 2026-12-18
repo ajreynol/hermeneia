@@ -84,11 +84,13 @@ installed.
   declares them, which need not be the query's; the tactic renumbers the
   goal's sorts to match before stating the check (`Goal.renameSorts`), so the
   trusted side maps goal sort `j` to `USort j` and needs no table.
-- **The check.** `checkK`, evaluated by `native_decide`:
-  1. parses the text with Logos's parser, in Lean (`parseProof`);
-  2. runs Kairos's checker as a Lean function
-     (`kairos_checker_is_refutation`) and its translation check;
-  3. runs `checkCore` on the SMT translation of the parsed assumptions.
+- **The check.** `native_decide` evaluates `checkK` in three steps.
+  1. Logos's parser (`parseProof`) reads the proof text in Lean.
+  2. Kairos must return `some true` from `kairos_checker_verdict` and pass
+     its translation check. A rejection (`some false`) or incomplete check
+     (`none`) fails the tactic.
+  3. `checkCore` compares the SMT translation of the parsed assumptions with
+     the hypotheses.
 - **The theorem.** `refuteK` applies `Kairos.Soundness.correct___kairos_check`,
   then `refute`.
 

@@ -45,7 +45,7 @@ theorem accepted :
     (match parseProof proofText with
       | .ok (as, cs) =>
           decide (as = [P, NP]) &&
-          Kairos.Checker.kairos_checker_is_refutation (logos_assumption_arglist as) cs &&
+          decide (Kairos.Checker.kairos_checker_verdict (logos_assumption_arglist as) cs = some true) &&
           Kairos.Translate.kairos_check_translation as cs
       | .error _ => false) = true := by
   native_decide

@@ -156,14 +156,10 @@ What exists is enough evidence to answer two questions — what serving
 [lean-smt][lean-smt] would take, and what maintaining it would cost — and the
 tables below say exactly which parts of that evidence are machine-checked.
 
-Everything below was rebuilt on 2026-12-05 on `leanprover/lean4:v4.36.0`, and
-again on 2026-12-06, 2026-12-08 and 2026-12-10, the last at the current pins, in
-[the ledger](ledger.md#rebuilt-2026-12-05): Logos `7d6ace3`, shared by Telos
-and Kairos (2026-12-08 to 12-10: `1400f58`; 2026-12-06 to 12-08: `c88e4c2`; before 2026-12-06: `926cb3a` with
-Telos, `0fddfb6` with Kairos). The instances are Lake
-projects under `Instances/` that fetch their dependencies by commit; no
-neighbouring checkout is read or written. There is no CI; every check is a
-script a person runs.
+[The ledger](ledger.md#rebuilt-2026-12-05) records the revisions and rebuilds
+on `leanprover/lean4:v4.36.0`. Telos and Kairos share Logos `0da292a` in
+one Lake project under `Instances/`. Lake fetches the dependencies by commit
+and leaves neighbouring checkouts alone. The build checks run locally.
 
 ### What is machine-checked
 

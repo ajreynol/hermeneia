@@ -9,10 +9,10 @@ Logos matches Lean, only a family of contracts and a proof per configuration.
 
 ## What is here
 
-One Lake project, pinned to Logos `7d6ace3`, Telos `48a7189` and Kairos
-`8c030e9`. One Lake project resolves one Logos, so Telos and Kairos are
-pinned only at revisions whose Logos is the same commit; both producers of
-[`docs/replay.md`](../docs/replay.md) then rest on one semantics and one
+The Lake project pins Logos `0da292a`, Telos `d92b99d` and Kairos
+`4c5fc3d`. Lake resolves one Logos per project, so Telos and Kairos must
+pin the same Logos commit. Both producers in
+[`docs/replay.md`](../docs/replay.md) share one semantics and one
 bridge. (Until 2026-12-06 their Logos pins differed, and Kairos had a
 project of its own under `Kairos/`.) After moving a Logos pin, run
 `scripts/gen-coverage.py --check` against it.
@@ -41,7 +41,7 @@ names `Cpc` by a path inside its own checkout.
 | [`HermeneiaTelos/Arith.lean`](HermeneiaTelos/Arith.lean), [`HermeneiaKairos/Arith.lean`](HermeneiaKairos/Arith.lean) | `HermeneiaTelos`, `HermeneiaKairos` | `∀ i j : Int, ¬ (i < j ∧ j < i + 1)` on each path, by `Fragment.transfer` |
 | [`HermeneiaTelos/Prover.lean`](HermeneiaTelos/Prover.lean) | `HermeneiaTelos` | **the `telos` tactic**: Telos's solver run inside Lean on the goal; `refuteT` |
 | [`HermeneiaKairos/Prover.lean`](HermeneiaKairos/Prover.lean) | `HermeneiaKairos` | **the `kairos` tactic**: cvc5 run at elaboration, its proof checked by Kairos inside Lean; `refuteK` |
-| `HermeneiaTelos/ProverTest.lean`, `HermeneiaKairos/ProverTest.lean` | both | the same 30 goals through each tactic: the first four, then `Nat`, division, `if`, `Bool`, uninterpreted functions |
+| `HermeneiaTelos/ProverTest.lean`, `HermeneiaKairos/ProverTest.lean` | both | tactic tests covering arithmetic, uninterpreted functions, quantifiers and bit-vectors |
 
 ## Why these are outside the package
 
@@ -61,7 +61,7 @@ nothing else.
 Instances/check-cpc.sh            # bridge + conditional example: minutes the first time
 Instances/check-cpc.sh --full     # also the real discharge
 Instances/check-cpc.sh --telos    # also the Telos path
-Instances/check-kairos.sh         # the Kairos path (its own project)
+Instances/check-kairos.sh         # the Kairos path
 ```
 
 **The Logos proofs are fetched, not built.** `--full`, `--telos` and the Kairos

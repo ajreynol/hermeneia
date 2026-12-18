@@ -93,16 +93,16 @@ The full inventory, with an axiom report for each claim:
   and no Lean process needs more than 5 GB (it peaked at 20 GB before
   2026-12-08; see [`ledger.md`](ledger.md#rebuilt-2026-12-05)).
 - **One Logos, one project.** Telos and Kairos are pinned only at revisions
-  whose Logos is the same (now `7d6ace3`, for Telos `48a7189` and Kairos
-  `8c030e9`), so both routes rest on one semantics, and one instance project
+  whose Logos is the same (now `0da292a`, for Telos `d92b99d` and Kairos
+  `4c5fc3d`), so both routes rest on one semantics, and one instance project
   holds both tactics and compiles the bridge once
   ([`replay.md`](replay.md) §5). The discipline means a new Telos
   or Kairos waits until the other is on its Logos.
 - **Hermeneia pins cvc5.** [`cvc5.toml`](../cvc5.toml) names the cvc5 commit that
-  `kairos` runs (now `e34f48e`, which pins Logos `82b5d70`; `7d6ace3`
-  descends from it with the same CPC signature). The pin is Hermeneia's, not
-  Kairos's: Kairos checks CPC whatever produced it, and Hermeneia is the only
-  consumer that runs cvc5. cvc5 pins Logos, so the invariant is that the
+  `kairos` runs (now `eb3d845`, which pins Logos `8491220`). Logos `0da292a`
+  descends from it with the same CPC signature. Hermeneia owns this pin
+  because it runs cvc5. Kairos checks CPC from any producer.
+  cvc5 pins Logos, so the invariant is that the
   pinned cvc5's Logos is Hermeneia's, or an ancestor of it with the same
   signature; [`scripts/check-cvc5-pin.py`](../scripts/check-cvc5-pin.py) checks
   it. Telos's own cvc5 pin (the cvc5 its port follows) is a default for this

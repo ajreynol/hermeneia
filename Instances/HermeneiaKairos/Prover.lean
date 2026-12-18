@@ -31,7 +31,7 @@ def nmK (ftbl : List Nat) (f : Nat) : native_String := native_string_lit s!"@u.{
 def checkK (tbl ftbl : List Nat) (txt : String) (hyps : List BForm) : Bool :=
   match parseProof txt with
   | .ok (as, cs) =>
-    _root_.Kairos.Checker.kairos_checker_is_refutation (logos_assumption_arglist as) cs &&
+    decide (_root_.Kairos.Checker.kairos_checker_verdict (logos_assumption_arglist as) cs = some true) &&
     _root_.Kairos.Translate.kairos_check_translation as cs &&
     checkCore (lkK tbl) (lkK tbl) (nmK ftbl)
       (__eo_to_smt (argListAssumes (logos_assumption_arglist as))) hyps
@@ -42,7 +42,7 @@ theorem refuteK (tbl ftbl : List Nat) (txt : String) (hyps : List BForm)
   intro V hh
   unfold checkK at hc
   split at hc
-  · simp only [Bool.and_eq_true] at hc
+  · simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
     obtain ⟨⟨hK, hT⟩, hc⟩ := hc
     exact refute (_root_.Kairos.Soundness.correct___kairos_check _ _ hK hT) (lkK tbl) (lkK tbl)
       (nmK ftbl) hyps hc V hh
@@ -121,7 +121,7 @@ register_option kairos.timeout : Nat := {
 
 /-- The cvc5 commit Hermeneia pins: a prefix of `commit` in `cvc5.toml`
 (`scripts/check-cvc5-pin.py` checks that they agree). -/
-def cvc5Pin : String := "e34f48e682"
+def cvc5Pin : String := "eb3d845132"
 
 /-- The cvc5 binary `kairos` runs. -/
 register_option kairos.cvc5 : String := {
