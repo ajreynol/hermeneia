@@ -44,8 +44,8 @@ remain. A quantified formula the reader cannot read whole is an atom.
 
 **Also:** `let` is unfolded, and `telos [h, …]` adds `h, …` as hypotheses.
 
-Nothing here is trusted: `refute`'s conclusion is checked by the kernel
-against the hypotheses themselves (`AllHold` must unfold to them).
+The kernel checks that `readHyps` unfolds to the hypotheses themselves.
+`readHyps_sound` turns that proof into the `AllHold` premise of `refute`.
 -/
 
 open Lean Meta Elab Tactic
@@ -1136,6 +1136,107 @@ def monoHint (h : Term) : TacticM Bool := do
     replaceMainGoal [g]
     return true
 
+universe u
+
+-- The kernel checks a concrete list of terms. Using the primitive recursors
+-- here avoids reducing the course-of-values recursion generated for
+-- `Tm.denote` and `Args.denote` at every node. Both recursors take the same
+-- cases. At a binder we defer to the original meaning with its extended
+-- environment. When extending Hermeneia's goal syntax, add the corresponding
+-- case here. `readTm_eq` checks it against the denotation in Reflect.lean.
+section
+local macro "foldReading " recFn:ident v:ident e:ident t:ident : term =>
+  `(let V := $v
+    let E := $e
+    $recFn (motive_1 := fun s _ => s.carrier V.U)
+      (motive_2 := fun _ => List (GVal V.U))
+      (atom := fun s i => V.atom s i)
+      (bvar := fun s i => GVal.as V.ud s (E.getD i default))
+      (all := fun s body _ => (Tm.all s body).denote V E)
+      (tt := ⟨True⟩)
+      (ff := ⟨False⟩)
+      (not := fun _ a => ⟨¬ a.down⟩)
+      (and := fun _ _ a b => ⟨a.down ∧ b.down⟩)
+      (or := fun _ _ a b => ⟨a.down ∨ b.down⟩)
+      (imp := fun _ _ a b => ⟨a.down → b.down⟩)
+      (iff := fun _ _ a b => ⟨a.down ↔ b.down⟩)
+      (eq := fun _ _ _ a b => ⟨a.down = b.down⟩)
+      (ueq := fun _ _ _ a b => ⟨a.down = b.down⟩)
+      (lt := fun n _ _ a b => ⟨NS.lt n a.down b.down⟩)
+      (le := fun n _ _ a b => ⟨NS.le n a.down b.down⟩)
+      (num := fun n k => ⟨NS.ofInt n k⟩)
+      (add := fun n _ _ a b => ⟨NS.add n a.down b.down⟩)
+      (sub := fun n _ _ a b => ⟨NS.sub n a.down b.down⟩)
+      (mul := fun n _ _ a b => ⟨NS.mul n a.down b.down⟩)
+      (neg := fun n _ a => ⟨NS.neg n a.down⟩)
+      (toReal := fun _ a => ⟨((a.down : Int) : ℝ)⟩)
+      (app := fun f s _ args => V.fn f s args)
+      (bvlit := fun w k => ⟨BitVec.ofNat w k⟩)
+      (bveq := fun _ _ _ a b => ⟨a.down = b.down⟩)
+      (bvult := fun _ _ _ a b => ⟨a.down < b.down⟩)
+      (bvule := fun _ _ _ a b => ⟨a.down ≤ b.down⟩)
+      (bvnot := fun _ _ a => ⟨~~~a.down⟩)
+      (bvneg := fun _ _ a => ⟨-a.down⟩)
+      (bvop := fun op _ _ _ a b => ⟨op.denote a.down b.down⟩)
+      (concat := fun _ _ _ h _ _ a b => ⟨h ▸ (a.down ++ b.down)⟩)
+      (extract := fun _ hi lo _ h _ a => ⟨h ▸ a.down.extractLsb hi lo⟩)
+      (zext := fun _ v _ a => ⟨a.down.setWidth v⟩)
+      (sext := fun _ v _ a => ⟨a.down.signExtend v⟩)
+      (uaddo := fun _ _ _ a b => ⟨a.down.uaddOverflow b.down = true⟩)
+      (nego := fun _ _ a => ⟨a.down.negOverflow = true⟩)
+      (nil := [])
+      (cons := fun s _ _ a rest => GVal.of s a :: rest)
+      $t)
+
+private noncomputable def readTm (V : Val.{u}) (E : List (GVal V.U)) {s : GS}
+    (t : Tm s) : s.carrier V.U :=
+  foldReading Tm.rec V E t
+
+private noncomputable def readArgs (V : Val.{u}) (E : List (GVal V.U)) (l : Args) :
+    List (GVal V.U) :=
+  foldReading Args.rec V E l
+end
+
+private noncomputable def readHyps (V : Val.{u}) (hyps : List BForm) : Prop :=
+  List.rec (motive := fun _ => Prop) True (fun (f : BForm) _ a => (readTm V [] f).down ∧ a) hyps
+
+private theorem readTm_eq (V : Val.{u}) (E : List (GVal V.U)) {s : GS} (t : Tm s) :
+    readTm V E t = t.denote V E := by
+  induction t using Tm.rec (motive_2 := fun l => readArgs V E l = l.denote V E) <;>
+    first
+    | rfl
+    | simp only [readTm, readArgs, Tm.denote, Args.denote] at *
+      simp only [*]
+
+private theorem readHyps_sound (V : Val.{u}) (hs : List BForm) (h : readHyps V hs) :
+    AllHold V hs := by
+  induction hs with
+  | nil => exact True.intro
+  | cons hd tl ih =>
+    change (readTm V [] hd).down ∧ readHyps V tl at h
+    rw [readTm_eq] at h
+    exact ⟨h.1, ih h.2⟩
+
+-- Build these two simp sets once when loading the module. The first one is
+-- used on every goal. In the second we fix the target of the casts to ℝ.
+attribute [hermeneia_normalize] Bool.and_eq_true Bool.or_eq_true Bool.not_eq_true'
+attribute [hermeneia_normalize ←] Bool.not_eq_true
+attribute [hermeneia_normalize] decide_eq_true_eq decide_eq_false_iff_not beq_iff_eq bne_iff_ne
+  abs_eq_max_neg Int.dvd_iff_emod_eq_zero Nat.dvd_iff_mod_eq_zero ite_prop_iff_or
+  Int.max_def Int.min_def max_def min_def eq_iff_iff gt_iff_lt ge_iff_le ne_eq
+attribute [hermeneia_normalize ←] Int.ofNat_lt Int.ofNat_le Int.ofNat_inj
+attribute [hermeneia_normalize] Nat.cast_ite
+  BitVec.rotateLeft BitVec.rotateLeftAux BitVec.rotateRight BitVec.rotateRightAux
+
+@[hermeneia_rat] private theorem rat_lt {p q : ℚ} : p < q ↔ (p : ℝ) < q :=
+  (Rat.cast_lt (K := ℝ)).symm
+
+@[hermeneia_rat] private theorem rat_le {p q : ℚ} : p ≤ q ↔ (p : ℝ) ≤ q :=
+  (Rat.cast_le (K := ℝ)).symm
+
+@[hermeneia_rat] private theorem rat_eq {p q : ℚ} : p = q ↔ (p : ℝ) = q :=
+  (Rat.cast_inj (α := ℝ)).symm
+
 /-- Run a reflective producer on the main goal. `produce g` returns a proof
 of `∀ V, AllHold V g'.hyps → False`, and the goal `g'` it was stated for: `g`
 itself, or `g` with its uninterpreted sorts renumbered. -/
@@ -1180,12 +1281,7 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
   -- to `if`, divisibility to `%`, a `Prop`-valued `if` to its two cases, the
   -- cast `Nat → Int` into an `if`'s branches, bit-vector rotations to shifts:
   -- rewriting with proofs, so nothing is trusted
-  try evalTactic (← `(tactic| simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-      ← Bool.not_eq_true, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, bne_iff_ne,
-      abs_eq_max_neg, Int.dvd_iff_emod_eq_zero, Nat.dvd_iff_mod_eq_zero, ite_prop_iff_or,
-      Int.max_def, Int.min_def, max_def, min_def, eq_iff_iff, gt_iff_lt, ge_iff_le, ne_eq,
-      ← Int.ofNat_lt, ← Int.ofNat_le, ← Int.ofNat_inj, Nat.cast_ite,
-      BitVec.rotateLeft, BitVec.rotateLeftAux, BitVec.rotateRight, BitVec.rotateRightAux] at *))
+  try evalTactic (← `(tactic| simp only [hermeneia_normalize] at *))
   catch _ => pure ()
   -- quantifiers: each quantified hypothesis in negation normal form, its
   -- existentials moved outwards through `∧` and `∨`, existential hypotheses
@@ -1221,8 +1317,7 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
   -- `ℚ` facts to `ℝ` facts, casts pushed to the atoms: the reader reads `ℝ`
   if !(← getGoals).isEmpty then
     try evalTactic (← `(tactic| (
-        simp only [← Rat.cast_lt (K := ℝ), ← Rat.cast_le (K := ℝ),
-          ← Rat.cast_inj (α := ℝ)] at *
+        simp only [hermeneia_rat] at *
         -- not `push_cast`: it turns `↑x = 2` back into `x = 2` over `ℚ`
         try simp only [Rat.cast_add, Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_neg,
           Rat.cast_ofNat, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast, Rat.cast_natCast,
@@ -1307,14 +1402,14 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
       | .bv _ => lam j
       | _ => fb0)
     let V := mkAppN (mkConst ``Val.ofTables [lu]) #[L, tab, vp, vz, vr, fp, fz, fr, vb, fb]
-    -- `⟨h₁, …, trivial⟩ : AllHold V hyps`, checked by unfolding
+    -- `⟨h₁, …, trivial⟩ : readHyps V hyps`, checked by unfolding
     let mut pf := mkConst ``True.intro
     let mut pty := mkConst ``True
     for (h, _) in hs.reverse do
       let hty ← inferType h
       pf := mkApp4 (mkConst ``And.intro) hty pty h pf
       pty := mkApp2 (mkConst ``And) hty pty
-    let want := mkApp2 (mkConst ``AllHold [lu]) V hypsE
+    let want := mkApp2 (mkConst ``readHyps [lu]) V hypsE
     -- a lemma of its own, which the kernel checks here and once: it unfolds the
     -- reading much faster than `isDefEq`, and a mismatch fails the tactic rather
     -- than the theorem. `isDefEq` is tried only if the kernel does not agree
@@ -1325,6 +1420,7 @@ def reflectWith (produce : Goal → TacticM (Expr × Goal)) (hints : Array Term 
         unless ← isDefEq want pty do
           throwError "the hypotheses do not match their reading (a bug in the reifier)"
         mkExpectedTypeHint pf want
+    let holds := mkApp3 (mkConst ``readHyps_sound [lu]) V hypsE holds
     g.assign (mkApp2 refuter V holds)
     replaceMainGoal []
 

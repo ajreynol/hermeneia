@@ -127,8 +127,17 @@ way.
     - *Reading.* Each variable was compared, up to unfolding, with every atom
       before it. Atoms are now indexed, and variables are compared only where they
       could be equal (`varOf?` in `Reify.lean`).
-  - **What is left at chain 512** is mostly the producer (about 0.7 s) and the
-    kernel's one check of the reading (about 0.45 s, growing linearly).
+  - **Checking the reading and preparing simp rules, 2026-12-19.** On the
+    December 18 pins, median theorem time for chain 512 fell from 1.23 to
+    0.86 s for `telos` and from 1.58 to 1.19 s for `kairos` (three runs).
+    - The kernel checks the conjunction using `Tm.rec`, `Args.rec` and
+      `List.rec` directly. In `Reify.lean`, `readTm_eq` proves agreement with
+      Hermeneia's `Tm.denote` and `readHyps_sound` supplies the original
+      `AllHold` premise. Extend `foldReading` when adding goal constructors
+      in `Reflect.lean`. The cases are independent of CPC proof rules.
+    - The tactics reuse two named simp sets for normalization and for
+      casting rational comparisons to the reals. On the 64 small valid
+      goals, this change alone cut the total for `telos` from 1.64 to 1.18 s.
 
 ## 3. Trust: removing `native_decide`
 

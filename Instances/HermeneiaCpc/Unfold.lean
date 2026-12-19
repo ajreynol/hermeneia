@@ -13,3 +13,7 @@ The rewriting is `simp`'s, with proofs: nothing is trusted.
 -/
 
 register_simp_attr hermeneia_unfold
+
+-- Fixed rules used by the reader in Reify.lean.
+register_simp_attr hermeneia_normalize
+register_simp_attr hermeneia_rat

@@ -102,6 +102,8 @@ example (p q : Prop) : (p ↔ q) → p = q := by kairos
 example (x : ℚ) (h : x = 2) (h2 : x = 1) : False := by kairos
 example (x : ℚ) (h : |x| < 1) (h2 : x = 1) : False := by kairos
 example (x y : ℚ) : max x y ≥ y := by kairos
+-- Normalizing `decide` must expose the comparison before the rational cast pass.
+example (x y : ℚ) (h : decide (x ≤ y) = true) (h' : y ≤ x) : x = y := by kairos
 
 /-! ## C11: uninterpreted sorts -/
 
